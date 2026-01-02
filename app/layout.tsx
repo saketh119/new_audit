@@ -8,7 +8,7 @@ const _geist = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Clear Audit Pro - Stock & Finance Management",
+  title: "Stock Audit - Stock & Finance Management",
   description: "Complete Stock & Finance Audit System for Retail Management",
   generator: "v0.app",
   icons: {

@@ -1,4 +1,4 @@
-# Clear Audit Pro
+# Stock Audit
 
 A comprehensive Stock & Finance Audit Management System for retail stores and supermarkets.
 

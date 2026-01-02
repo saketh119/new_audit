@@ -11,7 +11,7 @@ export default function HomePage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600">
               <Package className="h-5 w-5 text-white" />
             </div>
-            <span className="text-xl font-bold text-slate-900">Clear Audit Pro</span>
+            <span className="text-xl font-bold text-slate-900">Stock Audit</span>
           </div>
           <div className="flex gap-2">
             <Button variant="ghost" asChild>
@@ -86,7 +86,7 @@ export default function HomePage() {
 
       <footer className="border-t bg-white/80 backdrop-blur-sm py-8">
         <div className="container mx-auto px-4 text-center text-sm text-slate-600">
-          <p>&copy; 2025 Clear Audit Pro. All rights reserved.</p>
+          <p>&copy; 2025 Stock Audit. All rights reserved.</p>
         </div>
       </footer>
     </div>

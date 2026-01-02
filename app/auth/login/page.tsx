@@ -31,13 +31,7 @@ export default function LoginPage() {
       })
 
       if (error) {
-        if (error.message.includes("Email not confirmed")) {
-          setError(
-            "Please check your email and click the confirmation link before logging in. Check your spam folder if you don't see it.",
-          )
-        } else {
-          setError(error.message)
-        }
+        setError(error.message)
         return
       }
 
@@ -49,26 +43,7 @@ export default function LoginPage() {
     }
   }
 
-  const handleResendConfirmation = async () => {
-    if (!email) {
-      setError("Please enter your email address first")
-      return
-    }
 
-    try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: email,
-      })
-
-      if (error) throw error
-
-      setError(null)
-      alert("Confirmation email resent! Please check your inbox.")
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "Failed to resend email")
-    }
-  }
 
   return (
     <div className="flex min-h-svh w-full items-center justify-center p-6 bg-gradient-to-br from-slate-50 to-slate-100">
@@ -78,7 +53,7 @@ export default function LoginPage() {
             <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-600">
               <Package className="h-6 w-6 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">Clear Audit Pro</h1>
+            <h1 className="text-2xl font-bold text-slate-900">Stock Audit</h1>
             <p className="text-sm text-slate-600">Stock & Finance Management System</p>
           </div>
 
@@ -115,18 +90,7 @@ export default function LoginPage() {
                     <div className="rounded-md bg-red-50 border border-red-200 p-3">
                       <div className="flex gap-2">
                         <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
-                        <div className="flex-1">
-                          <p className="text-sm text-red-800">{error}</p>
-                          {error.includes("confirmation") && (
-                            <button
-                              type="button"
-                              onClick={handleResendConfirmation}
-                              className="text-sm text-red-600 hover:text-red-700 underline mt-2"
-                            >
-                              Resend confirmation email
-                            </button>
-                          )}
-                        </div>
+                        <p className="text-sm text-red-800">{error}</p>
                       </div>
                     </div>
                   )}

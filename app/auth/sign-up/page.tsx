@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { Package, Info } from "lucide-react"
+import { Package } from "lucide-react"
 
 export default function SignUpPage() {
   const [email, setEmail] = useState("")
@@ -32,7 +32,7 @@ export default function SignUpPage() {
         email,
         password,
         options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/dashboard`,
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
           data: {
             full_name: fullName,
             role: role,
@@ -47,13 +47,8 @@ export default function SignUpPage() {
         return
       }
 
-      // Check if user needs to confirm email
-      if (data?.user && !data?.user?.email_confirmed_at) {
-        router.push(`/auth/sign-up-success?email=${encodeURIComponent(email)}`)
-      } else {
-        // Auto-confirmed, go straight to dashboard
-        router.push("/dashboard")
-      }
+      // Redirect directly to dashboard (email confirmation disabled)
+      router.push("/dashboard")
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred")
     } finally {
@@ -69,18 +64,8 @@ export default function SignUpPage() {
             <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-600">
               <Package className="h-6 w-6 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">Clear Audit Pro</h1>
+            <h1 className="text-2xl font-bold text-slate-900">Stock Audit</h1>
             <p className="text-sm text-slate-600">Stock & Finance Management System</p>
-          </div>
-
-          <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
-            <div className="flex gap-2">
-              <Info className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-blue-800">
-                You'll receive a confirmation email after signing up. Please check your inbox (and spam folder) to
-                verify your account.
-              </p>
-            </div>
           </div>
 
           <Card>

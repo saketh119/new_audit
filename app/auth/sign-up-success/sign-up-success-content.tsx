@@ -47,7 +47,7 @@ export default function SignUpSuccessContent() {
             <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-600">
               <Package className="h-6 w-6 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">Clear Audit Pro</h1>
+            <h1 className="text-2xl font-bold text-slate-900">Stock Audit</h1>
           </div>
 
           <Card>
