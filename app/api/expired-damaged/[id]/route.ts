@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 // PUT - Approve/Reject expired/damaged item (Manager only)
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient()
@@ -27,6 +27,7 @@ export async function PUT(
       return NextResponse.json({ error: "Only managers can approve/reject" }, { status: 403 })
     }
 
+    const { id } = await params
     const body = await request.json()
     const { status } = body
 
@@ -40,7 +41,7 @@ export async function PUT(
         status,
         approved_by: user.id,
       })
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
       .single()
 

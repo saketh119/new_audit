@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import type { Product } from "@/types/product" // Declare the Product type
+import type { Product } from "@/lib/types"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"

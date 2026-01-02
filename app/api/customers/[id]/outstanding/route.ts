@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const supabase = await createClient()
@@ -15,11 +15,13 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
+    const { id } = await params
+
     // Get customer details
     const { data: customer, error: customerError } = await supabase
       .from("customers")
       .select("*")
-      .eq("id", params.id)
+      .eq("id", id)
       .single()
 
     if (customerError || !customer) {
@@ -39,7 +41,7 @@ export async function GET(
           pv
         )
       `)
-      .eq("customer_id", params.id)
+      .eq("customer_id", id)
       .eq("status", "pending")
       .order("received_date", { ascending: false })
 

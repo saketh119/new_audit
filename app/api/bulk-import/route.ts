@@ -94,11 +94,14 @@ async function importCustomers(supabase: any, data: any[]) {
 async function importExpiredDamaged(supabase: any, data: any[], userId: string) {
   // Fetch all products first
   const { data: allProducts } = await supabase.from("products").select("id, name, product_code, distributor_price")
-  const productMap = new Map(
-    allProducts?.map((p: any) => [p.name.toLowerCase(), p]) || []
+  
+  type ProductData = { id: string; name: string; product_code?: string; distributor_price?: number }
+  
+  const productMap = new Map<string, ProductData>(
+    allProducts?.map((p: ProductData) => [p.name.toLowerCase(), p]) || []
   )
-  const productCodeMap = new Map(
-    allProducts?.filter((p: any) => p.product_code).map((p: any) => [p.product_code.toLowerCase(), p]) || []
+  const productCodeMap = new Map<string, ProductData>(
+    allProducts?.filter((p: ProductData) => p.product_code).map((p: ProductData) => [p.product_code!.toLowerCase(), p]) || []
   )
 
   const items: any[] = []
@@ -114,7 +117,7 @@ async function importExpiredDamaged(supabase: any, data: any[], userId: string) 
     if ((!productName && !productCode) || isNaN(quantity)) continue
 
     // Find product
-    let product = productCode ? productCodeMap.get(productCode.toLowerCase()) : null
+    let product: ProductData | undefined = productCode ? productCodeMap.get(productCode.toLowerCase()) : undefined
     if (!product && productName) {
       product = productMap.get(productName.toLowerCase())
     }

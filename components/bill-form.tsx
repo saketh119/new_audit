@@ -285,7 +285,12 @@ export function BillForm({ products, userId, existingBill, existingItems }: Bill
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="status">Status</Label>
-          <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+          <Select 
+            value={formData.status} 
+            onValueChange={(value: "pending" | "cancelled" | "partial" | "paid") => 
+              setFormData({ ...formData, status: value })
+            }
+          >
             <SelectTrigger id="status">
               <SelectValue />
             </SelectTrigger>

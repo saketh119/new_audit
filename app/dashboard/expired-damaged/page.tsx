@@ -25,7 +25,7 @@ export default async function ExpiredDamagedPage() {
     .eq("id", user.id)
     .single()
 
-  const isManagerOrAdmin = profile && ["admin", "manager"].includes(profile.role)
+  const isManagerOrAdmin = profile ? ["admin", "manager"].includes(profile.role) : false
 
   const { data: items, error } = await supabase
     .from("expired_damaged_stock")
