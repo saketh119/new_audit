@@ -64,9 +64,14 @@ export async function POST(request: NextRequest) {
 }
 
 async function importInventory(supabase: any, data: any[], userId: string) {
-  let count = 0
+  // Fetch all products once
+  const { data: allProducts } = await supabase.from("products").select("id, name")
+  const productMap = new Map(allProducts?.map((p: any) => [p.name.toLowerCase(), p.id]) || [])
+
+  const transactions: any[] = []
+  const stockUpdates: any[] = []
+
   for (const row of data) {
-    // Expected columns: Product Name, Quantity, Unit Price, Date
     const productName = row["Product Name"] || row["product_name"]
     const quantity = Number.parseFloat(row["Quantity"] || row["quantity"])
     const unitPrice = Number.parseFloat(row["Unit Price"] || row["unit_price"] || row["price"])
@@ -74,19 +79,10 @@ async function importInventory(supabase: any, data: any[], userId: string) {
 
     if (!productName || isNaN(quantity)) continue
 
-    // Find product
-    const { data: product } = await supabase.from("products").select("id").ilike("name", productName).single()
-
-    if (product) {
-      // Update product stock
-      await supabase.rpc("increment_stock", {
-        product_id: product.id,
-        quantity_change: quantity,
-      })
-
-      // Create transaction record
-      await supabase.from("transactions").insert({
-        product_id: product.id,
+    const productId = productMap.get(productName.toLowerCase())
+    if (productId) {
+      transactions.push({
+        product_id: productId,
         transaction_type: "in",
         quantity,
         unit_price: unitPrice || 0,
@@ -95,17 +91,35 @@ async function importInventory(supabase: any, data: any[], userId: string) {
         created_by: userId,
         notes: "Imported from Excel",
       })
-
-      count++
+      stockUpdates.push({ product_id: productId, quantity })
     }
   }
-  return count
+
+  // Batch insert transactions
+  if (transactions.length > 0) {
+    await supabase.from("transactions").insert(transactions)
+  }
+
+  // Batch update stocks
+  for (const update of stockUpdates) {
+    await supabase.rpc("increment_stock", {
+      product_id: update.product_id,
+      quantity_change: update.quantity,
+    })
+  }
+
+  return transactions.length
 }
 
 async function importSales(supabase: any, data: any[], userId: string) {
-  let count = 0
+  // Fetch all products once
+  const { data: allProducts } = await supabase.from("products").select("id, name")
+  const productMap = new Map(allProducts?.map((p: any) => [p.name.toLowerCase(), p.id]) || [])
+
+  const sales: any[] = []
+  const stockUpdates: any[] = []
+
   for (const row of data) {
-    // Expected columns: Product Name, Qty, Price, Total, Date, Customer
     const productName = row["Product Name"] || row["product_name"]
     const quantity = Number.parseFloat(row["Qty"] || row["Quantity"] || row["quantity"])
     const unitPrice = Number.parseFloat(row["Price"] || row["Unit Price"] || row["unit_price"])
@@ -115,12 +129,9 @@ async function importSales(supabase: any, data: any[], userId: string) {
 
     if (!productName || isNaN(quantity)) continue
 
-    // Find product
-    const { data: product } = await supabase.from("products").select("id").ilike("name", productName).single()
-
-    // Insert sales record
-    await supabase.from("sales").insert({
-      product_id: product?.id || null,
+    const productId = productMap.get(productName.toLowerCase())
+    sales.push({
+      product_id: productId || null,
       product_name: productName,
       quantity,
       unit_price: unitPrice,
@@ -130,23 +141,36 @@ async function importSales(supabase: any, data: any[], userId: string) {
       created_by: userId,
     })
 
-    // Update product stock if product exists
-    if (product) {
-      await supabase.rpc("decrement_stock", {
-        product_id: product.id,
-        quantity_change: quantity,
-      })
+    if (productId) {
+      stockUpdates.push({ product_id: productId, quantity })
     }
-
-    count++
   }
-  return count
+
+  // Batch insert sales
+  if (sales.length > 0) {
+    await supabase.from("sales").insert(sales)
+  }
+
+  // Batch update stocks
+  for (const update of stockUpdates) {
+    await supabase.rpc("decrement_stock", {
+      product_id: update.product_id,
+      quantity_change: update.quantity,
+    })
+  }
+
+  return sales.length
 }
 
 async function importProducts(supabase: any, data: any[], userId: string) {
-  let count = 0
+  // Fetch all existing products once
+  const { data: allProducts } = await supabase.from("products").select("id, name")
+  const productMap = new Map(allProducts?.map((p: any) => [p.name.toLowerCase(), p.id]) || [])
+
+  const updates: any[] = []
+  const inserts: any[] = []
+
   for (const row of data) {
-    // Expected columns: Name, Category, Unit, Min Stock, Price
     const name = row["Name"] || row["name"]
     const category = row["Category"] || row["category"] || ""
     const unit = row["Unit"] || row["unit"] || "pcs"
@@ -155,23 +179,17 @@ async function importProducts(supabase: any, data: any[], userId: string) {
 
     if (!name) continue
 
-    // Check if product exists
-    const { data: existing } = await supabase.from("products").select("id").ilike("name", name).single()
-
-    if (existing) {
-      // Update existing product
-      await supabase
-        .from("products")
-        .update({
-          category,
-          unit,
-          min_stock_level: minStockLevel,
-          selling_price: sellingPrice,
-        })
-        .eq("id", existing.id)
+    const existingId = productMap.get(name.toLowerCase())
+    if (existingId) {
+      updates.push({
+        id: existingId,
+        category,
+        unit,
+        min_stock_level: minStockLevel,
+        selling_price: sellingPrice,
+      })
     } else {
-      // Insert new product
-      await supabase.from("products").insert({
+      inserts.push({
         name,
         category,
         unit,
@@ -181,8 +199,18 @@ async function importProducts(supabase: any, data: any[], userId: string) {
         created_by: userId,
       })
     }
-
-    count++
   }
-  return count
+
+  // Batch insert new products
+  if (inserts.length > 0) {
+    await supabase.from("products").insert(inserts)
+  }
+
+  // Batch update existing products (Supabase doesn't support batch updates directly, so we do them individually)
+  for (const update of updates) {
+    const { id, ...updateData } = update
+    await supabase.from("products").update(updateData).eq("id", id)
+  }
+
+  return inserts.length + updates.length
 }

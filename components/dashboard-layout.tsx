@@ -21,6 +21,10 @@ import {
   LogOut,
   ArrowUpDown,
   User,
+  Calculator,
+  UserCircle,
+  AlertCircle,
+  Truck,
 } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
@@ -28,9 +32,12 @@ import type { User as SupabaseUser } from "@supabase/supabase-js"
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Audit", href: "/dashboard/audit", icon: Calculator },
+  { name: "Customers", href: "/dashboard/customers", icon: UserCircle },
   { name: "Unbilled Stock", href: "/dashboard/unbilled-stock", icon: Package },
   { name: "Staff Usage", href: "/dashboard/staff-usage", icon: Users },
   { name: "Warehouse Due", href: "/dashboard/warehouse-due", icon: Warehouse },
+  { name: "Expired/Damaged", href: "/dashboard/expired-damaged", icon: AlertCircle },
   { name: "Bill Editing", href: "/dashboard/bills", icon: FileEdit },
   { name: "Closing Stock", href: "/dashboard/closing-stock", icon: ClipboardList },
   { name: "Transactions", href: "/dashboard/transactions", icon: Receipt },

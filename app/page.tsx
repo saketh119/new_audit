@@ -85,8 +85,21 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t bg-white/80 backdrop-blur-sm py-8">
-        <div className="container mx-auto px-4 text-center text-sm text-slate-600">
-          <p>&copy; 2025 Stock Audit. All rights reserved.</p>
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <p className="text-sm text-slate-600">&copy; 2026 Stock Audit. All rights reserved.</p>
+            <div className="flex gap-6">
+              <Link href="/policies/privacy" className="text-sm text-slate-600 hover:text-blue-600 transition-colors">
+                Privacy Policy
+              </Link>
+              <Link href="/policies/terms" className="text-sm text-slate-600 hover:text-blue-600 transition-colors">
+                Terms of Service
+              </Link>
+              <Link href="/policies/refund" className="text-sm text-slate-600 hover:text-blue-600 transition-colors">
+                Refund Policy
+              </Link>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

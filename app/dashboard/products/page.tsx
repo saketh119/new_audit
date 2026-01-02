@@ -6,6 +6,8 @@ import { Plus } from "lucide-react"
 import Link from "next/link"
 import { ProductsTable } from "@/components/products-table"
 
+export const revalidate = 30 // Revalidate every 30 seconds
+
 export default async function ProductsPage() {
   const supabase = await createClient()
 

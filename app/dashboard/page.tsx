@@ -2,6 +2,9 @@ import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, Users, Warehouse, FileText, TrendingUp, AlertCircle } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+export const revalidate = 60 // Revalidate every 60 seconds
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -52,9 +55,8 @@ export default async function DashboardPage() {
     },
   ]
 
-  const { data: allProducts } = await supabase.from("products").select("*")
-
-  const lowStockProducts = allProducts?.filter((p) => p.current_stock <= p.min_stock_level).slice(0, 5) || []
+  // Fetch only low stock products using optimized database function
+  const { data: lowStockProducts } = await supabase.rpc('get_low_stock_products', { limit_count: 5 })
 
   return (
     <div className="space-y-6">
@@ -158,8 +160,4 @@ export default async function DashboardPage() {
       </Card>
     </div>
   )
-}
-
-function cn(...classes: (string | boolean | undefined)[]) {
-  return classes.filter(Boolean).join(" ")
 }

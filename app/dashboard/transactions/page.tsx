@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { TransactionsTable } from "@/components/transactions-table"
 
+export const revalidate = 60 // Revalidate every 60 seconds
+
 export default async function TransactionsPage() {
   const supabase = await createClient()
 

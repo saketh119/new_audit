@@ -6,6 +6,8 @@ import { Plus } from "lucide-react"
 import Link from "next/link"
 import { BillsTable } from "@/components/bills-table"
 
+export const revalidate = 30 // Revalidate every 30 seconds
+
 export default async function BillsPage() {
   const supabase = await createClient()
 
