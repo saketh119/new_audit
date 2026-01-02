@@ -25,9 +25,9 @@ A comprehensive Stock & Finance Audit Management System for retail stores and su
 
 1. Clone or download this project
 2. Install dependencies:
-   ```bash
+   \`\`\`bash
    npm install
-   ```
+   \`\`\`
 
 3. Set up your Supabase project:
    - Go to [Supabase Dashboard](https://supabase.com/dashboard)
@@ -44,9 +44,9 @@ A comprehensive Stock & Finance Audit Management System for retail stores and su
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
 5. Start the development server:
-   ```bash
+   \`\`\`bash
    npm run dev
-   ```
+   \`\`\`
 
 ### Disabling Email Confirmation (Development Only)
 
