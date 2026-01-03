@@ -25,6 +25,7 @@ import {
   UserCircle,
   AlertCircle,
   Truck,
+  DollarSign,
 } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
@@ -40,6 +41,7 @@ const navigation = [
   { name: "Warehouse Due", href: "/dashboard/warehouse-due", icon: Warehouse },
   { name: "Expired/Damaged", href: "/dashboard/expired-damaged", icon: AlertCircle },
   { name: "Bill Editing", href: "/dashboard/bills", icon: FileEdit },
+  { name: "Store Expenses", href: "/dashboard/store-expenses", icon: DollarSign },
   { name: "Closing Stock", href: "/dashboard/closing-stock", icon: ClipboardList },
   { name: "Transactions", href: "/dashboard/transactions", icon: Receipt },
   { name: "Products", href: "/dashboard/products", icon: FileText },

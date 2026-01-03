@@ -33,14 +33,14 @@ export function ProductForm() {
 
     try {
       const { error: insertError } = await supabase.from("products").insert({
+        product_code: formData.product_code, // Required & Unique
         name: formData.name,
         category: formData.category || null,
         unit: formData.unit,
-        current_stock: Number.parseFloat(formData.current_stock),
-        min_stock_level: Number.parseFloat(formData.min_stock_level),
-        cost_price: Number.parseFloat(formData.cost_price),
-        selling_price: Number.parseFloat(formData.selling_price),
-        product_code: formData.product_code || null,
+        current_stock: formData.current_stock ? Number.parseFloat(formData.current_stock) : 0,
+        min_stock_level: formData.min_stock_level ? Number.parseFloat(formData.min_stock_level) : 0,
+        cost_price: formData.cost_price ? Number.parseFloat(formData.cost_price) : 0,
+        selling_price: formData.selling_price ? Number.parseFloat(formData.selling_price) : 0,
         pv: formData.pv ? Number.parseFloat(formData.pv) : null,
         distributor_price: formData.distributor_price ? Number.parseFloat(formData.distributor_price) : null,
       })
@@ -60,14 +60,16 @@ export function ProductForm() {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="product_code">P.Code</Label>
+          <Label htmlFor="product_code">P.Code * (Unique ID)</Label>
           <Input
             id="product_code"
             type="text"
+            required
             value={formData.product_code}
             onChange={(e) => setFormData({ ...formData, product_code: e.target.value })}
             placeholder="200048Z"
           />
+          <p className="text-xs text-slate-500">Unique identifier for this product</p>
         </div>
 
         <div className="space-y-2">
@@ -106,12 +108,11 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="current_stock">Current Stock *</Label>
+          <Label htmlFor="current_stock">Current Stock</Label>
           <Input
             id="current_stock"
             type="number"
             step="0.01"
-            required
             value={formData.current_stock}
             onChange={(e) => setFormData({ ...formData, current_stock: e.target.value })}
             placeholder="0.00"
@@ -119,12 +120,11 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="min_stock_level">Minimum Stock Level *</Label>
+          <Label htmlFor="min_stock_level">Minimum Stock Level</Label>
           <Input
             id="min_stock_level"
             type="number"
             step="0.01"
-            required
             value={formData.min_stock_level}
             onChange={(e) => setFormData({ ...formData, min_stock_level: e.target.value })}
             placeholder="0.00"
@@ -132,12 +132,11 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="cost_price">Cost Price (₹) *</Label>
+          <Label htmlFor="cost_price">Cost Price (₹)</Label>
           <Input
             id="cost_price"
             type="number"
             step="0.01"
-            required
             value={formData.cost_price}
             onChange={(e) => setFormData({ ...formData, cost_price: e.target.value })}
             placeholder="0.00"
@@ -145,12 +144,11 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="selling_price">Selling Price (₹) *</Label>
+          <Label htmlFor="selling_price">Selling Price (₹)</Label>
           <Input
             id="selling_price"
             type="number"
             step="0.01"
-            required
             value={formData.selling_price}
             onChange={(e) => setFormData({ ...formData, selling_price: e.target.value })}
             placeholder="0.00"

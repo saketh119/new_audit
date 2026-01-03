@@ -346,3 +346,18 @@ export interface ExpiryAlert {
   current_stock: number
   alert_type: "EXPIRED" | "CRITICAL" | "WARNING" | "NOTICE" | "OK"
 }
+
+export interface StoreExpense {
+  id: string
+  expense_date: string
+  category: 'rent' | 'electricity' | 'water' | 'salaries' | 'maintenance' | 'transport' | 'packaging' | 'marketing' | 'miscellaneous' | 'office_supplies' | 'telephone' | 'internet' | 'insurance' | 'taxes' | 'other'
+  amount: number // Amount in INR (₹)
+  description: string | null
+  payment_method: 'cash' | 'card' | 'upi' | 'bank_transfer' | 'cheque' | null
+  vendor_name: string | null
+  invoice_number: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}

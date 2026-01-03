@@ -70,14 +70,16 @@ export function ProductEditForm({ product }: ProductEditFormProps) {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="product_code">P.Code</Label>
+          <Label htmlFor="product_code">P.Code * (Unique ID)</Label>
           <Input
             id="product_code"
             type="text"
+            required
             value={formData.product_code}
             onChange={(e) => setFormData({ ...formData, product_code: e.target.value })}
             placeholder="P001, SKU123"
           />
+          <p className="text-xs text-slate-500">Unique identifier for this product</p>
         </div>
 
         <div className="space-y-2">

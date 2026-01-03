@@ -11,15 +11,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid products data" }, { status: 400 })
     }
 
-    // Validate each product
+    // Validate each product - only P.Code, Name, and Pack Size are required
     const validProducts = products.filter((product) => {
       return (
-        product.name &&
-        product.unit &&
-        typeof product.current_stock === "number" &&
-        typeof product.min_stock_level === "number" &&
-        typeof product.cost_price === "number" &&
-        typeof product.selling_price === "number"
+        product.product_code && // Required & Unique
+        product.name && // Required
+        product.unit // Required (Pack Size)
       )
     })
 

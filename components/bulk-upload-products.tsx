@@ -19,7 +19,7 @@ export function BulkUploadProducts() {
   const router = useRouter()
 
   const downloadTemplate = () => {
-    const csvContent = `P.Code,Product Description,Category,Pack Size,PV,DP,Current Stock,Min Stock,Cost Price,Selling Price
+    const csvContent = `P.Code*,Product Description*,Category,Pack Size*,PV,DP,Current Stock,Min Stock,Cost Price,Selling Price
 200048Z,Vestige Aloe Vera Juice,Health Drinks,bottle,17.73,491,45,15,380,480
 23029A,Vestige Body Cream,Personal Care,tube,,245,55,18,180,245
 21012BZ,Vestige Calcium Tablets,Health Supplements,bottle,18.73,426,42,15,380,475
@@ -32,16 +32,18 @@ export function BulkUploadProducts() {
 21004Z,Vestige Noni Capsules,Health Supplements,bottle,27.30,593,40,12,520,650
 ,,,,,,,,,
 ,INSTRUCTIONS:,,,,,,,,
-,1. P.Code: Product code (optional),,,,,,,,
-,2. Product Description: Full product name (required),,,,,,,,
-,3. Category: Product category (optional),,,,,,,,
-,4. Pack Size: Unit like bottle/kg/tube/box (required),,,,,,,,
-,5. PV: Point Value (optional - leave blank if not applicable),,,,,,,,
-,6. DP: Distributor Price in ₹ (optional),,,,,,,,
-,7. Current Stock: Current quantity (required),,,,,,,,
-,8. Min Stock: Minimum stock level (required),,,,,,,,
-,9. Cost Price: Your cost in ₹ (required),,,,,,,,
-,10. Selling Price: Retail price in ₹ (required),,,,,,,,
+,* = REQUIRED FIELD,,,,,,,,
+,,,,,,,,,
+,1. P.Code* (REQUIRED & UNIQUE): Unique product code to identify product across system,,,,,,,,
+,2. Product Description* (REQUIRED): Full product name,,,,,,,,
+,3. Category (OPTIONAL): Product category for grouping,,,,,,,,
+,4. Pack Size* (REQUIRED): Unit like bottle/kg/tube/box,,,,,,,,
+,5. PV (OPTIONAL): Point Value - leave blank if not applicable,,,,,,,,
+,6. DP (OPTIONAL): Distributor Price in ₹,,,,,,,,
+,7. Current Stock (OPTIONAL): Current quantity (defaults to 0),,,,,,,,
+,8. Min Stock (OPTIONAL): Minimum stock level (defaults to 0),,,,,,,,
+,9. Cost Price (OPTIONAL): Your cost in ₹ (defaults to 0),,,,,,,,
+,10. Selling Price (OPTIONAL): Retail price in ₹ (defaults to 0),,,,,,,,
 ,,,,,,,,,
 ,Delete the instruction rows before uploading,,,,,,,,`
 
@@ -70,19 +72,19 @@ export function BulkUploadProducts() {
       const products = lines.slice(1).map((line) => {
         const values = line.split(",")
         // Skip empty lines and instruction rows
-        if (!values[0]?.trim() || values[0]?.trim() === "") return null
+        if (!values[0]?.trim() || values[0]?.trim() === "" || values[0]?.trim().toLowerCase() === 'instructions') return null
         
         return {
-          product_code: values[0]?.trim() || null,
-          name: values[1]?.trim(),
+          product_code: values[0]?.trim(), // Required & Unique
+          name: values[1]?.trim(), // Required
           category: values[2]?.trim() || null,
-          unit: values[3]?.trim(),
+          unit: values[3]?.trim(), // Required
           pv: values[4] ? parseFloat(values[4]) : null,
           distributor_price: values[5] ? parseFloat(values[5]) : null,
-          current_stock: parseFloat(values[6]) || 0,
-          min_stock_level: parseFloat(values[7]) || 0,
-          cost_price: parseFloat(values[8]) || 0,
-          selling_price: parseFloat(values[9]) || 0,
+          current_stock: values[6] ? parseFloat(values[6]) : 0,
+          min_stock_level: values[7] ? parseFloat(values[7]) : 0,
+          cost_price: values[8] ? parseFloat(values[8]) : 0,
+          selling_price: values[9] ? parseFloat(values[9]) : 0,
         }
       }).filter(Boolean) // Remove null entries
 

@@ -108,10 +108,10 @@ BEGIN
   ),
   closing_summary AS (
     SELECT 
-      product_id,
-      quantity as shelf_qty
-    FROM closing_stock
-    WHERE closing_date = p_audit_date
+      cs.product_id,
+      cs.quantity as shelf_qty
+    FROM closing_stock cs
+    WHERE cs.closing_date = p_audit_date
   )
   SELECT 
     pd.id,
