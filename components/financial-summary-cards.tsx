@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DollarSign, TrendingUp, TrendingDown, Package, AlertCircle } from "lucide-react"
 import type { FinancialSummary } from "@/lib/types"
+import { formatINR } from "@/lib/currency"
 
 interface FinancialSummaryCardsProps {
   summary: FinancialSummary
@@ -61,7 +62,7 @@ export function FinancialSummaryCards({ summary }: FinancialSummaryCardsProps) {
               </CardHeader>
               <CardContent>
                 <div className={`text-2xl font-bold ${card.color}`}>
-                  ₹{card.value?.toLocaleString() || 0}
+                  {formatINR(card.value || 0)}
                 </div>
                 <p className="text-xs text-slate-500 mt-1">{card.description}</p>
               </CardContent>
@@ -80,7 +81,7 @@ export function FinancialSummaryCards({ summary }: FinancialSummaryCardsProps) {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-red-700">
-              ₹{summary.net_shortage_value?.toLocaleString() || 0}
+              {formatINR(summary.net_shortage_value || 0)}
             </div>
             <p className="text-sm text-red-600 mt-1">Stock below system records</p>
           </CardContent>
@@ -95,7 +96,7 @@ export function FinancialSummaryCards({ summary }: FinancialSummaryCardsProps) {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-blue-700">
-              ₹{summary.net_excess_value?.toLocaleString() || 0}
+              {formatINR(summary.net_excess_value || 0)}
             </div>
             <p className="text-sm text-blue-600 mt-1">Stock above system records</p>
           </CardContent>
@@ -112,7 +113,7 @@ export function FinancialSummaryCards({ summary }: FinancialSummaryCardsProps) {
               summary.net_impact < 0 ? "text-red-600" : "text-green-600"
             }`}
           >
-            {summary.net_impact < 0 ? "-" : "+"}₹{Math.abs(summary.net_impact || 0).toLocaleString()}
+            {summary.net_impact < 0 ? "-" : "+"}{formatINR(Math.abs(summary.net_impact || 0))}
           </div>
           <p className="text-sm text-slate-600 mt-2">
             {summary.net_impact < 0 ? "Total Loss" : "Total Gain"} from all stock movements

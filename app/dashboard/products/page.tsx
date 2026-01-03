@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import Link from "next/link"
 import { ProductsTable } from "@/components/products-table"
+import { BulkUploadProducts } from "@/components/bulk-upload-products"
 
 export const revalidate = 30 // Revalidate every 30 seconds
 
@@ -34,6 +35,8 @@ export default async function ProductsPage() {
           </Link>
         </Button>
       </div>
+
+      <BulkUploadProducts />
 
       <Card>
         <CardHeader>

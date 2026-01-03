@@ -6,6 +6,7 @@ import { FileDown, Save, TrendingUp, TrendingDown, AlertTriangle } from "lucide-
 import Link from "next/link"
 import { AuditResultTable } from "@/components/audit-result-table"
 import { FinancialSummaryCards } from "@/components/financial-summary-cards"
+import { formatINR } from "@/lib/currency"
 
 export const revalidate = 0 // Always fetch fresh data for audit
 
@@ -103,7 +104,7 @@ export default async function AuditDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{totals?.systemQty?.toFixed(2) || 0}</div>
             <div className="text-sm text-slate-600 mt-1">
-              Value: ₹{totals?.systemValue?.toLocaleString() || 0}
+              Value: {formatINR(totals?.systemValue || 0)}
             </div>
           </CardContent>
         </Card>
@@ -115,7 +116,7 @@ export default async function AuditDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{totals?.physicalQty?.toFixed(2) || 0}</div>
             <div className="text-sm text-slate-600 mt-1">
-              Value: ₹{totals?.physicalValue?.toLocaleString() || 0}
+              Value: {formatINR(totals?.physicalValue || 0)}
             </div>
           </CardContent>
         </Card>
@@ -126,7 +127,7 @@ export default async function AuditDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className={`text-2xl font-bold ${(totals?.systemValue - totals?.physicalValue) > 0 ? 'text-orange-600' : 'text-green-600'}`}>
-              ₹{Math.abs(totals?.systemValue - totals?.physicalValue || 0).toLocaleString()}
+              {formatINR(Math.abs(totals?.systemValue - totals?.physicalValue || 0))}
             </div>
             <div className="text-sm text-slate-600 mt-1">
               {(totals?.systemValue - totals?.physicalValue) > 0 ? 'Shortage' : 'Excess'}

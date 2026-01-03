@@ -1,0 +1,201 @@
+"use client"
+
+import { useState, useRef } from "react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Upload, Download, FileSpreadsheet, AlertCircle, CheckCircle2 } from "lucide-react"
+import { useRouter } from "next/navigation"
+
+export function BulkUploadProducts() {
+  const [isUploading, setIsUploading] = useState(false)
+  const [result, setResult] = useState<{
+    success: boolean
+    imported?: number
+    total?: number
+    skipped?: number
+    error?: string
+  } | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const router = useRouter()
+
+  const downloadTemplate = () => {
+    const csvContent = `P.Code,Product Description,Category,Pack Size,PV,DP,Current Stock,Min Stock,Cost Price,Selling Price
+200048Z,Vestige Aloe Vera Juice,Health Drinks,bottle,17.73,491,45,15,380,480
+23029A,Vestige Body Cream,Personal Care,tube,,245,55,18,180,245
+21012BZ,Vestige Calcium Tablets,Health Supplements,bottle,18.73,426,42,15,380,475
+23038Z,Vestige Detergent Powder,Home Care,kg,,155,75,25,110,155
+23032AZ,Vestige Face Wash,Personal Care,tube,,165,70,25,120,165
+20003BZ,Vestige Flax Oil Capsules,Health Supplements,bottle,17.67,491,35,10,430,540
+22014Z,Vestige Ganoderma Coffee,Beverages,box,12.60,269,60,20,240,320
+23033A,Vestige Hand Sanitizer,Personal Care,bottle,,125,90,30,85,125
+21010BZ,Vestige Multivitamin,Health Supplements,bottle,30.28,502,38,12,420,520
+21004Z,Vestige Noni Capsules,Health Supplements,bottle,27.30,593,40,12,520,650
+,,,,,,,,,
+,INSTRUCTIONS:,,,,,,,,
+,1. P.Code: Product code (optional),,,,,,,,
+,2. Product Description: Full product name (required),,,,,,,,
+,3. Category: Product category (optional),,,,,,,,
+,4. Pack Size: Unit like bottle/kg/tube/box (required),,,,,,,,
+,5. PV: Point Value (optional - leave blank if not applicable),,,,,,,,
+,6. DP: Distributor Price in ₹ (optional),,,,,,,,
+,7. Current Stock: Current quantity (required),,,,,,,,
+,8. Min Stock: Minimum stock level (required),,,,,,,,
+,9. Cost Price: Your cost in ₹ (required),,,,,,,,
+,10. Selling Price: Retail price in ₹ (required),,,,,,,,
+,,,,,,,,,
+,Delete the instruction rows before uploading,,,,,,,,`
+
+    const blob = new Blob([csvContent], { type: "text/csv" })
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = "products-template.csv"
+    a.click()
+    window.URL.revokeObjectURL(url)
+  }
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    setIsUploading(true)
+    setResult(null)
+
+    try {
+      const text = await file.text()
+      const lines = text.split("\n").filter((line) => line.trim())
+      const headers = lines[0].split(",")
+
+      // Parse CSV
+      const products = lines.slice(1).map((line) => {
+        const values = line.split(",")
+        // Skip empty lines and instruction rows
+        if (!values[0]?.trim() || values[0]?.trim() === "") return null
+        
+        return {
+          product_code: values[0]?.trim() || null,
+          name: values[1]?.trim(),
+          category: values[2]?.trim() || null,
+          unit: values[3]?.trim(),
+          pv: values[4] ? parseFloat(values[4]) : null,
+          distributor_price: values[5] ? parseFloat(values[5]) : null,
+          current_stock: parseFloat(values[6]) || 0,
+          min_stock_level: parseFloat(values[7]) || 0,
+          cost_price: parseFloat(values[8]) || 0,
+          selling_price: parseFloat(values[9]) || 0,
+        }
+      }).filter(Boolean) // Remove null entries
+
+      // Upload to API
+      const response = await fetch("/api/products/bulk-import", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ products }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to import products")
+      }
+
+      setResult({
+        success: true,
+        imported: data.imported,
+        total: data.total,
+        skipped: data.skipped,
+      })
+
+      // Refresh the page after successful import
+      setTimeout(() => {
+        router.refresh()
+      }, 2000)
+    } catch (error) {
+      setResult({
+        success: false,
+        error: error instanceof Error ? error.message : "An error occurred",
+      })
+    } finally {
+      setIsUploading(false)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ""
+      }
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <FileSpreadsheet className="h-5 w-5" />
+          Bulk Upload Products
+        </CardTitle>
+        <CardDescription>Import multiple products from CSV file</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">Instructions:</h3>
+          <ol className="text-sm text-slate-600 space-y-1 list-decimal list-inside">
+            <li>Download the CSV template</li>
+            <li>Fill in your product data (keep the same column order)</li>
+            <li>Upload the completed CSV file</li>
+          </ol>
+        </div>
+
+        <div className="flex gap-2">
+          <Button onClick={downloadTemplate} variant="outline" className="flex-1">
+            <Download className="mr-2 h-4 w-4" />
+            Download Template
+          </Button>
+          <Button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="flex-1"
+          >
+            <Upload className="mr-2 h-4 w-4" />
+            {isUploading ? "Uploading..." : "Upload CSV"}
+          </Button>
+        </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+
+        {result && (
+          <div
+            className={`rounded-md p-4 ${
+              result.success ? "bg-green-50 border border-green-200" : "bg-red-50 border border-red-200"
+            }`}
+          >
+            <div className="flex gap-2">
+              {result.success ? (
+                <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
+              ) : (
+                <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+              )}
+              <div className="flex-1">
+                {result.success ? (
+                  <div className="text-sm text-green-800">
+                    <p className="font-semibold mb-1">Import Successful!</p>
+                    <p>
+                      Imported: {result.imported} / {result.total} products
+                    </p>
+                    {result.skipped! > 0 && <p>Skipped: {result.skipped} (invalid data)</p>}
+                  </div>
+                ) : (
+                  <p className="text-sm text-red-800">{result.error}</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

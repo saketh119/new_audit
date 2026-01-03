@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Plus, FileDown, Upload } from "lucide-react"
 import Link from "next/link"
 import { ExpiredDamagedTable } from "@/components/expired-damaged-table"
+import { formatINR } from "@/lib/currency"
 
 export const revalidate = 30
 
@@ -82,7 +83,7 @@ export default async function ExpiredDamagedPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-red-600">₹{totalValue.toLocaleString()}</div>
+                <div className="text-2xl font-bold text-red-600">{formatINR(totalValue)}</div>
                 <p className="text-xs text-slate-500 mt-1">{reasonItems.length} items</p>
               </CardContent>
             </Card>

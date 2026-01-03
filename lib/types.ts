@@ -1,3 +1,14 @@
+/**
+ * Type definitions for Stock Audit System
+ * 
+ * IMPORTANT: ALL MONETARY VALUES ARE IN INDIAN RUPEES (₹) ONLY
+ * - cost_price, selling_price, distributor_price: Amount in INR
+ * - total_value, loss_value, variance_value: Amount in INR
+ * - credit_limit, current_outstanding: Amount in INR
+ * 
+ * Use the formatINR() utility from @/lib/currency for display
+ */
+
 export interface Product {
   id: string
   name: string
@@ -5,10 +16,10 @@ export interface Product {
   unit: string
   current_stock: number
   min_stock_level: number
-  cost_price: number
-  selling_price: number
+  cost_price: number // Amount in INR (₹)
+  selling_price: number // Amount in INR (₹)
   pv?: number // Point Value
-  distributor_price?: number // DP
+  distributor_price?: number // DP in INR (₹)
   product_code?: string | null
   expiry_date?: string | null
   expiry_alert_days?: number

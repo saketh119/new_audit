@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Search, TrendingDown, TrendingUp, Minus } from "lucide-react"
 import type { AuditResult } from "@/lib/types"
+import { formatINR } from "@/lib/currency"
 
 interface AuditResultTableProps {
   data: AuditResult[]
@@ -147,7 +148,7 @@ export function AuditResultTable({ data }: AuditResultTableProps) {
                         : "text-green-600"
                     }`}
                   >
-                    ₹{Math.abs(item.variance_value).toLocaleString()}
+                    {formatINR(Math.abs(item.variance_value))}
                   </TableCell>
                   <TableCell>{getVarianceBadge(item.variance_type)}</TableCell>
                 </TableRow>

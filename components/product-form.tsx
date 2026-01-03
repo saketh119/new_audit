@@ -21,6 +21,9 @@ export function ProductForm() {
     min_stock_level: "",
     cost_price: "",
     selling_price: "",
+    product_code: "",
+    pv: "",
+    distributor_price: "",
   })
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -37,6 +40,9 @@ export function ProductForm() {
         min_stock_level: Number.parseFloat(formData.min_stock_level),
         cost_price: Number.parseFloat(formData.cost_price),
         selling_price: Number.parseFloat(formData.selling_price),
+        product_code: formData.product_code || null,
+        pv: formData.pv ? Number.parseFloat(formData.pv) : null,
+        distributor_price: formData.distributor_price ? Number.parseFloat(formData.distributor_price) : null,
       })
 
       if (insertError) throw insertError
@@ -54,14 +60,25 @@ export function ProductForm() {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="name">Product Name *</Label>
+          <Label htmlFor="product_code">P.Code</Label>
+          <Input
+            id="product_code"
+            type="text"
+            value={formData.product_code}
+            onChange={(e) => setFormData({ ...formData, product_code: e.target.value })}
+            placeholder="200048Z"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="name">Product Description *</Label>
           <Input
             id="name"
             type="text"
             required
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="Product name"
+            placeholder="Vestige Aloe Vera Juice"
           />
         </div>
 
@@ -72,19 +89,19 @@ export function ProductForm() {
             type="text"
             value={formData.category}
             onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            placeholder="Product category"
+            placeholder="Health Supplements, Personal Care, etc."
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="unit">Unit *</Label>
+          <Label htmlFor="unit">Pack Size *</Label>
           <Input
             id="unit"
             type="text"
             required
             value={formData.unit}
             onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-            placeholder="kg, liter, pcs"
+            placeholder="bottle, kg, tube, box"
           />
         </div>
 
@@ -115,7 +132,7 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="cost_price">Cost Price *</Label>
+          <Label htmlFor="cost_price">Cost Price (₹) *</Label>
           <Input
             id="cost_price"
             type="number"
@@ -128,7 +145,7 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="selling_price">Selling Price *</Label>
+          <Label htmlFor="selling_price">Selling Price (₹) *</Label>
           <Input
             id="selling_price"
             type="number"
@@ -137,6 +154,30 @@ export function ProductForm() {
             value={formData.selling_price}
             onChange={(e) => setFormData({ ...formData, selling_price: e.target.value })}
             placeholder="0.00"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="pv">PV</Label>
+          <Input
+            id="pv"
+            type="number"
+            step="0.01"
+            value={formData.pv}
+            onChange={(e) => setFormData({ ...formData, pv: e.target.value })}
+            placeholder="17.73"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="distributor_price">DP(₹)</Label>
+          <Input
+            id="distributor_price"
+            type="number"
+            step="0.01"
+            value={formData.distributor_price}
+            onChange={(e) => setFormData({ ...formData, distributor_price: e.target.value })}
+            placeholder="491"
           />
         </div>
       </div>

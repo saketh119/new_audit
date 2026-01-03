@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Search, Eye, Edit } from "lucide-react"
 import Link from "next/link"
 import type { Customer } from "@/lib/types"
+import { formatINR } from "@/lib/currency"
 
 interface CustomersTableProps {
   data: Customer[]
@@ -86,12 +87,12 @@ export function CustomersTable({ data }: CustomersTableProps) {
                     <TableCell className="font-medium">{customer.name}</TableCell>
                     <TableCell>{customer.mobile_number}</TableCell>
                     <TableCell className="text-right">
-                      {customer.credit_limit > 0 ? `₹${customer.credit_limit.toLocaleString()}` : "-"}
+                      {customer.credit_limit > 0 ? formatINR(customer.credit_limit) : "-"}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex flex-col items-end gap-1">
                         <span className={customer.current_outstanding > 0 ? "text-red-600 font-semibold" : ""}>
-                          ₹{customer.current_outstanding.toLocaleString()}
+                          {formatINR(customer.current_outstanding)}
                         </span>
                         {getCreditStatus(customer.current_outstanding, customer.credit_limit)}
                       </div>
@@ -99,7 +100,7 @@ export function CustomersTable({ data }: CustomersTableProps) {
                     <TableCell className="text-right">
                       {customer.credit_limit > 0 ? (
                         <span className={availableCredit < 0 ? "text-red-600 font-semibold" : "text-green-600"}>
-                          ₹{availableCredit.toLocaleString()}
+                          {formatINR(availableCredit)}
                         </span>
                       ) : (
                         "-"

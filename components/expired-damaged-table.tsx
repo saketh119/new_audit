@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Search, CheckCircle, XCircle, AlertCircle, Package } from "lucide-react"
 import type { ExpiredDamagedStock } from "@/lib/types"
+import { formatINR } from "@/lib/currency"
 
 interface ExpiredDamagedTableProps {
   data: (ExpiredDamagedStock & { products?: any })[]
@@ -146,7 +147,7 @@ export function ExpiredDamagedTable({ data, isManager }: ExpiredDamagedTableProp
                   <TableCell>{getReasonBadge(item.reason)}</TableCell>
                   <TableCell className="text-right">{item.quantity.toFixed(2)}</TableCell>
                   <TableCell className="text-right text-red-600 font-semibold">
-                    ₹{item.loss_value.toLocaleString()}
+                    {formatINR(item.loss_value)}
                   </TableCell>
                   <TableCell>{new Date(item.reported_date).toLocaleDateString()}</TableCell>
                   <TableCell>{getStatusBadge(item.status)}</TableCell>
