@@ -34,6 +34,7 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Audit", href: "/dashboard/audit", icon: Calculator },
   { name: "Customers", href: "/dashboard/customers", icon: UserCircle },
+  { name: "Customer Due Stock", href: "/dashboard/due-stock", icon: Truck },
   { name: "Unbilled Stock", href: "/dashboard/unbilled-stock", icon: Package },
   { name: "Staff Usage", href: "/dashboard/staff-usage", icon: Users },
   { name: "Warehouse Due", href: "/dashboard/warehouse-due", icon: Warehouse },

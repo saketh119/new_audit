@@ -1,0 +1,122 @@
+import { type NextRequest, NextResponse } from "next/server"
+import { createClient } from "@/lib/supabase/server"
+
+export async function GET(request: NextRequest) {
+  try {
+    const supabase = await createClient()
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    // Get all customer due stock with join to customers and products
+    const { data: dueStock, error } = await supabase
+      .from("customer_due_stock")
+      .select(`
+        id,
+        customer_id,
+        product_id,
+        quantity,
+        unit_price,
+        total_amount,
+        payment_status,
+        paid_amount,
+        payment_date,
+        due_date,
+        delivered_date,
+        is_delivered,
+        delivery_notes,
+        reason,
+        created_at,
+        customers (
+          id,
+          name,
+          mobile_number,
+          credit_limit
+        ),
+        products (
+          id,
+          name,
+          category,
+          unit,
+          product_code
+        )
+      `)
+      .order("due_date", { ascending: true })
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ success: true, data: dueStock })
+  } catch (error) {
+    console.error("Customer due stock GET error:", error)
+    return NextResponse.json({ error: "Failed to fetch due stock" }, { status: 500 })
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createClient()
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const body = await request.json()
+    const {
+      customer_id,
+      product_id,
+      quantity,
+      unit_price,
+      payment_status,
+      paid_amount,
+      payment_date,
+      due_date,
+      reason,
+      delivery_notes,
+    } = body
+
+    // Validate required fields
+    if (!customer_id || !product_id || !quantity || !unit_price || !due_date) {
+      return NextResponse.json(
+        { error: "Missing required fields" },
+        { status: 400 }
+      )
+    }
+
+    // Create due stock record
+    const { data: dueStock, error: insertError } = await supabase
+      .from("customer_due_stock")
+      .insert({
+        customer_id,
+        product_id,
+        quantity: parseFloat(quantity),
+        unit_price: parseFloat(unit_price),
+        payment_status: payment_status || "paid",
+        paid_amount: paid_amount ? parseFloat(paid_amount) : 0,
+        payment_date,
+        due_date,
+        reason,
+        delivery_notes,
+        created_by: user.id,
+      })
+      .select()
+      .single()
+
+    if (insertError) {
+      return NextResponse.json({ error: insertError.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ success: true, data: dueStock }, { status: 201 })
+  } catch (error) {
+    console.error("Customer due stock POST error:", error)
+    return NextResponse.json({ error: "Failed to create due stock record" }, { status: 500 })
+  }
+}
