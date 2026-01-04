@@ -4,7 +4,7 @@ import { Package, BarChart3, Users, TrendingUp } from "lucide-react"
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-svh flex-col bg-gradient-to-br from-slate-50 via-white to-blue-50">
+    <div className="flex min-h-svh flex-col bg-linear-to-br from-slate-50 via-white to-blue-50">
       <header className="border-b bg-white/80 backdrop-blur-sm">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-2">
