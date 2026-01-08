@@ -1,0 +1,161 @@
+import { NextResponse } from "next/server"
+import { createClient } from "@/lib/supabase/server"
+
+// GET: list dispatches with items and products
+export async function GET() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
+  const { data, error } = await supabase
+    .from("warehouse_dispatch")
+    .select(`
+      *,
+      warehouse_dispatch_items (*, products (*))
+    `)
+    .order("created_at", { ascending: false })
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ data })
+}
+
+// POST: create dispatch with items
+export async function POST(req: Request) {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
+    const body = await req.json()
+    console.log('Received body:', body)
+    
+    const { warehouse_name, dispatch_date, notes, items } = body
+    if (!warehouse_name || !warehouse_name.trim()) {
+      return NextResponse.json({ error: "Warehouse name is required" }, { status: 400 })
+    }
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return NextResponse.json({ error: "At least one product item is required" }, { status: 400 })
+    }
+
+    console.log('Creating dispatch for warehouse:', warehouse_name.trim())
+
+    const dispatchInsert = await supabase
+      .from("warehouse_dispatch")
+      .insert({
+        warehouse_name: warehouse_name.trim(),
+        dispatch_date: dispatch_date || new Date().toISOString().slice(0,10),
+        notes: notes || null,
+        status: "open",
+        all_returned: false,
+        created_by: user.id,
+      })
+      .select("id")
+      .single()
+
+    if (dispatchInsert.error || !dispatchInsert.data) {
+      console.error('Dispatch insert error:', dispatchInsert.error)
+      return NextResponse.json({ error: dispatchInsert.error?.message || "Failed to create dispatch" }, { status: 500 })
+    }
+
+    const dispatchId = dispatchInsert.data.id
+    console.log('Created dispatch ID:', dispatchId)
+
+    const itemsPayload = items.map((item: any) => ({
+      dispatch_id: dispatchId,
+      product_id: item.product_id,
+      qty_given: Number(item.qty_given),
+      qty_returned: 0,
+      unit_price: Number(item.unit_price || 0),
+      notes: item.notes || null,
+    }))
+
+    console.log('Inserting items:', itemsPayload)
+
+    const { error: itemsError } = await supabase.from("warehouse_dispatch_items").insert(itemsPayload)
+    if (itemsError) {
+      console.error('Items insert error:', itemsError)
+      return NextResponse.json({ error: itemsError.message }, { status: 500 })
+    }
+
+    // Update product quantities (reduce by qty_given)
+    for (const item of items) {
+      const qtyGiven = Number(item.qty_given)
+      if (qtyGiven > 0) {
+        console.log(`Decrementing stock for product ${item.product_id} by ${qtyGiven}`)
+        const { error: updateErr } = await supabase.rpc('decrement_stock', {
+          product_id: item.product_id,
+          quantity_change: qtyGiven
+        })
+        if (updateErr) {
+          console.error('Failed to update product quantity:', updateErr)
+          // Don't fail the whole operation, just log the error
+        }
+      }
+    }
+
+    console.log('Dispatch saved successfully')
+    return NextResponse.json({ success: true, dispatch_id: dispatchId }, { status: 201 })
+  } catch (error: any) {
+    console.error('Unexpected error in POST:', error)
+    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 })
+  }
+}
+
+// PATCH: update returns / mark all returned
+export async function PATCH(req: Request) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
+  const body = await req.json()
+  const { dispatch_id, items, mark_all_returned } = body
+  if (!dispatch_id) return NextResponse.json({ error: "dispatch_id required" }, { status: 400 })
+
+  if (mark_all_returned) {
+    // set qty_returned = qty_given for all items
+    const { data: existing, error: fetchErr } = await supabase
+      .from("warehouse_dispatch_items")
+      .select("id, qty_given")
+      .eq("dispatch_id", dispatch_id)
+    if (fetchErr) return NextResponse.json({ error: fetchErr.message }, { status: 500 })
+
+    const updates = existing.map((row) => ({ id: row.id, qty_returned: row.qty_given }))
+    const { error: updErr } = await supabase
+      .from("warehouse_dispatch_items")
+      .upsert(updates, { onConflict: "id" })
+    if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 })
+
+    await supabase.from("warehouse_dispatch").update({ status: "all_returned", all_returned: true }).eq("id", dispatch_id)
+    return NextResponse.json({ success: true })
+  }
+
+  if (!items || !Array.isArray(items)) {
+    return NextResponse.json({ error: "items array required" }, { status: 400 })
+  }
+
+  const updates = items.map((item: any) => ({
+    id: item.id,
+    qty_returned: Number(item.qty_returned ?? 0),
+  }))
+
+  const { error: updErr } = await supabase
+    .from("warehouse_dispatch_items")
+    .upsert(updates, { onConflict: "id" })
+
+  if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 })
+
+  // recompute status
+  const { data: rows, error: fetchErr } = await supabase
+    .from("warehouse_dispatch_items")
+    .select("qty_given, qty_returned")
+    .eq("dispatch_id", dispatch_id)
+  if (fetchErr) return NextResponse.json({ error: fetchErr.message }, { status: 500 })
+
+  const allReturned = rows.every((r) => Number(r.qty_returned) >= Number(r.qty_given))
+  const anyReturned = rows.some((r) => Number(r.qty_returned) > 0)
+
+  const newStatus = allReturned ? "all_returned" : anyReturned ? "partial_return" : "open"
+  await supabase.from("warehouse_dispatch").update({ status: newStatus, all_returned: allReturned }).eq("id", dispatch_id)
+
+  return NextResponse.json({ success: true })
+}

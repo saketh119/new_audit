@@ -35,11 +35,10 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Audit", href: "/dashboard/audit", icon: Calculator },
   { name: "Customers", href: "/dashboard/customers", icon: UserCircle },
-  { name: "Customer Due Stock", href: "/dashboard/due-stock", icon: Truck },
-  { name: "Unbilled Stock", href: "/dashboard/unbilled-stock", icon: Package },
-  { name: "Staff Usage", href: "/dashboard/staff-usage", icon: Users },
-  { name: "Warehouse Due", href: "/dashboard/warehouse-due", icon: Warehouse },
-  { name: "Expired/Damaged", href: "/dashboard/expired-damaged", icon: AlertCircle },
+  // Grouped sections
+  { name: "Due Stock", href: "/dashboard/due-stock", icon: Truck },
+  { name: "Manage Stock", href: "/dashboard/manage-stock", icon: Package },
+  // Other existing sections
   { name: "Bill Editing", href: "/dashboard/bills", icon: FileEdit },
   { name: "Store Expenses", href: "/dashboard/store-expenses", icon: DollarSign },
   { name: "Closing Stock", href: "/dashboard/closing-stock", icon: ClipboardList },

@@ -79,6 +79,33 @@ export interface WarehouseDue {
   products?: Product
 }
 
+// New multi-product warehouse dispatch tracking
+export interface WarehouseDispatch {
+  id: string
+  warehouse_name?: string | null
+  dispatch_date: string
+  status: "open" | "partial_return" | "all_returned" | "cancelled"
+  all_returned: boolean
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  items?: WarehouseDispatchItem[]
+}
+
+export interface WarehouseDispatchItem {
+  id: string
+  dispatch_id: string
+  product_id: string
+  qty_given: number
+  qty_returned: number
+  unit_price: number
+  notes: string | null
+  created_at: string
+  updated_at: string
+  products?: Product
+}
+
 export interface Bill {
   id: string
   bill_number: string

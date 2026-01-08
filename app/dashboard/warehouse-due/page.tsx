@@ -4,7 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import Link from "next/link"
-import { WarehouseDueTable } from "@/components/warehouse-due-table"
+import { WarehouseDispatchTable } from "@/components/warehouse-dispatch-table"
+import { WarehouseDispatchForm } from "@/components/warehouse-dispatch-form"
 
 export default async function WarehouseDuePage() {
   const supabase = await createClient()
@@ -15,48 +16,41 @@ export default async function WarehouseDuePage() {
   if (!user) {
     redirect("/auth/login")
   }
-
-  const { data: warehouseDue, error } = await supabase
-    .from("warehouse_due")
-    .select(
-      `
+  const { data: products } = await supabase.from("products").select("*").order("name")
+  const { data: dispatches } = await supabase
+    .from("warehouse_dispatch")
+    .select(`
       *,
-      products (
-        id,
-        name,
-        category,
-        unit
-      )
-    `,
-    )
-    .order("expected_date", { ascending: true })
+      warehouse_dispatch_items (*, products (*))
+    `)
+    .order("created_at", { ascending: false })
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Warehouse Due</h1>
-          <p className="text-slate-600 mt-1">Track expected warehouse deliveries</p>
+          <p className="text-slate-600 mt-1">Give products to warehouse, track returns, and bill sold items</p>
         </div>
         <Button asChild>
-          <Link href="/dashboard/warehouse-due/new">
+          <Link href="#dispatch-form">
             <Plus className="mr-2 h-4 w-4" />
-            Add Expected Delivery
+            New Dispatch
           </Link>
         </Button>
       </div>
 
+      <div id="dispatch-form">
+        <WarehouseDispatchForm products={products || []} />
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle>Expected Deliveries</CardTitle>
-          <CardDescription>View and manage warehouse due items</CardDescription>
+          <CardTitle>Warehouse Dispatches</CardTitle>
+          <CardDescription>Manage given products, returns, and amounts</CardDescription>
         </CardHeader>
         <CardContent>
-          {error ? (
-            <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">Error loading data: {error.message}</div>
-          ) : (
-            <WarehouseDueTable data={warehouseDue || []} />
-          )}
+          <WarehouseDispatchTable data={dispatches || []} />
         </CardContent>
       </Card>
     </div>
