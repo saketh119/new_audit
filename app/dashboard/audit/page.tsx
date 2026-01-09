@@ -1,168 +1,357 @@
-import { redirect } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+"use client"
+
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { FileDown, Save, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react"
-import Link from "next/link"
-import { AuditResultTable } from "@/components/audit-result-table"
-import { FinancialSummaryCards } from "@/components/financial-summary-cards"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Badge } from "@/components/ui/badge"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { FileDown, Plus, Calendar, Filter, Loader2, Eye, TrendingUp } from "lucide-react"
 import { formatINR } from "@/lib/currency"
+import { StartAuditDialog } from "@/components/start-audit-dialog"
+import { AuditDetailView } from "@/components/audit-detail-view"
 
-export const revalidate = 0 // Always fetch fresh data for audit
+interface AuditHistory {
+  id: string
+  audit_date: string
+  financial_year: string
+  audit_period: string
+  total_products: number
+  total_system_stock_qty: number
+  total_physical_stock_qty: number
+  total_system_value: number
+  total_physical_value: number
+  shortage_qty: number
+  shortage_value: number
+  excess_qty: number
+  excess_value: number
+  net_loss: number
+  audit_status: string
+  zero_loss_count: number
+  mischievous_count: number
+}
 
-export default async function AuditDashboardPage() {
-  const supabase = await createClient()
+interface FinancialYear {
+  financial_year: string
+  audit_count: number
+}
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) {
-    redirect("/auth/login")
+export default function AuditDashboardPage() {
+  const [startAuditOpen, setStartAuditOpen] = useState(false)
+  const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null)
+  const [audits, setAudits] = useState<AuditHistory[]>([])
+  const [financialYears, setFinancialYears] = useState<FinancialYear[]>([])
+  const [loading, setLoading] = useState(true)
+  
+  // Filters
+  const [fromDate, setFromDate] = useState("")
+  const [toDate, setToDate] = useState("")
+  const [selectedYear, setSelectedYear] = useState("all")
+
+  useEffect(() => {
+    fetchFinancialYears()
+    fetchAudits()
+  }, [])
+
+  useEffect(() => {
+    fetchAudits()
+  }, [fromDate, toDate, selectedYear])
+
+  const fetchFinancialYears = async () => {
+    try {
+      const response = await fetch("/api/audit/financial-years")
+      const data = await response.json()
+      if (data.success) {
+        setFinancialYears(data.data || [])
+      }
+    } catch (error) {
+      console.error("Failed to fetch financial years:", error)
+    }
   }
 
-  // Get today's date
-  const today = new Date().toISOString().split("T")[0]
+  const fetchAudits = async () => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams()
+      if (fromDate) params.append("from_date", fromDate)
+      if (toDate) params.append("to_date", toDate)
+      if (selectedYear !== "all") params.append("financial_year", selectedYear)
 
-  // Calculate audit
-  const { data: auditResults, error: auditError } = await supabase.rpc("calculate_audit_result", {
-    p_audit_date: today,
-  })
-
-  // Get financial summary
-  const { data: financialSummary, error: financialError } = await supabase.rpc("get_financial_summary", {
-    p_audit_date: today,
-  })
-
-  const summary = financialSummary?.[0] || null
-
-  // Calculate totals
-  const totals = auditResults?.reduce(
-    (acc: any, item: any) => ({
-      systemQty: acc.systemQty + (item.system_qty || 0),
-      systemValue: acc.systemValue + (item.system_value || 0),
-      physicalQty: acc.physicalQty + (item.total_physical_qty || 0),
-      physicalValue: acc.physicalValue + (item.total_physical_value || 0),
-      shortageCount: acc.shortageCount + (item.variance_type === "shortage" ? 1 : 0),
-      excessCount: acc.excessCount + (item.variance_type === "excess" ? 1 : 0),
-      matchCount: acc.matchCount + (item.variance_type === "match" ? 1 : 0),
-    }),
-    {
-      systemQty: 0,
-      systemValue: 0,
-      physicalQty: 0,
-      physicalValue: 0,
-      shortageCount: 0,
-      excessCount: 0,
-      matchCount: 0,
+      const response = await fetch(`/api/audit/history/list?${params.toString()}`)
+      const data = await response.json()
+      if (data.success) {
+        setAudits(data.data || [])
+      }
+    } catch (error) {
+      console.error("Failed to fetch audits:", error)
+    } finally {
+      setLoading(false)
     }
-  )
+  }
+
+  const handleViewAudit = (auditId: string) => {
+    setSelectedAuditId(auditId)
+  }
 
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Audit Dashboard</h1>
-          <p className="text-slate-600 mt-1">System vs Physical Stock Reconciliation</p>
-          <p className="text-sm text-slate-500 mt-1">Audit Date: {new Date(today).toLocaleDateString()}</p>
+          <p className="text-slate-600 mt-1">Track inventory audits and reconciliation history</p>
         </div>
-        <div className="flex gap-2">
-          <Link href="/dashboard/audit/history">
-            <Button variant="outline">
-              <TrendingUp className="mr-2 h-4 w-4" />
-              View History
-            </Button>
-          </Link>
-          <Link href="/dashboard/audit/save">
-            <Button>
-              <Save className="mr-2 h-4 w-4" />
-              Save Audit
-            </Button>
-          </Link>
-        </div>
+        <Button size="lg" onClick={() => setStartAuditOpen(true)}>
+          <Plus className="mr-2 h-5 w-5" />
+          Start New Audit
+        </Button>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Total Products</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{auditResults?.length || 0}</div>
-            <div className="mt-2 flex gap-2 text-xs">
-              <span className="text-green-600">✓ {totals?.matchCount || 0} Match</span>
-              <span className="text-orange-600">↓ {totals?.shortageCount || 0} Short</span>
-              <span className="text-blue-600">↑ {totals?.excessCount || 0} Excess</span>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Summary Stats */}
+      {audits.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">Total Audits</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{audits.length}</div>
+              <p className="text-xs text-slate-500 mt-1">
+                {financialYears.length} financial years
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">System Stock</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totals?.systemQty?.toFixed(2) || 0}</div>
-            <div className="text-sm text-slate-600 mt-1">
-              Value: {formatINR(totals?.systemValue || 0)}
-            </div>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">Latest Audit</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-lg font-bold">
+                {audits[0] ? new Date(audits[0].audit_date).toLocaleDateString() : "-"}
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                {audits[0]?.audit_period || "-"}
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Physical Stock</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totals?.physicalQty?.toFixed(2) || 0}</div>
-            <div className="text-sm text-slate-600 mt-1">
-              Value: {formatINR(totals?.physicalValue || 0)}
-            </div>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">Avg Products/Audit</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {Math.round(
+                  audits.reduce((sum, a) => sum + a.total_products, 0) / audits.length
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-1">Average count</p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Variance</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className={`text-2xl font-bold ${(totals?.systemValue - totals?.physicalValue) > 0 ? 'text-orange-600' : 'text-green-600'}`}>
-              {formatINR(Math.abs(totals?.systemValue - totals?.physicalValue || 0))}
-            </div>
-            <div className="text-sm text-slate-600 mt-1">
-              {(totals?.systemValue - totals?.physicalValue) > 0 ? 'Shortage' : 'Excess'}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-slate-600">Total Net Impact</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className={`text-xl font-bold ${
+                audits.reduce((sum, a) => sum + a.net_loss, 0) > 0 ? 'text-red-600' : 'text-green-600'
+              }`}>
+                {formatINR(Math.abs(audits.reduce((sum, a) => sum + a.net_loss, 0)))}
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                {audits.reduce((sum, a) => sum + a.net_loss, 0) > 0 ? 'Total Loss' : 'Total Gain'}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
-      {/* Financial Summary */}
-      {summary && <FinancialSummaryCards summary={summary} />}
-
-      {/* Audit Results Table */}
+      {/* Filters */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Audit Results</CardTitle>
-              <CardDescription>Product-wise stock reconciliation</CardDescription>
+              <CardTitle>Audit History</CardTitle>
+              <CardDescription>View and filter previous audits</CardDescription>
             </div>
             <Button variant="outline" size="sm">
               <FileDown className="mr-2 h-4 w-4" />
-              Export
+              Export All
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
-          {auditError ? (
-            <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">
-              Error loading audit data: {auditError.message}
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-4">
+            <div className="space-y-2">
+              <Label htmlFor="from_date">From Date</Label>
+              <Input
+                id="from_date"
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+              />
             </div>
-          ) : (
-            <AuditResultTable data={auditResults || []} />
-          )}
+            <div className="space-y-2">
+              <Label htmlFor="to_date">To Date</Label>
+              <Input
+                id="to_date"
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="financial_year">Financial Year</Label>
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Years</SelectItem>
+                  {financialYears.map((fy) => (
+                    <SelectItem key={fy.financial_year} value={fy.financial_year}>
+                      {fy.financial_year} ({fy.audit_count})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>&nbsp;</Label>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setFromDate("")
+                  setToDate("")
+                  setSelectedYear("all")
+                }}
+              >
+                Clear Filters
+              </Button>
+            </div>
+          </div>
+
+          {/* Audit List Table */}
+          <div className="rounded-md border">
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+              </div>
+            ) : audits.length === 0 ? (
+              <div className="py-12 text-center">
+                <TrendingUp className="mx-auto h-12 w-12 text-slate-300" />
+                <h3 className="mt-4 text-lg font-medium text-slate-900">No audits found</h3>
+                <p className="mt-2 text-sm text-slate-500">
+                  Start your first audit to track inventory reconciliation
+                </p>
+                <Button className="mt-4" onClick={() => setStartAuditOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Start New Audit
+                </Button>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Audit Period</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="text-right">Products</TableHead>
+                    <TableHead className="text-right">Zero Loss</TableHead>
+                    <TableHead className="text-right">Mischievous</TableHead>
+                    <TableHead className="text-right">Shortage</TableHead>
+                    <TableHead className="text-right">Excess</TableHead>
+                    <TableHead className="text-right">Net Impact</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-center">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {audits.map((audit) => (
+                    <TableRow key={audit.id}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{audit.audit_period}</div>
+                          <div className="text-xs text-slate-500">{audit.financial_year}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {new Date(audit.audit_date).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell className="text-right">{audit.total_products}</TableCell>
+                      <TableCell className="text-right">
+                        <Badge variant="default" className="bg-green-500">
+                          {audit.zero_loss_count}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Badge variant="default" className="bg-orange-500">
+                          {audit.mischievous_count}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right text-red-600">
+                        {formatINR(audit.shortage_value)}
+                      </TableCell>
+                      <TableCell className="text-right text-blue-600">
+                        {formatINR(audit.excess_value)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <span className={audit.net_loss > 0 ? "text-red-600" : "text-green-600"}>
+                          {audit.net_loss > 0 ? "-" : "+"}
+                          {formatINR(Math.abs(audit.net_loss))}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={audit.audit_status === "completed" ? "default" : "secondary"}
+                        >
+                          {audit.audit_status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleViewAudit(audit.id)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
         </CardContent>
       </Card>
+
+      {/* Dialogs */}
+      <StartAuditDialog open={startAuditOpen} onOpenChange={setStartAuditOpen} />
+      {selectedAuditId && (
+        <AuditDetailView
+          auditId={selectedAuditId}
+          open={!!selectedAuditId}
+          onOpenChange={(open) => !open && setSelectedAuditId(null)}
+        />
+      )}
     </div>
   )
 }
