@@ -177,9 +177,9 @@ export function BulkUploadProducts() {
           >
             <div className="flex gap-2">
               {result.success ? (
-                <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
+                <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
               ) : (
-                <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+                <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
               )}
               <div className="flex-1">
                 {result.success ? (
