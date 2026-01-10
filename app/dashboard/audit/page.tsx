@@ -25,6 +25,9 @@ import { FileDown, Plus, Calendar, Filter, Loader2, Eye, TrendingUp } from "luci
 import { formatINR } from "@/lib/currency"
 import { StartAuditDialog } from "@/components/start-audit-dialog"
 import { AuditDetailView } from "@/components/audit-detail-view"
+import { ProductAuditSummary } from "@/components/product-audit-summary"
+import { FinancialSummaryCards } from "@/components/financial-summary-cards"
+import type { FinancialSummary } from "@/lib/types"
 
 interface AuditHistory {
   id: string
@@ -57,6 +60,14 @@ export default function AuditDashboardPage() {
   const [audits, setAudits] = useState<AuditHistory[]>([])
   const [financialYears, setFinancialYears] = useState<FinancialYear[]>([])
   const [loading, setLoading] = useState(true)
+  const [latestStats, setLatestStats] = useState<{
+    total_products: number
+    zero_loss_items: number
+    shortage_items: number
+    excess_items: number
+    total_shortage_value: number
+    total_excess_value: number
+  } | null>(null)
   
   // Filters
   const [fromDate, setFromDate] = useState("")
@@ -71,6 +82,33 @@ export default function AuditDashboardPage() {
   useEffect(() => {
     fetchAudits()
   }, [fromDate, toDate, selectedYear])
+
+  useEffect(() => {
+    const fetchLatestStats = async () => {
+      if (!audits || audits.length === 0) {
+        setLatestStats(null)
+        return
+      }
+      try {
+        const response = await fetch(`/api/audit/statistics?audit_id=${audits[0].id}`)
+        const data = await response.json()
+        if (data.success) {
+          const s = data.data
+          setLatestStats({
+            total_products: s.total_products ?? 0,
+            zero_loss_items: s.zero_loss_items ?? 0,
+            shortage_items: s.shortage_items ?? 0,
+            excess_items: s.excess_items ?? 0,
+            total_shortage_value: s.total_shortage_value ?? 0,
+            total_excess_value: s.total_excess_value ?? 0,
+          })
+        }
+      } catch (e) {
+        console.error("Failed to fetch latest audit statistics:", e)
+      }
+    }
+    fetchLatestStats()
+  }, [audits])
 
   const fetchFinancialYears = async () => {
     try {
@@ -116,11 +154,50 @@ export default function AuditDashboardPage() {
           <h1 className="text-3xl font-bold text-slate-900">Audit Dashboard</h1>
           <p className="text-slate-600 mt-1">Track inventory audits and reconciliation history</p>
         </div>
-        <Button size="lg" onClick={() => setStartAuditOpen(true)}>
-          <Plus className="mr-2 h-5 w-5" />
-          Start New Audit
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              const el = document.getElementById("audit-history")
+              el?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }}
+          >
+            View History
+          </Button>
+          <Button size="lg" onClick={() => setStartAuditOpen(true)}>
+            <Plus className="mr-2 h-5 w-5" />
+            Make Audit
+          </Button>
+        </div>
       </div>
+
+      {/* Product Audit Summary */}
+      <ProductAuditSummary header={audits[0] ?? null} stats={latestStats} />
+
+      {/* Financial Impact Analysis - shown beneath product audit results */}
+      {(() => {
+        const summary: FinancialSummary = audits.length > 0
+          ? {
+              total_receivable: 0,
+              total_expense: 0,
+              total_loss: 0,
+              total_in_transit: 0,
+              net_shortage_value: audits.reduce((sum, a) => sum + (a.shortage_value || 0), 0),
+              net_excess_value: audits.reduce((sum, a) => sum + (a.excess_value || 0), 0),
+              // net_impact: negative for total loss, positive for gain
+              net_impact: (audits.reduce((sum, a) => sum + (a.net_loss || 0), 0) * -1),
+            }
+          : {
+              total_receivable: 0,
+              total_expense: 0,
+              total_loss: 0,
+              total_in_transit: 0,
+              net_shortage_value: 0,
+              net_excess_value: 0,
+              net_impact: 0,
+            }
+        return <FinancialSummaryCards summary={summary} />
+      })()}
 
       {/* Summary Stats */}
       {audits.length > 0 && (
@@ -184,7 +261,7 @@ export default function AuditDashboardPage() {
       )}
 
       {/* Filters */}
-      <Card>
+      <Card id="audit-history">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
@@ -264,7 +341,7 @@ export default function AuditDashboardPage() {
                 </p>
                 <Button className="mt-4" onClick={() => setStartAuditOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" />
-                  Start New Audit
+                  Make Audit
                 </Button>
               </div>
             ) : (

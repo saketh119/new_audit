@@ -97,6 +97,16 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
     }
   }
 
+  const [productSearch, setProductSearch] = useState("")
+  const filteredProducts = products.filter((p) => {
+    const q = productSearch.trim().toLowerCase()
+    if (!q) return true
+    return (
+      p.name.toLowerCase().includes(q) ||
+      (p.product_code ?? "").toLowerCase().includes(q)
+    )
+  })
+
   const selectedProduct = products.find((p) => p.id === formData.product_id)
   const selectedCustomer = customers.find((c) => c.id === formData.customer_id)
 
@@ -126,21 +136,39 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
               </Select>
             </div>
 
-            {/* Product Selection */}
-            <div className="space-y-2">
-              <Label htmlFor="product">Product *</Label>
-              <Select value={formData.product_id} onValueChange={(value) => setFormData({ ...formData, product_id: value })}>
-                <SelectTrigger id="product">
-                  <SelectValue placeholder="Select product" />
-                </SelectTrigger>
-                <SelectContent>
-                  {products.map((product) => (
-                    <SelectItem key={product.id} value={product.id}>
-                      {product.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            {/* Product Selection + Search */}
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="product">Add products (search by name or code)</Label>
+              <Input
+                id="product_search"
+                placeholder="Search product name or code"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                className="w-full"
+              />
+              {productSearch.trim() && (
+                <div className="border rounded-md max-h-48 overflow-y-auto">
+                  {filteredProducts.length === 0 ? (
+                    <div className="p-4 text-sm text-slate-500 text-center">No products found</div>
+                  ) : (
+                    filteredProducts.map((product) => (
+                      <div
+                        key={product.id}
+                        onClick={() => {
+                          setFormData({ ...formData, product_id: product.id, unit_price: product.distributor_price?.toString() || product.selling_price.toString() })
+                          setProductSearch("")
+                        }}
+                        className={`flex items-center justify-between p-3 cursor-pointer hover:bg-slate-50 border-b last:border-b-0 ${
+                          formData.product_id === product.id ? "bg-blue-50" : ""
+                        }`}
+                      >
+                        <span className="text-sm font-medium">{product.name}</span>
+                        <span className="text-sm text-slate-500">{product.product_code || "-"}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Quantity */}
