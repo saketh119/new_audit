@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useEffect, useRef, useState, type ChangeEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -20,8 +20,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { Search, Loader2, CheckCircle2 } from "lucide-react"
+import { Search, Loader2, CheckCircle2, Upload, RotateCcw } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { read, utils } from "xlsx"
 
 interface Product {
   id: string
@@ -45,6 +46,7 @@ interface StartAuditDialogProps {
 export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [allProducts, setAllProducts] = useState<Product[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [physicalQuantities, setPhysicalQuantities] = useState<Record<string, string>>({})
@@ -54,6 +56,11 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
   const [notes, setNotes] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [uploadInfo, setUploadInfo] = useState<{ filename: string; matched: number; unmatched: number } | null>(null)
+  const [uploadingSheet, setUploadingSheet] = useState(false)
+  const [usingUploadData, setUsingUploadData] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Automatically calculate financial year and period based on audit date
   useEffect(() => {
@@ -94,6 +101,7 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
 
   const fetchProducts = async () => {
     setError(null)
+    setLoading(true)
     try {
       const response = await fetch("/api/products")
       if (!response.ok) {
@@ -104,12 +112,15 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
       // Handle different response formats
       if (Array.isArray(data)) {
         setProducts(data)
+        setAllProducts(data)
         console.log(`Loaded ${data.length} products`)
       } else if (data.success && data.data) {
         setProducts(data.data)
+        setAllProducts(data.data)
         console.log(`Loaded ${data.data.length} products`)
       } else if (data.products) {
         setProducts(data.products)
+        setAllProducts(data.products)
         console.log(`Loaded ${data.products.length} products`)
       } else if (data.error) {
         throw new Error(data.error)
@@ -124,6 +135,206 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
     } finally {
       setLoading(false)
     }
+  }
+
+  const normalizeKey = (key: string) => key.replace(/[^a-z0-9]/gi, "").toLowerCase()
+  const parseQty = (value: unknown) => {
+    const n = Number(value)
+    return Number.isFinite(n) ? n : 0
+  }
+
+  const mapRowToProduct = (row: Record<string, unknown>) => {
+    const normalized = Object.fromEntries(
+      Object.entries(row).map(([k, v]) => [normalizeKey(k), v])
+    ) as Record<string, unknown>
+
+    const productId = normalized.productid ?? normalized.id ?? null
+    const productCode = normalized.productcode ?? normalized.pcode ?? normalized.code ?? null
+    const productName =
+      normalized.productname ?? normalized.itemname ?? normalized.product ?? normalized.name ?? null
+    const openingQty =
+      normalized.opening ??
+      normalized.openingqty ??
+      normalized.systemqty ??
+      normalized.systemquantity ??
+      normalized.currentstock ??
+      normalized.balance ??
+      normalized.stock ??
+      null
+
+    if (!productId && !productCode && !productName) return null
+
+    return {
+      productId: productId ? String(productId).trim() : null,
+      productCode: productCode ? String(productCode).trim() : null,
+      productName: productName ? String(productName).trim() : null,
+      openingQty: parseQty(openingQty),
+    }
+  }
+
+  const findHeaderRowIndex = (rows: unknown[][]) => {
+    const idHeaders = ["productid", "id", "productcode", "pcode", "code", "itemcode"]
+    const nameHeaders = ["productname", "product", "itemname", "name", "item"]
+    const qtyHeaders = [
+      "opening",
+      "openingqty",
+      "systemqty",
+      "systemquantity",
+      "currentstock",
+      "balance",
+      "stock",
+    ]
+
+    return rows.findIndex((row) => {
+      const normalizedCells = row
+        .filter((cell) => cell !== null && cell !== undefined)
+        .map((cell) => normalizeKey(String(cell)))
+      if (!normalizedCells.length) return false
+
+      const hasId = normalizedCells.some((c) => idHeaders.includes(c))
+      const hasName = normalizedCells.some((c) => nameHeaders.includes(c))
+      const hasQty = normalizedCells.some((c) => qtyHeaders.includes(c))
+      return (hasId || hasName) && hasQty
+    })
+  }
+
+  const extractDates = (rows: unknown[][]) => {
+    let foundFrom: string | null = null
+    let foundTo: string | null = null
+
+    for (const row of rows.slice(0, 15)) {
+      for (let i = 0; i < row.length; i++) {
+        const cell = row[i]
+        if (!cell) continue
+        const key = normalizeKey(String(cell))
+        const next = row[i + 1]
+        if (key === "fromdate" && next) {
+          foundFrom = String(next)
+        }
+        if (key === "todate" && next) {
+          foundTo = String(next)
+        }
+      }
+    }
+
+    const parseDate = (val: string | null) => {
+      if (!val) return null
+      const d = new Date(val)
+      return Number.isNaN(d.getTime()) ? null : d
+    }
+
+    return { from: parseDate(foundFrom), to: parseDate(foundTo) }
+  }
+
+  const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setUploadingSheet(true)
+    setUploadError(null)
+    setUploadInfo(null)
+    setPhysicalQuantities({})
+
+    try {
+      if (!allProducts.length) {
+        throw new Error("Products not loaded yet")
+      }
+
+      const buffer = await file.arrayBuffer()
+      const workbook = read(buffer, { type: "array" })
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
+      const rawRows = utils.sheet_to_json<unknown[]>(firstSheet, { header: 1, defval: null })
+
+      if (!rawRows.length) {
+        throw new Error("Sheet is empty")
+      }
+
+      const headerIndex = findHeaderRowIndex(rawRows)
+      if (headerIndex === -1) {
+        throw new Error("Could not find a header row with product and opening columns")
+      }
+
+      const headerRow = rawRows[headerIndex]
+      const dataRows = rawRows.slice(headerIndex + 1)
+      const parsedRows = dataRows.map((row) => {
+        const obj: Record<string, unknown> = {}
+        headerRow.forEach((key, idx) => {
+          if (key === null || key === undefined) return
+          obj[String(key)] = row[idx]
+        })
+        return obj
+      })
+
+      const parsed = parsedRows
+        .map(mapRowToProduct)
+        .filter(Boolean) as Array<{ productId: string | null; productCode: string | null; productName: string | null; openingQty: number }>
+
+      if (!parsed.length) {
+        throw new Error("No product identifiers found in file")
+      }
+
+      const matched: Product[] = []
+      const unmatched: string[] = []
+      const seen = new Set<string>()
+
+      parsed.forEach((row) => {
+        let match: Product | undefined
+
+        if (row.productId) {
+          match = allProducts.find((p) => p.id.toLowerCase() === row.productId!.toLowerCase())
+        }
+        if (!match && row.productCode) {
+          match = allProducts.find((p) => p.product_code?.toLowerCase() === row.productCode!.toLowerCase())
+        }
+        if (!match && row.productName) {
+          match = allProducts.find((p) => p.name.toLowerCase() === row.productName!.toLowerCase())
+        }
+
+        if (match && !seen.has(match.id)) {
+          seen.add(match.id)
+          matched.push({ ...match, current_stock: parseQty(row.openingQty ?? match.current_stock) })
+        } else if (!match) {
+          const label = row.productId || row.productCode || row.productName || "Unknown"
+          unmatched.push(String(label))
+        }
+      })
+
+      if (!matched.length) {
+        throw new Error("No products matched with the system list")
+      }
+
+      setProducts(matched)
+      setUsingUploadData(true)
+      setUploadInfo({ filename: file.name, matched: matched.length, unmatched: unmatched.length })
+
+      // Try to pull audit date from the sheet (uses ToDate if present)
+      const { to } = extractDates(rawRows)
+      if (to) {
+        const iso = to.toISOString().split("T")[0]
+        setAuditDate(iso)
+      }
+
+      if (unmatched.length) {
+        setUploadError(`Skipped ${unmatched.length} rows. Unmatched identifiers: ${unmatched.slice(0, 5).join(", ")}${unmatched.length > 5 ? "..." : ""}`)
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to read file"
+      setUploadError(message)
+      setUsingUploadData(false)
+      setProducts(allProducts)
+    } finally {
+      setUploadingSheet(false)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ""
+      }
+    }
+  }
+
+  const resetUpload = () => {
+    setProducts(allProducts)
+    setUsingUploadData(false)
+    setUploadError(null)
+    setUploadInfo(null)
+    setPhysicalQuantities({})
   }
 
   const filteredProducts = products.filter(
@@ -228,6 +439,56 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
             />
+          </div>
+
+          {/* Excel Upload */}
+          <div className="rounded-md border p-4 bg-slate-50 space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <Label>Import system quantities (Excel)</Label>
+                <p className="text-xs text-slate-600 mt-1">
+                  Upload .xlsx/.xls/.csv with columns like product_id / product_code / product_name and opening (system quantity).
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingSheet}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  {uploadingSheet ? "Reading..." : "Upload Excel"}
+                </Button>
+                {usingUploadData && (
+                  <Button type="button" variant="ghost" size="sm" onClick={resetUpload}>
+                    <RotateCcw className="h-4 w-4 mr-2" />
+                    Reset
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              className="hidden"
+              onChange={handleUpload}
+            />
+
+            {uploadInfo && (
+              <div className="text-xs text-slate-700">
+                Loaded {uploadInfo.matched} products from {uploadInfo.filename}
+                {uploadInfo.unmatched > 0 && ` (${uploadInfo.unmatched} unmatched)`}
+              </div>
+            )}
+            {uploadError && (
+              <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                {uploadError}
+              </div>
+            )}
           </div>
 
           {/* Product Search */}
