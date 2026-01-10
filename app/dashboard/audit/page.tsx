@@ -147,27 +147,29 @@ export default function AuditDashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Audit Dashboard</h1>
-          <p className="text-slate-600 mt-1">Track inventory audits and reconciliation history</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              const el = document.getElementById("audit-history")
-              el?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }}
-          >
-            View History
-          </Button>
-          <Button size="lg" onClick={() => setStartAuditOpen(true)}>
-            <Plus className="mr-2 h-5 w-5" />
-            Make Audit
-          </Button>
+      <div className="page-header">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="page-title">Audit Dashboard</h1>
+            <p className="page-description">Track inventory audits and reconciliation history</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                const el = document.getElementById("audit-history")
+                el?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }}
+            >
+              View History
+            </Button>
+            <Button size="lg" onClick={() => setStartAuditOpen(true)}>
+              <Plus className="mr-2 h-5 w-5" />
+              Make Audit
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -202,24 +204,24 @@ export default function AuditDashboardPage() {
       {/* Summary Stats */}
       {audits.length > 0 && (
         <div className="grid gap-4 md:grid-cols-4">
-          <Card>
+          <Card className="indicator-card-info">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">Total Audits</CardTitle>
+              <CardTitle className="metric-label">Total Audits</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{audits.length}</div>
+              <div className="metric-value">{audits.length}</div>
               <p className="text-xs text-slate-500 mt-1">
                 {financialYears.length} financial years
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="indicator-card-neutral">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">Latest Audit</CardTitle>
+              <CardTitle className="metric-label">Latest Audit</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-lg font-bold">
+              <div className="text-lg font-medium text-slate-700">
                 {audits[0] ? new Date(audits[0].audit_date).toLocaleDateString() : "-"}
               </div>
               <p className="text-xs text-slate-500 mt-1">
@@ -228,12 +230,12 @@ export default function AuditDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="indicator-card-neutral">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">Avg Products/Audit</CardTitle>
+              <CardTitle className="metric-label">Avg Products/Audit</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="metric-value">
                 {Math.round(
                   audits.reduce((sum, a) => sum + a.total_products, 0) / audits.length
                 )}
@@ -242,13 +244,13 @@ export default function AuditDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={audits.reduce((sum, a) => sum + a.net_loss, 0) > 0 ? 'indicator-card-negative' : 'indicator-card-positive'}>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-slate-600">Total Net Impact</CardTitle>
+              <CardTitle className="metric-label">Total Net Impact</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className={`text-xl font-bold ${
-                audits.reduce((sum, a) => sum + a.net_loss, 0) > 0 ? 'text-red-600' : 'text-green-600'
+              <div className={`text-xl font-medium ${
+                audits.reduce((sum, a) => sum + a.net_loss, 0) > 0 ? 'text-red-600' : 'text-emerald-600'
               }`}>
                 {formatINR(Math.abs(audits.reduce((sum, a) => sum + a.net_loss, 0)))}
               </div>
@@ -262,11 +264,11 @@ export default function AuditDashboardPage() {
 
       {/* Filters */}
       <Card id="audit-history">
-        <CardHeader>
+        <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Audit History</CardTitle>
-              <CardDescription>View and filter previous audits</CardDescription>
+              <CardTitle className="text-base font-semibold text-slate-800">Audit History</CardTitle>
+              <CardDescription className="text-sm">View and filter previous audits</CardDescription>
             </div>
             <Button variant="outline" size="sm">
               <FileDown className="mr-2 h-4 w-4" />

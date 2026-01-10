@@ -12,10 +12,12 @@ export default function StoreExpensesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900">Store Expenses</h1>
-        <p className="text-slate-600 mt-1">Track and manage operational expenses</p>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Store Expenses</h1>
+          <p className="page-description">Track and manage operational expenses</p>
+        </div>
       </div>
 
       <StoreExpenseForm onSuccess={handleSuccess} />

@@ -26,18 +26,20 @@ export default async function WarehouseDuePage() {
     .order("created_at", { ascending: false })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Warehouse Due</h1>
-          <p className="text-slate-600 mt-1">Give products to warehouse, track returns, and bill sold items</p>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="page-title">Warehouse Due</h1>
+            <p className="page-description">Give products to warehouse, track returns, and bill sold items</p>
+          </div>
+          <Button asChild>
+            <Link href="#dispatch-form">
+              <Plus className="mr-2 h-4 w-4" />
+              New Dispatch
+            </Link>
+          </Button>
         </div>
-        <Button asChild>
-          <Link href="#dispatch-form">
-            <Plus className="mr-2 h-4 w-4" />
-            New Dispatch
-          </Link>
-        </Button>
       </div>
 
       <div id="dispatch-form">
@@ -45,9 +47,9 @@ export default async function WarehouseDuePage() {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Warehouse Dispatches</CardTitle>
-          <CardDescription>Manage given products, returns, and amounts</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-slate-800">Warehouse Dispatches</CardTitle>
+          <CardDescription className="text-sm">Manage given products, returns, and amounts</CardDescription>
         </CardHeader>
         <CardContent>
           <WarehouseDispatchTable data={dispatches || []} />

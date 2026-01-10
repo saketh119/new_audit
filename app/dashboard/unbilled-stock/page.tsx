@@ -32,24 +32,26 @@ export default async function UnbilledStockPage() {
     .order("created_at", { ascending: false })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Unbilled Stock</h1>
-          <p className="text-slate-600 mt-1">Track stock received but not yet billed</p>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="page-title">Unbilled Stock</h1>
+            <p className="page-description">Track stock received but not yet billed</p>
+          </div>
+          <Button asChild>
+            <Link href="/dashboard/unbilled-stock/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Unbilled Stock
+            </Link>
+          </Button>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/unbilled-stock/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Add Unbilled Stock
-          </Link>
-        </Button>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Unbilled Stock Records</CardTitle>
-          <CardDescription>View and manage all unbilled stock entries</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-slate-800">Unbilled Stock Records</CardTitle>
+          <CardDescription className="text-sm">View and manage all unbilled stock entries</CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (

@@ -50,46 +50,46 @@ export function ProductAuditSummary({ header, stats }: ProductAuditSummaryProps)
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      <Card>
+      <Card className="indicator-card-info">
         <CardHeader>
-          <CardTitle className="text-sm font-medium text-slate-600">Total Products</CardTitle>
+          <CardTitle className="metric-label">Total Products</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold">{totalProducts}</div>
+          <div className="metric-value">{totalProducts}</div>
           <div className="mt-2 text-xs">
-            <span className="text-green-600">✓ {matchCount} Match</span>{" "}
-            <span className="text-red-600 ml-2">↓ {shortageCount} Short</span>{" "}
-            <span className="text-blue-600 ml-2">↑ {excessCount} Excess</span>
+            <span className="text-emerald-600">{matchCount} Match</span>{" "}
+            <span className="text-red-600 ml-2">{shortageCount} Short</span>{" "}
+            <span className="text-blue-600 ml-2">{excessCount} Excess</span>
           </div>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="indicator-card-neutral">
         <CardHeader>
-          <CardTitle className="text-sm font-medium text-slate-600">System Stock</CardTitle>
+          <CardTitle className="metric-label">System Stock</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold">{systemQty.toFixed(2)}</div>
+          <div className="metric-value">{systemQty.toFixed(2)}</div>
           <p className="text-xs text-slate-500 mt-1">Value: {formatINR(systemValue)}</p>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="indicator-card-neutral">
         <CardHeader>
-          <CardTitle className="text-sm font-medium text-slate-600">Physical Stock</CardTitle>
+          <CardTitle className="metric-label">Physical Stock</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-bold">{physicalQty.toFixed(2)}</div>
+          <div className="metric-value">{physicalQty.toFixed(2)}</div>
           <p className="text-xs text-slate-500 mt-1">Value: {formatINR(physicalValue)}</p>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className={isShortage ? "indicator-card-negative" : isExcess ? "indicator-card-positive" : "indicator-card-neutral"}>
         <CardHeader>
-          <CardTitle className="text-sm font-medium text-slate-600">Variance</CardTitle>
+          <CardTitle className="metric-label">Variance</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className={`text-3xl font-bold ${isShortage ? "text-red-600" : isExcess ? "text-green-600" : ""}`}>
+          <div className={`metric-value ${isShortage ? "text-red-600" : isExcess ? "text-emerald-600" : ""}`}>
             {formatINR(Math.abs(varianceValue))}
           </div>
           <p className="text-xs text-slate-500 mt-1">{varianceLabel}</p>

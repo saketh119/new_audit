@@ -34,7 +34,7 @@ export default async function EditProductPage({ params }: { params: { id: string
       </div>
 
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Edit Product</h1>
+        <h1 className="text-4xl font-extrabold text-slate-900">Edit Product</h1>
         <p className="text-slate-600 mt-1">Update product information</p>
       </div>
 

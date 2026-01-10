@@ -20,9 +20,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { Search, Loader2, CheckCircle2, Upload, RotateCcw } from "lucide-react"
+import { Search, Loader2, CheckCircle2, Upload, RotateCcw, Camera, Scan, Keyboard, AlertCircle, AlertTriangle } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { read, utils } from "xlsx"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 interface Product {
   id: string
@@ -61,6 +62,17 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
   const [uploadingSheet, setUploadingSheet] = useState(false)
   const [usingUploadData, setUsingUploadData] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  
+  // Barcode scanner states
+  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false)
+  const [scanMode, setScanMode] = useState<'camera' | 'manual' | 'hardware'>('camera')
+  const [cameraActive, setCameraActive] = useState(false)
+  const [barcodeInput, setBarcodeInput] = useState("")
+  const [scanError, setScanError] = useState<string | null>(null)
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const barcodeInputRef = useRef<HTMLInputElement>(null)
 
   // Automatically calculate financial year and period based on audit date
   useEffect(() => {
@@ -351,6 +363,135 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
     }))
   }
 
+  // Barcode scanner functions
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      })
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        setCameraStream(stream)
+        await videoRef.current.play()
+        setCameraActive(true)
+        setScanError(null)
+      }
+    } catch (err) {
+      setScanError("Camera access denied. Use manual entry instead.")
+      setScanMode('manual')
+    }
+  }
+
+  const stopCamera = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop())
+      setCameraStream(null)
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+    setCameraActive(false)
+  }
+
+  const handleBarcodeDetected = async (barcode: string) => {
+    setScanError(null)
+    
+    // Find product by barcode (product_code)
+    const product = allProducts.find(p => p.product_code === barcode)
+    
+    if (!product) {
+      setScanError(`Product not found with code: ${barcode}`)
+      setBarcodeInput("")
+      return
+    }
+
+    // Auto-scroll to product in table
+    const productElement = document.getElementById(`product-${product.id}`)
+    if (productElement) {
+      productElement.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      productElement.classList.add('ring-4', 'ring-blue-500')
+      setTimeout(() => {
+        productElement.classList.remove('ring-4', 'ring-blue-500')
+      }, 2000)
+    }
+
+    // Focus on the quantity input for this product
+    const qtyInput = document.getElementById(`qty-${product.id}`) as HTMLInputElement
+    if (qtyInput) {
+      qtyInput.focus()
+      qtyInput.select()
+    }
+
+    setBarcodeInput("")
+    
+    // Auto-close scanner to let user enter quantity
+    setTimeout(() => {
+      setShowBarcodeScanner(false)
+      stopCamera()
+    }, 500)
+  }
+
+  const handleManualBarcodeSubmit = () => {
+    if (barcodeInput.trim()) {
+      handleBarcodeDetected(barcodeInput.trim())
+    }
+  }
+
+  useEffect(() => {
+    if (scanMode === 'camera' && showBarcodeScanner) {
+      startCamera()
+    } else {
+      stopCamera()
+    }
+    return () => stopCamera()
+  }, [scanMode, showBarcodeScanner])
+
+  // Barcode detection loop
+  useEffect(() => {
+    if (!cameraActive || !videoRef.current || !canvasRef.current) return
+
+    let animationId: number
+    const detectBarcode = async () => {
+      if (!videoRef.current || !canvasRef.current || !cameraActive) return
+
+      const video = videoRef.current
+      const canvas = canvasRef.current
+      const context = canvas.getContext("2d")
+
+      if (!context || video.readyState !== video.HAVE_ENOUGH_DATA) {
+        animationId = requestAnimationFrame(detectBarcode)
+        return
+      }
+
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      context.drawImage(video, 0, 0, canvas.width, canvas.height)
+
+      if ('BarcodeDetector' in window) {
+        try {
+          const barcodeDetector = new (window as any).BarcodeDetector({
+            formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e']
+          })
+          const barcodes = await barcodeDetector.detect(canvas)
+          
+          if (barcodes.length > 0) {
+            handleBarcodeDetected(barcodes[0].rawValue)
+            return
+          }
+        } catch (err) {
+          console.error("Barcode detection error:", err)
+        }
+      }
+
+      animationId = requestAnimationFrame(detectBarcode)
+    }
+
+    detectBarcode()
+    return () => {
+      if (animationId) cancelAnimationFrame(animationId)
+    }
+  }, [cameraActive, allProducts])
+
   const handleSubmit = async () => {
     // Validate
     const entries = Object.entries(physicalQuantities).filter(([_, qty]) => qty.trim() !== "")
@@ -399,70 +540,81 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Start New Audit</DialogTitle>
-          <DialogDescription>
-            Enter physical quantity for each product. System will automatically fetch other details.
+      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="border-b border-slate-100 pb-4">
+          <DialogTitle className="text-xl font-semibold text-slate-800 flex items-center gap-2">
+            Start New Audit
+          </DialogTitle>
+          <DialogDescription className="text-sm mt-2 text-slate-500">
+            Enter physical quantity for each product. System will automatically fetch other stock details.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-5 py-4">
           {/* Audit Date & Period */}
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="audit_date">Audit Date</Label>
+              <Label htmlFor="audit_date" className="text-sm font-medium text-slate-600">
+                Audit Date
+              </Label>
               <Input
                 id="audit_date"
                 type="date"
                 value={auditDate}
                 onChange={(e) => setAuditDate(e.target.value)}
+                className="border focus:border-blue-400"
               />
             </div>
             <div className="space-y-2">
-              <Label>Financial Year</Label>
-              <Input value={financialYear} disabled />
+              <Label className="text-sm font-medium text-slate-600">Financial Year</Label>
+              <Input value={financialYear} disabled className="bg-slate-50 text-slate-600" />
             </div>
             <div className="space-y-2">
-              <Label>Audit Period</Label>
-              <Input value={auditPeriod} disabled />
+              <Label className="text-sm font-medium text-slate-600">Audit Period</Label>
+              <Input value={auditPeriod} disabled className="bg-slate-50 text-slate-600" />
             </div>
           </div>
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes (Optional)</Label>
+            <Label htmlFor="notes" className="text-sm font-medium text-slate-600">
+               Notes <span className="text-xs font-normal text-slate-400">(Optional)</span>
+            </Label>
             <Textarea
               id="notes"
               placeholder="Add any notes about this audit..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
+              className="resize-none border focus:border-blue-400"
             />
           </div>
 
           {/* Excel Upload */}
-          <div className="rounded-md border p-4 bg-slate-50 space-y-3">
+          <div className="rounded-lg border border-slate-200 p-4 bg-slate-50/50 space-y-3">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <Label>Import system quantities (Excel)</Label>
-                <p className="text-xs text-slate-600 mt-1">
-                  Upload .xlsx/.xls/.csv with columns like product_id / product_code / product_name and opening (system quantity).
+                <Label className="text-sm font-medium text-slate-600">
+                  Import System Quantities (Excel)
+                </Label>
+                <p className="text-xs text-slate-700 mt-1.5 leading-relaxed">
+                  Upload .xlsx/.xls/.csv with columns: <strong>product_id</strong> / <strong>product_code</strong> / <strong>product_name</strong> and <strong>opening</strong> (system quantity).
                 </p>
               </div>
               <div className="flex gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="default"
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingSheet}
+                  className="bg-blue-600 hover:bg-blue-700"
                 >
                   <Upload className="h-4 w-4 mr-2" />
                   {uploadingSheet ? "Reading..." : "Upload Excel"}
                 </Button>
                 {usingUploadData && (
-                  <Button type="button" variant="ghost" size="sm" onClick={resetUpload}>
+                  <Button type="button" variant="outline" size="sm" onClick={resetUpload}>
                     <RotateCcw className="h-4 w-4 mr-2" />
                     Reset
                   </Button>
@@ -479,42 +631,188 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
             />
 
             {uploadInfo && (
-              <div className="text-xs text-slate-700">
-                Loaded {uploadInfo.matched} products from {uploadInfo.filename}
-                {uploadInfo.unmatched > 0 && ` (${uploadInfo.unmatched} unmatched)`}
+              <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5 flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <span className="text-sm font-medium text-emerald-900">
+                  Loaded {uploadInfo.matched} products from {uploadInfo.filename}
+                  {uploadInfo.unmatched > 0 && (
+                    <span className="text-amber-700 ml-1">({uploadInfo.unmatched} unmatched)</span>
+                  )}
+                </span>
               </div>
             )}
             {uploadError && (
-              <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                {uploadError}
+              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5" />
+                <span>{uploadError}</span>
               </div>
             )}
           </div>
 
           {/* Product Search */}
           <div className="space-y-2">
-            <Label htmlFor="search">Search Products</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="search" className="text-sm font-semibold flex items-center gap-1">
+                Search Products
+              </Label>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={() => setShowBarcodeScanner(!showBarcodeScanner)}
+                className="bg-slate-900 hover:bg-slate-800"
+              >
+                <Camera className="h-4 w-4 mr-2" />
+                {showBarcodeScanner ? 'Hide Scanner' : 'Scan Barcode'}
+              </Button>
+            </div>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
               <Input
                 id="search"
                 placeholder="Search by name, code, or category..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                className="pl-10 h-11 border-2 focus:border-blue-500"
               />
             </div>
           </div>
 
+          {/* Barcode Scanner */}
+          {showBarcodeScanner && (
+            <Card className="border border-slate-300">
+              <CardHeader className="bg-gradient-to-r from-slate-800 to-slate-700 text-white pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Camera className="h-5 w-5" />
+                  Quick Barcode Scanner
+                </CardTitle>
+                <CardDescription className="text-slate-200 text-sm">
+                  Scan to find product instantly
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-3">
+                {/* Scanner Mode Selector */}
+                <div className="grid grid-cols-3 gap-2">
+                  <Button
+                    type="button"
+                    variant={scanMode === 'camera' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => {
+                      setScanMode('camera')
+                      setScanError(null)
+                    }}
+                    className={scanMode === 'camera' ? 'bg-slate-900' : ''}
+                  >
+                    <Camera className="h-4 w-4 mr-1" />
+                    Camera
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={scanMode === 'hardware' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => {
+                      setScanMode('hardware')
+                      setScanError(null)
+                      stopCamera()
+                    }}
+                  >
+                    <Scan className="h-4 w-4 mr-1" />
+                    Scanner
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={scanMode === 'manual' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => {
+                      setScanMode('manual')
+                      setScanError(null)
+                      stopCamera()
+                    }}
+                  >
+                    <Keyboard className="h-4 w-4 mr-1" />
+                    Manual
+                  </Button>
+                </div>
+
+                {/* Camera View */}
+                {scanMode === 'camera' && (
+                  <div className="relative rounded-lg overflow-hidden bg-black">
+                    <video
+                      ref={videoRef}
+                      className="w-full h-auto max-h-64 object-contain"
+                      playsInline
+                      muted
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="border-2 border-blue-400 rounded-lg w-64 h-32 relative">
+                        <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-blue-600"></div>
+                        <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-blue-600"></div>
+                        <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-blue-600"></div>
+                        <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-blue-600"></div>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <p className="text-white text-xs bg-black/50 px-2 py-1 rounded">Align barcode here</p>
+                        </div>
+                      </div>
+                    </div>
+                    <canvas ref={canvasRef} className="hidden" />
+                  </div>
+                )}
+
+                {/* Manual/Hardware Input */}
+                {(scanMode === 'manual' || scanMode === 'hardware') && (
+                  <div className="space-y-2">
+                    <Label htmlFor="barcode_input" className="text-sm font-medium">
+                      {scanMode === 'manual' ? 'Type Barcode' : 'Scan with Scanner'}
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="barcode_input"
+                        ref={barcodeInputRef}
+                        type="text"
+                        value={barcodeInput}
+                        onChange={(e) => setBarcodeInput(e.target.value)}
+                        onKeyPress={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            handleManualBarcodeSubmit()
+                          }
+                        }}
+                        placeholder="Enter or scan barcode..."
+                        className="font-mono"
+                        autoFocus
+                      />
+                      <Button
+                        type="button"
+                        onClick={handleManualBarcodeSubmit}
+                        disabled={!barcodeInput.trim()}
+                      >
+                        Find
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Error Display */}
+                {scanError && (
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-red-600" />
+                    <p className="text-sm text-red-900">{scanError}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           {/* Error Display */}
           {error && (
-            <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800">
-              {error}
+            <div className="rounded-lg bg-red-50 border border-red-300 p-3.5 flex items-start gap-2">
+              <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5" />
+              <span className="text-sm font-medium text-red-900">{error}</span>
             </div>
           )}
 
           {/* Product List */}
-          <div className="rounded-md border">
+          <div className="rounded-lg border-2 border-slate-200 shadow-sm">
             <div className="max-h-96 overflow-y-auto">
               {loading ? (
                 <div className="flex items-center justify-center py-8">
@@ -532,40 +830,51 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
                 </div>
               ) : (
                 <table className="w-full">
-                  <thead className="sticky top-0 bg-slate-50 border-b">
+                  <thead className="sticky top-0 bg-gradient-to-r from-slate-100 to-slate-50 border-b-2 border-slate-200">
                     <tr>
-                      <th className="px-4 py-2 text-left text-sm font-medium text-slate-600">Product</th>
-                      <th className="px-4 py-2 text-left text-sm font-medium text-slate-600">Code</th>
-                      <th className="px-4 py-2 text-left text-sm font-medium text-slate-600">Category</th>
-                      <th className="px-4 py-2 text-right text-sm font-medium text-slate-600">System Stock</th>
-                      <th className="px-4 py-2 text-center text-sm font-medium text-slate-600">Physical Qty</th>
-                      <th className="px-4 py-2 text-center text-sm font-medium text-slate-600">Status</th>
+                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-700 uppercase tracking-wide">Product</th>
+                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-700 uppercase tracking-wide">Code</th>
+                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-700 uppercase tracking-wide">Category</th>
+                      <th className="px-4 py-3 text-right text-xs font-bold text-slate-700 uppercase tracking-wide">System Stock</th>
+                      <th className="px-4 py-3 text-center text-xs font-bold text-blue-700 uppercase tracking-wide bg-blue-50">Physical Qty</th>
+                      <th className="px-4 py-3 text-center text-xs font-bold text-slate-700 uppercase tracking-wide">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-slate-100">
                     {filteredProducts.map((product) => (
-                      <tr key={product.id} className="hover:bg-slate-50">
-                        <td className="px-4 py-2 text-sm">{product.name}</td>
-                        <td className="px-4 py-2 text-sm text-slate-600">{product.product_code || "-"}</td>
-                        <td className="px-4 py-2 text-sm text-slate-600">{product.category || "-"}</td>
-                        <td className="px-4 py-2 text-sm text-right">
-                          {product.current_stock} {product.unit}
+                      <tr 
+                        key={product.id} 
+                        id={`product-${product.id}`}
+                        className="hover:bg-blue-50/50 transition-colors"
+                      >
+                        <td className="px-4 py-3 text-sm font-medium text-slate-900">{product.name}</td>
+                        <td className="px-4 py-3 text-xs font-mono text-slate-600 bg-slate-50">{product.product_code || "-"}</td>
+                        <td className="px-4 py-3 text-sm text-slate-600">
+                          <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-xs">
+                            {product.category || "General"}
+                          </span>
                         </td>
-                        <td className="px-4 py-2">
+                        <td className="px-4 py-3 text-sm text-right font-mono text-slate-700">
+                          {product.current_stock} <span className="text-xs text-slate-500">{product.unit}</span>
+                        </td>
+                        <td className="px-4 py-3 bg-blue-50/30">
                           <Input
+                            id={`qty-${product.id}`}
                             type="number"
                             step="0.01"
                             min="0"
                             placeholder="0"
                             value={physicalQuantities[product.id] || ""}
                             onChange={(e) => handlePhysicalQtyChange(product.id, e.target.value)}
-                            className="w-24 text-center"
+                            className="w-28 text-center font-medium border-2 focus:border-blue-500 focus:bg-white"
                           />
                         </td>
-                        <td className="px-4 py-2 text-center">
+                        <td className="px-4 py-3 text-center">
                           {physicalQuantities[product.id] ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-600 mx-auto" />
-                          ) : null}
+                            <CheckCircle2 className="h-5 w-5 text-green-600 mx-auto" />
+                          ) : (
+                            <div className="h-5 w-5 mx-auto rounded-full border-2 border-slate-300"></div>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -575,19 +884,26 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
             </div>
           </div>
 
-          <div className="text-sm text-slate-600">
-            <strong>{Object.keys(physicalQuantities).filter((k) => physicalQuantities[k]).length}</strong> of{" "}
-            <strong>{products.length}</strong> products entered
+          <div className="flex items-center justify-between bg-slate-50 rounded-lg p-3 border border-slate-200">
+            <div className="text-sm text-slate-700">
+              <span className="font-bold text-blue-600 text-lg">{Object.keys(physicalQuantities).filter((k) => physicalQuantities[k]).length}</span>
+              <span className="mx-1 text-slate-500">/</span>
+              <span className="font-bold text-slate-900 text-lg">{products.length}</span>
+              <span className="ml-2">products entered</span>
+            </div>
+            <div className="text-xs text-slate-500">
+              {Math.round((Object.keys(physicalQuantities).filter((k) => physicalQuantities[k]).length / (products.length || 1)) * 100)}% complete
+            </div>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
+        <DialogFooter className="border-t pt-4 gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting} className="px-6">
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting}>
+          <Button onClick={handleSubmit} disabled={submitting} className="px-6 bg-emerald-600 hover:bg-emerald-700">
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Complete Audit
+            {submitting ? "Completing Audit..." : "Complete Audit"}
           </Button>
         </DialogFooter>
       </DialogContent>

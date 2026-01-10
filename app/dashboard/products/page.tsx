@@ -22,30 +22,32 @@ export default async function ProductsPage() {
   const { data: products, error } = await supabase.from("products").select("*").order("name")
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Products</h1>
-          <p className="text-slate-600 mt-1">Manage product inventory and pricing</p>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="page-title">Products</h1>
+            <p className="page-description">Manage product inventory and pricing</p>
+          </div>
+          <Button asChild>
+            <Link href="/dashboard/products/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Product
+            </Link>
+          </Button>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/products/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Add Product
-          </Link>
-        </Button>
       </div>
 
       <BulkUploadProducts />
 
       <Card>
-        <CardHeader>
-          <CardTitle>Product List</CardTitle>
-          <CardDescription>View and manage all products</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-semibold text-slate-800">Product List</CardTitle>
+          <CardDescription className="text-sm">View and manage all products</CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (
-            <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">Error loading data: {error.message}</div>
+            <div className="rounded-md bg-red-50 border border-red-200 p-4 text-sm text-red-800">Error loading data: {error.message}</div>
           ) : (
             <ProductsTable data={products || []} />
           )}

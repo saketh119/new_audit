@@ -92,11 +92,11 @@ export default async function DueStockSectionPage() {
   // Tabs rendered via client component
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8">
+      <div className="page-header">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Due Stock</h1>
-          <p className="text-slate-600 mt-1">Access customer due stock and warehouse due from here</p>
+          <h1 className="page-title">Due Stock</h1>
+          <p className="page-description">Access customer due stock and warehouse due from here</p>
         </div>
       </div>
 
@@ -173,31 +173,31 @@ export default async function DueStockSectionPage() {
       <div className="grid gap-1.5 md:grid-cols-4">
         <Card>
           <CardHeader className="pb-0 pt-1.5 px-2">
-            <CardTitle className="text-xs font-semibold text-slate-600">Affected Customers</CardTitle>
+            <CardTitle className="text-xs font-medium text-slate-500">Affected Customers</CardTitle>
           </CardHeader>
           <CardContent className="px-2 pb-2 pt-0.5">
-            <div className="text-base font-bold text-blue-600">{affectedCustomers.size}</div>
-            <p className="text-xs text-slate-500 mt-0.5">Store due to customer</p>
+            <div className="text-base font-medium text-blue-600">{affectedCustomers.size}</div>
+            <p className="text-xs text-slate-400 mt-0.5">Store due to customer</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-0 pt-1.5 px-2">
-            <CardTitle className="text-xs font-semibold text-slate-600">Pending Items</CardTitle>
+            <CardTitle className="text-xs font-medium text-slate-500">Pending Items</CardTitle>
           </CardHeader>
           <CardContent className="px-2 pb-2 pt-0.5">
-            <div className="text-base font-bold text-orange-600">{pendingItems.length}</div>
-            <p className="text-xs text-slate-500 mt-0.5">Awaiting delivery</p>
+            <div className="text-base font-medium text-orange-600">{pendingItems.length}</div>
+            <p className="text-xs text-slate-400 mt-0.5">Awaiting delivery</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-0 pt-1.5 px-2">
-            <CardTitle className="text-xs font-semibold text-slate-600">Overdue</CardTitle>
+            <CardTitle className="text-xs font-medium text-slate-500">Overdue</CardTitle>
           </CardHeader>
           <CardContent className="px-2 pb-2 pt-0.5">
-            <div className="text-base font-bold text-red-600">{overdueItems}</div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <div className="text-base font-medium text-red-600">{overdueItems}</div>
+            <p className="text-xs text-slate-400 mt-0.5">
               ₹{overdueAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
             </p>
           </CardContent>
@@ -205,13 +205,13 @@ export default async function DueStockSectionPage() {
 
         <Card>
           <CardHeader className="pb-0 pt-1.5 px-2">
-            <CardTitle className="text-xs font-semibold text-slate-600">Total Due Amount</CardTitle>
+            <CardTitle className="text-xs font-medium text-slate-500">Total Due Amount</CardTitle>
           </CardHeader>
           <CardContent className="px-2 pb-2 pt-0.5">
-            <div className="text-base font-bold text-slate-900">
+            <div className="text-base font-medium text-slate-700">
               ₹{totalPendingAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">Pending deliveries</p>
+            <p className="text-xs text-slate-400 mt-0.5">Pending deliveries</p>
           </CardContent>
         </Card>
       </div>
@@ -222,7 +222,7 @@ export default async function DueStockSectionPage() {
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
             <div>
-              <h3 className="font-semibold text-red-900">⚠️ Overdue Deliveries</h3>
+              <h3 className="font-semibold text-red-900">Overdue Deliveries</h3>
               <p className="text-sm text-red-700 mt-1">
                 You have {overdueItems} overdue due stock items with a total value of ₹
                 {overdueAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}. Please prioritize these

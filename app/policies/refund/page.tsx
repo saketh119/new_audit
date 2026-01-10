@@ -143,7 +143,7 @@ export default function RefundPolicyPage() {
             </section>
 
             <section className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-              <h2 className="text-xl font-semibold text-blue-900 mb-3">💡 Important Notes</h2>
+              <h2 className="text-xl font-semibold text-blue-900 mb-3">Important Notes</h2>
               <ul className="list-disc list-inside text-blue-800 space-y-2 ml-4">
                 <li>The 14-day money-back guarantee is only valid for <strong>new subscriptions</strong></li>
                 <li>Set up cancellation reminders to avoid unwanted renewals</li>

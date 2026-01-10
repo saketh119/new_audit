@@ -27,7 +27,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Edit Bill</h1>
+        <h1 className="text-4xl font-extrabold text-slate-900">Edit Bill</h1>
         <p className="text-slate-600 mt-1">Modify bill details and items</p>
       </div>
 

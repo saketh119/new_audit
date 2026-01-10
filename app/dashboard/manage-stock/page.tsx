@@ -74,11 +74,11 @@ export default async function ManageStockPage() {
   const isManagerOrAdmin = profile ? ["admin", "manager"].includes(profile.role) : false
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8">
+      <div className="page-header">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Manage Stock</h1>
-          <p className="text-slate-600 mt-1">Access unbilled stock, staff usage, and expired/damaged</p>
+          <h1 className="page-title">Manage Stock</h1>
+          <p className="page-description">Access unbilled stock, staff usage, and expired/damaged records</p>
         </div>
       </div>
 
@@ -117,8 +117,8 @@ export default async function ManageStockPage() {
       >
         {/* Unbilled Stock */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <p className="text-slate-600">Track stock received but not yet billed</p>
+          <div className="action-bar">
+            <p className="text-sm text-slate-500">Track stock received but not yet billed</p>
             <Button asChild>
               <Link href="/dashboard/unbilled-stock/new">
                 <Plus className="mr-2 h-4 w-4" /> Add Unbilled Stock
@@ -126,9 +126,9 @@ export default async function ManageStockPage() {
             </Button>
           </div>
           <Card>
-            <CardHeader>
-              <CardTitle>Unbilled Stock Records</CardTitle>
-              <CardDescription>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-medium text-slate-800">Unbilled Stock Records</CardTitle>
+              <CardDescription className="text-sm">
                 View and manage all unbilled stock entries
                 {unbilledError && <span className="text-red-600 ml-2">Error loading data</span>}
               </CardDescription>
@@ -141,8 +141,8 @@ export default async function ManageStockPage() {
 
         {/* Staff Usage */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <p className="text-slate-600">Track and approve staff product usage</p>
+          <div className="action-bar">
+            <p className="text-sm text-slate-500">Track and approve staff product usage</p>
             <Button asChild>
               <Link href="/dashboard/staff-usage/new">
                 <Plus className="mr-2 h-4 w-4" /> New Usage Request
@@ -150,9 +150,9 @@ export default async function ManageStockPage() {
             </Button>
           </div>
           <Card>
-            <CardHeader>
-              <CardTitle>Staff Usage Records</CardTitle>
-              <CardDescription>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-medium text-slate-800">Staff Usage Records</CardTitle>
+              <CardDescription className="text-sm">
                 View and manage staff product usage requests
                 {staffUsageError && <span className="text-red-600 ml-2">Error loading data</span>}
               </CardDescription>
@@ -165,8 +165,8 @@ export default async function ManageStockPage() {
 
         {/* Expired & Damaged */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <p className="text-slate-600">Track losses due to expiry, damage, theft, or missing items</p>
+          <div className="action-bar">
+            <p className="text-sm text-slate-500">Track losses due to expiry, damage, theft, or missing items</p>
             <Button asChild>
               <Link href="/dashboard/expired-damaged/new">
                 <Plus className="mr-2 h-4 w-4" /> Report Loss
@@ -174,9 +174,9 @@ export default async function ManageStockPage() {
             </Button>
           </div>
           <Card>
-            <CardHeader>
-              <CardTitle>Loss Records</CardTitle>
-              <CardDescription>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-medium text-slate-800">Loss Records</CardTitle>
+              <CardDescription className="text-sm">
                 All expired, damaged, missing, and theft records
                 {expDamError && <span className="text-red-600 ml-2">Error loading data</span>}
               </CardDescription>

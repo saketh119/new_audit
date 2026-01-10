@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { StaffUsageForm } from "@/components/staff-usage-form"
+import { StaffUsageEnhancedForm } from "@/components/staff-usage-enhanced-form"
 
 export default async function NewStaffUsagePage() {
   const supabase = await createClient()
@@ -16,21 +15,13 @@ export default async function NewStaffUsagePage() {
   const { data: products } = await supabase.from("products").select("*").order("name")
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900">New Usage Request</h1>
-        <p className="text-slate-600 mt-1">Request product usage for staff purposes</p>
+    <div className="space-y-8 max-w-4xl">
+      <div className="page-header">
+        <h1 className="page-title">Staff Usage / Internal Consumption</h1>
+        <p className="page-description">Event-time entry for staff product usage</p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Usage Request Details</CardTitle>
-          <CardDescription>Enter the details of the product usage</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <StaffUsageForm products={products || []} userId={user.id} />
-        </CardContent>
-      </Card>
+      <StaffUsageEnhancedForm products={products || []} userId={user.id} />
     </div>
   )
 }
