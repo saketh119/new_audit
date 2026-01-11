@@ -43,15 +43,16 @@ export default async function ExpiredDamagedPage() {
     .order("reported_date", { ascending: false })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Expired & Damaged Stock</h1>
-          <p className="text-slate-600 mt-1">Track losses from expiry, damage, theft, and missing items</p>
-          {!isManagerOrAdmin && (
-            <p className="text-sm text-orange-600 mt-2">⚠️ Note: Only managers can approve/reject entries</p>
-          )}
-        </div>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="page-title">Expired & Damaged Stock</h1>
+            <p className="page-description">Track losses from expiry, damage, theft, and missing items</p>
+            {!isManagerOrAdmin && (
+              <p className="text-sm text-amber-600 mt-2">Note: Only managers can approve/reject entries</p>
+            )}
+          </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm">
             <Upload className="mr-2 h-4 w-4" />
@@ -68,6 +69,7 @@ export default async function ExpiredDamagedPage() {
             </Link>
           </Button>
         </div>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -83,8 +85,8 @@ export default async function ExpiredDamagedPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-red-600">{formatINR(totalValue)}</div>
-                <p className="text-xs text-slate-500 mt-1">{reasonItems.length} items</p>
+                <div className="text-2xl font-medium text-red-600">{formatINR(totalValue)}</div>
+                <p className="text-xs text-slate-400 mt-1">{reasonItems.length} items</p>
               </CardContent>
             </Card>
           )
@@ -93,7 +95,7 @@ export default async function ExpiredDamagedPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Loss Records</CardTitle>
+          <CardTitle className="font-semibold text-slate-800">Loss Records</CardTitle>
           <CardDescription>All expired, damaged, missing, and theft records</CardDescription>
         </CardHeader>
         <CardContent>

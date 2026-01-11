@@ -35,24 +35,26 @@ export default async function StaffUsagePage() {
     .order("created_at", { ascending: false })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Staff Usage</h1>
-          <p className="text-slate-600 mt-1">Track and approve staff product usage</p>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="page-title">Staff Usage</h1>
+            <p className="page-description">Track and approve staff product usage</p>
+          </div>
+          <Button asChild>
+            <Link href="/dashboard/staff-usage/new">
+              <Plus className="mr-2 h-4 w-4" />
+              New Usage Request
+            </Link>
+          </Button>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/staff-usage/new">
-            <Plus className="mr-2 h-4 w-4" />
-            New Usage Request
-          </Link>
-        </Button>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Staff Usage Records</CardTitle>
-          <CardDescription>View and manage staff product usage requests</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-slate-800">Staff Usage Records</CardTitle>
+          <CardDescription className="text-sm">View and manage staff product usage requests</CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (

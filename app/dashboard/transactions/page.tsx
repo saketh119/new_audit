@@ -32,16 +32,18 @@ export default async function TransactionsPage() {
     .limit(100)
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900">Transaction Records</h1>
-        <p className="text-slate-600 mt-1">View all inventory transactions</p>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Transaction Records</h1>
+          <p className="page-description">View all inventory transactions</p>
+        </div>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Transaction History</CardTitle>
-          <CardDescription>Recent inventory movements and adjustments</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-slate-800">Transaction History</CardTitle>
+          <CardDescription className="text-sm">Recent inventory movements and adjustments</CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (

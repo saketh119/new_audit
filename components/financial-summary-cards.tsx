@@ -47,7 +47,7 @@ export function FinancialSummaryCards({ summary }: FinancialSummaryCardsProps) {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Financial Impact Analysis</h3>
+      <h3 className="text-lg font-semibold text-slate-800">Financial Impact Analysis</h3>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => {
@@ -61,10 +61,10 @@ export function FinancialSummaryCards({ summary }: FinancialSummaryCardsProps) {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${card.color}`}>
+                <div className={`text-2xl font-medium ${card.color}`}>
                   {formatINR(card.value || 0)}
                 </div>
-                <p className="text-xs text-slate-500 mt-1">{card.description}</p>
+                <p className="text-xs text-slate-400 mt-1">{card.description}</p>
               </CardContent>
             </Card>
           )
@@ -72,50 +72,50 @@ export function FinancialSummaryCards({ summary }: FinancialSummaryCardsProps) {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-red-100 bg-red-50/50">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2 text-red-700">
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-red-600">
               <TrendingDown className="h-5 w-5" />
               Net Shortage
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-red-700">
+            <div className="text-3xl font-medium text-red-600">
               {formatINR(summary.net_shortage_value || 0)}
             </div>
-            <p className="text-sm text-red-600 mt-1">Stock below system records</p>
+            <p className="text-sm text-red-500 mt-1">Stock below system records</p>
           </CardContent>
         </Card>
 
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="border-blue-100 bg-blue-50/50">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2 text-blue-700">
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-blue-600">
               <TrendingUp className="h-5 w-5" />
               Net Excess
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-blue-700">
+            <div className="text-3xl font-medium text-blue-600">
               {formatINR(summary.net_excess_value || 0)}
             </div>
-            <p className="text-sm text-blue-600 mt-1">Stock above system records</p>
+            <p className="text-sm text-blue-500 mt-1">Stock above system records</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card className={summary.net_impact < 0 ? "border-red-300" : "border-green-300"}>
+      <Card className={summary.net_impact < 0 ? "border-red-200" : "border-emerald-200"}>
         <CardHeader>
-          <CardTitle className="text-xl">Net Financial Impact</CardTitle>
+          <CardTitle className="text-lg font-semibold text-slate-800">Net Financial Impact</CardTitle>
         </CardHeader>
         <CardContent>
           <div
-            className={`text-4xl font-bold ${
-              summary.net_impact < 0 ? "text-red-600" : "text-green-600"
+            className={`text-4xl font-medium ${
+              summary.net_impact < 0 ? "text-red-600" : "text-emerald-600"
             }`}
           >
             {summary.net_impact < 0 ? "-" : "+"}{formatINR(Math.abs(summary.net_impact || 0))}
           </div>
-          <p className="text-sm text-slate-600 mt-2">
+          <p className="text-sm text-slate-500 mt-2">
             {summary.net_impact < 0 ? "Total Loss" : "Total Gain"} from all stock movements
           </p>
         </CardContent>

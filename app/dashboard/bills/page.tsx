@@ -21,24 +21,26 @@ export default async function BillsPage() {
   const { data: bills, error } = await supabase.from("bills").select("*").order("bill_date", { ascending: false })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Bills</h1>
-          <p className="text-slate-600 mt-1">Manage and edit supplier bills</p>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="page-title">Bills</h1>
+            <p className="page-description">Manage and edit supplier bills</p>
+          </div>
+          <Button asChild>
+            <Link href="/dashboard/bills/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Bill
+            </Link>
+          </Button>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/bills/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Create Bill
-          </Link>
-        </Button>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Bill Records</CardTitle>
-          <CardDescription>View and manage all bills</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-slate-800">Bill Records</CardTitle>
+          <CardDescription className="text-sm">View and manage all bills</CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (

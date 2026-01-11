@@ -24,38 +24,40 @@ export default async function CustomersPage() {
     .order("name")
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Customer Management</h1>
-          <p className="text-slate-600 mt-1">Manage customers with credit limits and outstanding tracking</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm">
-            <Upload className="mr-2 h-4 w-4" />
-            Import CSV
-          </Button>
-          <Button variant="outline" size="sm">
-            <FileDown className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-          <Button asChild>
-            <Link href="/dashboard/customers/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Add Customer
-            </Link>
-          </Button>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="page-title">Customer Management</h1>
+            <p className="page-description">Manage customers with credit limits and outstanding tracking</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm">
+              <Upload className="mr-2 h-4 w-4" />
+              Import CSV
+            </Button>
+            <Button variant="outline" size="sm">
+              <FileDown className="mr-2 h-4 w-4" />
+              Export
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/customers/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Add Customer
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Customer List</CardTitle>
-          <CardDescription>View and manage customer credit limits & outstanding</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-slate-800">Customer List</CardTitle>
+          <CardDescription className="text-sm">View and manage customer credit limits and outstanding</CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (
-            <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">
+            <div className="rounded-md bg-red-50 border border-red-200 p-4 text-sm text-red-800">
               Error loading customers: {error.message}
             </div>
           ) : (

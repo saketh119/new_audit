@@ -32,21 +32,23 @@ export default async function ImportExportPage() {
     .limit(10)
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900">Import & Export</h1>
-        <p className="text-slate-600 mt-1">Upload Excel files and download analysis reports</p>
+    <div className="space-y-8">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Import & Export</h1>
+          <p className="page-description">Upload Excel files and download analysis reports</p>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Import Section */}
-        <Card>
-          <CardHeader>
+        <Card className="indicator-card-info">
+          <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
               <Upload className="h-5 w-5 text-blue-600" />
-              <CardTitle>Import Data</CardTitle>
+              <CardTitle className="text-base font-medium text-slate-800">Import Data</CardTitle>
             </div>
-            <CardDescription>Upload Excel files with product inventory or sales data</CardDescription>
+            <CardDescription className="text-sm">Upload Excel files with product inventory or sales data</CardDescription>
           </CardHeader>
           <CardContent>
             <ImportSection />
@@ -54,13 +56,13 @@ export default async function ImportExportPage() {
         </Card>
 
         {/* Export Section */}
-        <Card>
-          <CardHeader>
+        <Card className="indicator-card-positive">
+          <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
-              <Download className="h-5 w-5 text-green-600" />
-              <CardTitle>Export Reports</CardTitle>
+              <Download className="h-5 w-5 text-emerald-600" />
+              <CardTitle className="text-base font-medium text-slate-800">Export Reports</CardTitle>
             </div>
-            <CardDescription>Download comprehensive analysis reports</CardDescription>
+            <CardDescription className="text-sm">Download comprehensive analysis reports</CardDescription>
           </CardHeader>
           <CardContent>
             <ExportSection />
@@ -70,9 +72,9 @@ export default async function ImportExportPage() {
 
       {/* Import History */}
       <Card>
-        <CardHeader>
-          <CardTitle>Import History</CardTitle>
-          <CardDescription>Recent file uploads and their status</CardDescription>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-medium text-slate-800">Import History</CardTitle>
+          <CardDescription className="text-sm">Recent file uploads and their status</CardDescription>
         </CardHeader>
         <CardContent>
           <ImportHistory data={imports || []} />

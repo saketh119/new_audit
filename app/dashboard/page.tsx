@@ -97,24 +97,26 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Business Health Dashboard</h1>
-          <p className="text-slate-600 mt-1">Real-time insights into stock and financial performance</p>
-        </div>
-        <div className="text-xs text-slate-500">
-          Last updated: {new Date(health.last_updated).toLocaleTimeString('en-IN')}
+      {/* Page Header */}
+      <div className="page-header">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="page-title">Business Health Dashboard</h1>
+            <p className="page-description">Real-time insights into stock and financial performance</p>
+          </div>
+          <span className="text-xs text-slate-400\">
+            Last updated: {new Date(health.last_updated).toLocaleTimeString('en-IN')}
+          </span>
         </div>
       </div>
 
       {/* Health Overview Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         {/* Stock Health */}
-        <Card>
-          <CardHeader>
+        <Card className="indicator-card indicator-card-info">
+          <CardHeader className="pb-5">
             <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <Package className="h-5 w-5 text-blue-600" />
                 Stock Health
               </CardTitle>
@@ -123,40 +125,40 @@ export default async function DashboardPage() {
               </Badge>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-2 gap-8">
               <div>
-                <p className="text-sm text-slate-600">Total Products</p>
-                <p className="text-2xl font-bold text-slate-900">{health.stock_health.total_products}</p>
+                <p className="metric-label">Total Products</p>
+                <p className="metric-value">{health.stock_health.total_products}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-600">Inventory Value</p>
-                <p className="text-2xl font-bold text-slate-900">{formatINRCompact(health.stock_health.total_inventory_value)}</p>
+                <p className="metric-label">Inventory Value</p>
+                <p className="metric-value">{formatINRCompact(health.stock_health.total_inventory_value)}</p>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t">
+            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-slate-100">
               <div className="text-center">
-                <p className="text-xs text-slate-500">Out of Stock</p>
-                <p className="text-lg font-semibold text-red-600">{health.stock_health.out_of_stock_count}</p>
+                <p className="text-sm font-semibold text-slate-600">Out of Stock</p>
+                <p className="text-xl font-bold text-red-600">{health.stock_health.out_of_stock_count}</p>
               </div>
               <div className="text-center">
-                <p className="text-xs text-slate-500">Low Stock</p>
-                <p className="text-lg font-semibold text-orange-600">{health.stock_health.low_stock_count}</p>
+                <p className="text-sm font-semibold text-slate-600">Low Stock</p>
+                <p className="text-xl font-bold text-amber-600">{health.stock_health.low_stock_count}</p>
               </div>
               <div className="text-center">
-                <p className="text-xs text-slate-500">Overstocked</p>
-                <p className="text-lg font-semibold text-blue-600">{health.stock_health.overstocked_count}</p>
+                <p className="text-sm font-semibold text-slate-600">Overstocked</p>
+                <p className="text-xl font-bold text-blue-600">{health.stock_health.overstocked_count}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Finance Health */}
-        <Card>
-          <CardHeader>
+        <Card className="indicator-card indicator-card-positive">
+          <CardHeader className="pb-5">
             <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-green-600" />
+              <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-emerald-600" />
                 Finance Health (30 Days)
               </CardTitle>
               <Badge className={getHealthColor(health.finance_health.health_score)}>
@@ -164,31 +166,31 @@ export default async function DashboardPage() {
               </Badge>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-2 gap-8">
               <div>
-                <p className="text-sm text-slate-600 flex items-center gap-1">
+                <p className="metric-label flex items-center gap-1">
                   <TrendingUp className="h-3 w-3" /> Revenue
                 </p>
-                <p className="text-2xl font-bold text-green-600">{formatINRCompact(health.finance_health.monthly_revenue)}</p>
+                <p className="metric-value text-emerald-600">{formatINRCompact(health.finance_health.monthly_revenue)}</p>
               </div>
               <div>
-                <p className="text-sm text-slate-600 flex items-center gap-1">
+                <p className="metric-label flex items-center gap-1">
                   <TrendingDown className="h-3 w-3" /> Expenses
                 </p>
-                <p className="text-2xl font-bold text-red-600">{formatINRCompact(health.finance_health.monthly_expenses)}</p>
+                <p className="metric-value text-red-600">{formatINRCompact(health.finance_health.monthly_expenses)}</p>
               </div>
             </div>
-            <div className="pt-2 border-t">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-slate-600">Net Profit</p>
-                <p className={cn("text-xl font-bold", health.finance_health.monthly_profit >= 0 ? "text-green-600" : "text-red-600")}>
+            <div className="pt-6 border-t border-slate-100">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm font-semibold text-slate-600">Net Profit</p>
+                <p className={cn("text-2xl font-bold", health.finance_health.monthly_profit >= 0 ? "text-emerald-600" : "text-red-600")}>
                   {formatINR(health.finance_health.monthly_profit)}
                 </p>
               </div>
               <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-600">Profit Margin</p>
-                <p className={cn("text-lg font-semibold", health.finance_health.profit_margin >= 10 ? "text-green-600" : "text-orange-600")}>
+                <p className="text-sm font-semibold text-slate-600">Profit Margin</p>
+                <p className={cn("text-xl font-bold", health.finance_health.profit_margin >= 10 ? "text-emerald-600" : "text-amber-600")}>
                   {health.finance_health.profit_margin.toFixed(1)}%
                 </p>
               </div>
@@ -198,93 +200,86 @@ export default async function DashboardPage() {
       </div>
 
       {/* Key Metrics Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Pending Bills</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{formatINRCompact(health.finance_health.pending_bills)}</div>
-            <p className="text-xs text-slate-500 mt-1">To be collected</p>
-          </CardContent>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card className="metric-card">
+          <p className="metric-label">Pending Bills</p>
+          <p className="metric-value text-amber-600">{formatINRCompact(health.finance_health.pending_bills)}</p>
+          <p className="metric-sublabel">To be collected</p>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Unbilled Stock</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{formatINRCompact(health.finance_health.unbilled_stock_value)}</div>
-            <p className="text-xs text-slate-500 mt-1">Ready to bill</p>
-          </CardContent>
+        <Card className="metric-card">
+          <p className="metric-label">Unbilled Stock</p>
+          <p className="metric-value text-blue-600">{formatINRCompact(health.finance_health.unbilled_stock_value)}</p>
+          <p className="metric-sublabel">Ready to bill</p>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Stock Alerts</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">
-              {health.stock_health.out_of_stock_count + health.stock_health.low_stock_count}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">Requires attention</p>
-          </CardContent>
+        <Card className="metric-card">
+          <p className="metric-label">Stock Alerts</p>
+          <p className="metric-value text-red-600">
+            {health.stock_health.out_of_stock_count + health.stock_health.low_stock_count}
+          </p>
+          <p className="metric-sublabel">Requires attention</p>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Health Score</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2">
-              {(() => {
-                const Icon = getHealthIcon(health.stock_health.health_score === 'critical' || health.finance_health.health_score === 'critical' ? 'critical' : health.stock_health.health_score === 'warning' || health.finance_health.health_score === 'warning' ? 'warning' : 'healthy')
-                return <Icon className="h-6 w-6" />
-              })()}
-              <div className="text-2xl font-bold capitalize">
-                {health.stock_health.health_score === 'critical' || health.finance_health.health_score === 'critical' ? 'Critical' : health.stock_health.health_score === 'warning' || health.finance_health.health_score === 'warning' ? 'Warning' : 'Healthy'}
-              </div>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">Overall status</p>
-          </CardContent>
+        <Card className="metric-card">
+          <p className="metric-label">Health Score</p>
+          <div className="flex items-center gap-2 mt-1">
+            {(() => {
+              const Icon = getHealthIcon(health.stock_health.health_score === 'critical' || health.finance_health.health_score === 'critical' ? 'critical' : health.stock_health.health_score === 'warning' || health.finance_health.health_score === 'warning' ? 'warning' : 'healthy')
+              return <Icon className="h-5 w-5" />
+            })()}
+            <span className="text-xl font-semibold capitalize">
+              {health.stock_health.health_score === 'critical' || health.finance_health.health_score === 'critical' ? 'Critical' : health.stock_health.health_score === 'warning' || health.finance_health.health_score === 'warning' ? 'Warning' : 'Healthy'}
+            </span>
+          </div>
+          <p className="metric-sublabel">Overall status</p>
         </Card>
       </div>
 
       {/* Action Recommendations */}
       {health.recommendations && health.recommendations.length > 0 && (
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+          <CardHeader className="pb-6">
+            <CardTitle className="text-xl font-bold text-slate-800 flex items-center gap-2">
               <Activity className="h-5 w-5 text-blue-600" />
               Recommended Actions
             </CardTitle>
-            <CardDescription>
-              Data-driven recommendations to improve business performance (Read-only dashboard - use specific modules for actions)
+            <CardDescription className="text-base text-slate-600">
+              Data-driven recommendations to improve business performance
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="space-y-6">
               {health.recommendations.map((rec, index) => (
                 <div 
                   key={index}
-                  className={cn("rounded-lg border-2 p-4", getRecommendationColor(rec.type))}
+                  className={cn(
+                    "rounded-lg border p-6 transition-colors",
+                    rec.type === 'critical' ? "indicator-card-negative border-red-200" :
+                    rec.type === 'warning' ? "indicator-card-warning border-amber-200" :
+                    "indicator-card-info border-blue-200"
+                  )}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge variant="outline" className="text-xs">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Badge variant="outline" className="badge-neutral text-xs font-bold">
                           {rec.category.toUpperCase()}
                         </Badge>
-                        <Badge variant={rec.type === 'critical' ? 'destructive' : 'default'} className="text-xs">
+                        <Badge className={cn(
+                          "text-xs font-bold",
+                          rec.type === 'critical' ? "badge-error" :
+                          rec.type === 'warning' ? "badge-warning" : "badge-info"
+                        )}>
                           {rec.type.toUpperCase()}
                         </Badge>
                       </div>
-                      <h4 className="font-semibold text-slate-900 mb-1">{rec.title}</h4>
-                      <p className="text-sm text-slate-700 mb-2">{rec.message}</p>
-                      <p className="text-sm font-medium text-slate-800">→ {rec.action}</p>
+                      <h4 className="font-bold text-slate-900 text-lg mb-1">{rec.title}</h4>
+                      <p className="text-sm text-slate-600 mb-2">{rec.message}</p>
+                      <p className="text-sm font-medium text-slate-700">{rec.action}</p>
                     </div>
                     <Link href={rec.link}>
-                      <Button variant="outline" size="sm" className="flex items-center gap-1">
+                      <Button variant="outline" size="sm" className="flex items-center gap-1 text-slate-600 hover:text-slate-900">
                         View
                         <ArrowRight className="h-3 w-3" />
                       </Button>
@@ -299,27 +294,27 @@ export default async function DashboardPage() {
 
       {/* Quick Links */}
       <Card>
-        <CardHeader>
-          <CardTitle>Module Access</CardTitle>
-          <CardDescription>Navigate to specific modules for data entry and operations</CardDescription>
+        <CardHeader className="pb-6">
+          <CardTitle className="text-base font-medium text-slate-800">Quick Access</CardTitle>
+          <CardDescription className="text-sm">Navigate to specific modules for data entry and operations</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-            <Link href="/dashboard/products" className="flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors hover:bg-slate-50">
-              <Package className="h-6 w-6 text-blue-600" />
-              <span className="text-sm font-medium">Products</span>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <Link href="/dashboard/products" className="flex flex-col items-center gap-3 rounded-lg border border-slate-200 p-6 transition-all hover:border-slate-300 hover:bg-slate-50/50">
+              <Package className="h-5 w-5 text-blue-600" />
+              <span className="text-sm font-medium text-slate-700">Products</span>
             </Link>
-            <Link href="/dashboard/unbilled-stock" className="flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors hover:bg-slate-50">
-              <ShoppingCart className="h-6 w-6 text-purple-600" />
-              <span className="text-sm font-medium">Unbilled Stock</span>
+            <Link href="/dashboard/unbilled-stock" className="flex flex-col items-center gap-3 rounded-lg border border-slate-200 p-6 transition-all hover:border-slate-300 hover:bg-slate-50/50">
+              <ShoppingCart className="h-5 w-5 text-amber-600" />
+              <span className="text-sm font-medium text-slate-700">Unbilled Stock</span>
             </Link>
-            <Link href="/dashboard/bills" className="flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors hover:bg-slate-50">
-              <TrendingUp className="h-6 w-6 text-green-600" />
-              <span className="text-sm font-medium">Bills</span>
+            <Link href="/dashboard/bills" className="flex flex-col items-center gap-3 rounded-lg border border-slate-200 p-6 transition-all hover:border-slate-300 hover:bg-slate-50/50">
+              <TrendingUp className="h-5 w-5 text-emerald-600" />
+              <span className="text-sm font-medium text-slate-700">Bills</span>
             </Link>
-            <Link href="/dashboard/store-expenses" className="flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors hover:bg-slate-50">
-              <TrendingDown className="h-6 w-6 text-red-600" />
-              <span className="text-sm font-medium">Store Expenses</span>
+            <Link href="/dashboard/store-expenses" className="flex flex-col items-center gap-3 rounded-lg border border-slate-200 p-6 transition-all hover:border-slate-300 hover:bg-slate-50/50">
+              <TrendingDown className="h-5 w-5 text-red-600" />
+              <span className="text-sm font-medium text-slate-700">Store Expenses</span>
             </Link>
           </div>
         </CardContent>
