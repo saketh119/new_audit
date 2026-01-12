@@ -156,7 +156,7 @@ export function AuditDetailView({ auditId, open, onOpenChange }: AuditDetailView
         return (
           <Badge variant="default" className="gap-1 bg-blue-500">
             <TrendingUp className="h-3 w-3" />
-            Excess
+            Excess.
           </Badge>
         )
       case "match":
