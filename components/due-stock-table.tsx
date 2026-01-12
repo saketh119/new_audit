@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import {
   Table,
@@ -51,13 +51,41 @@ interface DueStockItem {
 
 export function DueStockTable({ data }: { data: DueStockItem[] }) {
   const router = useRouter()
+  const tableContainerRef = useRef<HTMLDivElement>(null)
   const [items, setItems] = useState(data)
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState("all") // all, pending, delivered
   const [filterReason, setFilterReason] = useState("all")
   const [sortBy, setSortBy] = useState("due_date") // due_date, customer, amount
-
   const [markingAsDelivered, setMarkingAsDelivered] = useState<string | null>(null)
+
+  // Drag to scroll state
+  const [isDragging, setIsDragging] = useState(false)
+  const [dragStart, setDragStart] = useState(0)
+  const [scrollStart, setScrollStart] = useState(0)
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!tableContainerRef.current) return
+    setIsDragging(true)
+    setDragStart(e.clientX)
+    setScrollStart(tableContainerRef.current.scrollLeft)
+  }
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isDragging || !tableContainerRef.current) return
+    e.preventDefault()
+    
+    const dragDistance = e.clientX - dragStart
+    tableContainerRef.current.scrollLeft = scrollStart - dragDistance
+  }
+
+  const handleMouseUp = () => {
+    setIsDragging(false)
+  }
+
+  const handleMouseLeave = () => {
+    setIsDragging(false)
+  }
 
   // Filter and sort data
   const filteredAndSortedItems = items
@@ -198,7 +226,7 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
             ₹
             {items
               .filter((item) => !item.is_delivered)
-              .reduce((sum, item) => sum + item.total_amount, 0)
+              .reduce((sum, item) => sum + Math.max((item.total_amount || 0) - (item.paid_amount || 0), 0), 0)
               .toLocaleString(undefined, { maximumFractionDigits: 2 })}
           </p>
         </div>
@@ -262,82 +290,105 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Status</TableHead>
-              <TableHead>Batch Ref</TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Product</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Due Date</TableHead>
-              <TableHead>Reason</TableHead>
-              <TableHead>Delivered</TableHead>
-              <TableHead className="text-right">Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredAndSortedItems.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={10} className="text-center py-8 text-slate-600">
-                  No due stock records found
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredAndSortedItems.map((item) => (
-                <TableRow key={item.id} className={item.is_delivered ? "bg-green-50" : ""}>
-                  <TableCell>{getStatusIcon(item)}</TableCell>
-                  <TableCell>
-                    {item.batch_reference ? (
-                      <Badge variant="secondary" className="font-mono text-xs">
-                        {item.batch_reference}
-                      </Badge>
-                    ) : (
-                      <span className="text-slate-400 text-xs">-</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <p className="font-medium text-slate-900">{item.customers.name}</p>
-                      <p className="text-sm text-slate-600">{item.customers.mobile_number}</p>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <p className="font-medium text-slate-900">{item.products.name}</p>
-                      <p className="text-sm text-slate-600">{item.products.category}</p>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {item.quantity} {item.products.unit}
-                  </TableCell>
-                  <TableCell className="text-right font-medium">₹{item.total_amount.toFixed(2)}</TableCell>
-                  <TableCell>{new Date(item.due_date).toLocaleDateString()}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{reasonLabels[item.reason]}</Badge>
-                  </TableCell>
-                  <TableCell>{getStatusBadge(item)}</TableCell>
-                  <TableCell className="text-right">
-                    {!item.is_delivered && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          handleMarkAsDelivered(item.id, item.customers.name)
-                        }
-                        disabled={markingAsDelivered === item.id}
-                      >
-                        {markingAsDelivered === item.id ? "Marking..." : "Mark Delivered"}
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+      <div className="relative">
+        <div 
+          ref={tableContainerRef}
+          className={`overflow-x-auto rounded-lg border bg-white transition-colors ${isDragging ? 'bg-slate-50' : ''}`}
+          style={{
+            scrollBehavior: 'smooth',
+            WebkitOverflowScrolling: 'touch',
+            cursor: isDragging ? 'grabbing' : 'grab',
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
+            msUserSelect: 'none',
+          }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseLeave}
+        >
+          <table className="w-full caption-bottom text-sm border-collapse">
+            <thead className="border-b-2 border-slate-300 bg-slate-100 sticky top-0 z-10">
+              <tr>
+                <th className="text-left font-semibold px-4 py-3 border-r border-slate-300">Status</th>
+                <th className="text-left font-semibold px-4 py-3 border-r border-slate-300">Batch Ref</th>
+                <th className="text-left font-semibold px-4 py-3 border-r border-slate-300">Customer</th>
+                <th className="text-left font-semibold px-4 py-3 border-r border-slate-300">Product</th>
+                <th className="text-right font-semibold px-4 py-3 border-r border-slate-300">Quantity</th>
+                <th className="text-right font-semibold px-4 py-3 border-r border-slate-300">Total</th>
+                <th className="text-right font-semibold px-4 py-3 border-r border-slate-300">Paid</th>
+                <th className="text-right font-semibold px-4 py-3 border-r border-slate-300">Due</th>
+                <th className="text-left font-semibold px-4 py-3 border-r border-slate-300">Due Date</th>
+                <th className="text-left font-semibold px-4 py-3 border-r border-slate-300">Reason</th>
+                <th className="text-left font-semibold px-4 py-3 border-r border-slate-300">Delivered</th>
+                <th className="text-right font-semibold px-4 py-3">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAndSortedItems.length === 0 ? (
+                <tr>
+                  <td colSpan={12} className="text-center py-8 text-slate-600 border-t">
+                    No due stock records found
+                  </td>
+                </tr>
+              ) : (
+                filteredAndSortedItems.map((item) => (
+                  <tr key={item.id} className={`border-b border-slate-200 hover:bg-blue-50 transition-colors ${item.is_delivered ? "bg-green-50" : ""}`}>
+                    <td className="px-4 py-3 border-r border-slate-200">{getStatusIcon(item)}</td>
+                    <td className="px-4 py-3 border-r border-slate-200">
+                      {item.batch_reference ? (
+                        <Badge variant="secondary" className="font-mono text-xs">
+                          {item.batch_reference}
+                        </Badge>
+                      ) : (
+                        <span className="text-slate-400 text-xs">-</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 border-r border-slate-200">
+                      <div>
+                        <p className="font-medium text-slate-900">{item.customers.name}</p>
+                        <p className="text-sm text-slate-600">{item.customers.mobile_number}</p>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 border-r border-slate-200">
+                      <div>
+                        <p className="font-medium text-slate-900">{item.products.name}</p>
+                        <p className="text-sm text-slate-600">{item.products.category}</p>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 border-r border-slate-200 text-right">
+                      {item.quantity} {item.products.unit}
+                    </td>
+                    <td className="px-4 py-3 border-r border-slate-200 text-right font-medium">₹{item.total_amount.toFixed(2)}</td>
+                    <td className="px-4 py-3 border-r border-slate-200 text-right">₹{(item.paid_amount || 0).toFixed(2)}</td>
+                    <td className="px-4 py-3 border-r border-slate-200 text-right font-semibold text-amber-700">
+                      ₹{Math.max(item.total_amount - (item.paid_amount || 0), 0).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3 border-r border-slate-200">{new Date(item.due_date).toLocaleDateString()}</td>
+                    <td className="px-4 py-3 border-r border-slate-200">
+                      <Badge variant="outline">{reasonLabels[item.reason]}</Badge>
+                    </td>
+                    <td className="px-4 py-3 border-r border-slate-200">{getStatusBadge(item)}</td>
+                    <td className="px-4 py-3 text-right">
+                      {!item.is_delivered && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            handleMarkAsDelivered(item.id, item.customers.name)
+                          }
+                          disabled={markingAsDelivered === item.id}
+                        >
+                          {markingAsDelivered === item.id ? "Marking..." : "Mark Delivered"}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Summary */}
@@ -345,6 +396,7 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
         <p className="text-sm text-slate-600">
           Showing {filteredAndSortedItems.length} of {items.length} records
         </p>
+        <p className="text-xs text-slate-500 mt-1">💡 Drag the table left/right or scroll to see all columns (Paid, Due amounts)</p>
       </div>
     </div>
   )

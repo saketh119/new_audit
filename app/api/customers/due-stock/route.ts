@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
       product_id,
       quantity,
       unit_price,
+      total_amount,
       payment_status,
       paid_amount,
       payment_date,
@@ -92,16 +93,36 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const qtyNum = parseFloat(quantity)
+    const priceNum = parseFloat(unit_price)
+    const total = total_amount ? parseFloat(total_amount) : qtyNum * priceNum
+    const paidNum = paid_amount ? parseFloat(paid_amount) : 0
+
+    if (paidNum < 0) {
+      return NextResponse.json({ error: "Paid amount cannot be negative" }, { status: 400 })
+    }
+
+    if (total <= 0) {
+      return NextResponse.json({ error: "Total amount must be greater than zero" }, { status: 400 })
+    }
+
+    const normalizedStatus = (() => {
+      if (paidNum === 0) return "pending"
+      if (paidNum >= total) return "paid"
+      return payment_status || "partial"
+    })()
+
     // Create due stock record
     const { data: dueStock, error: insertError } = await supabase
       .from("customer_due_stock")
       .insert({
         customer_id,
         product_id,
-        quantity: parseFloat(quantity),
-        unit_price: parseFloat(unit_price),
-        payment_status: payment_status || "paid",
-        paid_amount: paid_amount ? parseFloat(paid_amount) : 0,
+        quantity: qtyNum,
+        unit_price: priceNum,
+        total_amount: total,
+        payment_status: normalizedStatus,
+        paid_amount: paidNum,
         payment_date,
         due_date,
         reason,

@@ -94,46 +94,46 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
           <Button
             variant={statusFilter === "all" ? "default" : "outline"}
             onClick={() => setStatusFilter("all")}
-            className="min-w-[80px]"
+            className="min-w-25"
           >
             All
           </Button>
           <Button
             variant={statusFilter === "pending" ? "default" : "outline"}
             onClick={() => setStatusFilter("pending")}
-            className="min-w-[100px]"
+            className="min-w-25"
           >
             Pending
           </Button>
           <Button
             variant={statusFilter === "billed" ? "default" : "outline"}
             onClick={() => setStatusFilter("billed")}
-            className="min-w-[100px]"
+            className="min-w-25"
           >
             Billed
           </Button>
           <Button
             variant={statusFilter === "cancelled" ? "default" : "outline"}
             onClick={() => setStatusFilter("cancelled")}
-            className="min-w-[100px]"
+            className="min-w-25"
           >
             Cancelled
           </Button>
         </div>
       </div>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border relative max-h-[65vh] overflow-auto">
         <Table>
-          <TableHeader>
+          <TableHeader className="sticky top-0 z-20 bg-white">
             <TableRow className="bg-slate-50">
-              <TableHead>Product</TableHead>
+              <TableHead className="sticky left-0 z-20 bg-slate-50">Product</TableHead>
               <TableHead>Supplier/Customer</TableHead>
               <TableHead>Quantity</TableHead>
               <TableHead>Price/Unit</TableHead>
               <TableHead>Total Value</TableHead>
               <TableHead>Received Date</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="sticky right-0 z-20 bg-slate-50 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -147,7 +147,7 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
               filtered.map((item: any) => (
                 <React.Fragment key={item.id}>
                   <TableRow className="hover:bg-slate-50">
-                    <TableCell>
+                    <TableCell className="sticky left-0 z-10 bg-white">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <Package className="h-4 w-4 text-slate-400" />
@@ -201,7 +201,7 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
                         {item.status}
                       </Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="sticky right-0 z-10 bg-white">
                       <div className="flex items-center justify-end gap-2">
                         <Button
                           size="sm"

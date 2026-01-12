@@ -37,7 +37,8 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
   const [isSaving, setIsSaving] = useState(false)
 
   const filteredProducts = useMemo(() => {
-    const term = search.toLowerCase()
+    const term = search.trim().toLowerCase()
+    if (!term) return []
     return products.filter((p) =>
       p.name.toLowerCase().includes(term) || (p.product_code || "").toLowerCase().includes(term)
     )
@@ -182,27 +183,34 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
               <Input className="pl-10" placeholder="Search product name or code" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <div className="max-h-56 overflow-auto rounded border p-2 space-y-1 bg-white">
-              {filteredProducts.slice(0, 50).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className="w-full text-left px-3 py-2 rounded hover:bg-slate-100 border-b last:border-b-0"
-                  onClick={() => addItem(p)}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <p className="font-medium text-sm">{p.name}</p>
-                      <div className="flex gap-4 mt-1 text-xs text-slate-500">
-                        <span>Code: {p.product_code || "-"}</span>
-                        <span>DP: ₹{p.distributor_price || p.selling_price || 0}</span>
-                        <span>PV: {p.pv || 0}</span>
-                        <span>Unit: {p.unit}</span>
+              {filteredProducts.length === 0 ? (
+                <p className="text-sm text-slate-500 px-2">
+                  {search.trim()
+                    ? "No matches"
+                    : "Start typing to search for products"}
+                </p>
+              ) : (
+                filteredProducts.slice(0, 50).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="w-full text-left px-3 py-2 rounded hover:bg-slate-100 border-b last:border-b-0"
+                    onClick={() => addItem(p)}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{p.name}</p>
+                        <div className="flex gap-4 mt-1 text-xs text-slate-500">
+                          <span>Code: {p.product_code || "-"}</span>
+                          <span>DP: ₹{p.distributor_price || p.selling_price || 0}</span>
+                          <span>PV: {p.pv || 0}</span>
+                          <span>Unit: {p.unit}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </button>
-              ))}
-              {filteredProducts.length === 0 && <p className="text-sm text-slate-500 px-2">No matches</p>}
+                  </button>
+                ))
+              )}
             </div>
           </div>
 

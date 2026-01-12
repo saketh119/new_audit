@@ -35,7 +35,7 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
   const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [formData, setFormData] = useState({
     customer_id: "",
-    payment_status: "paid",
+    payment_status: "partial",
     paid_amount: "",
     payment_date: new Date().toISOString().split("T")[0],
     due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0], // 7 days from now
@@ -74,6 +74,25 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
     setIsLoading(true)
 
     try {
+      const totalValue = getTotalValue()
+      if (totalValue <= 0) {
+        toast.error("Add at least one product with quantity and price")
+        return
+      }
+
+      const invalidItems = lineItems.filter((i) => (parseFloat(i.quantity) || 0) <= 0 || (parseFloat(i.unit_price) || 0) <= 0)
+      if (invalidItems.length > 0) {
+        toast.error("Enter quantity and price for all products")
+        return
+      }
+
+      const paidAmount = Math.max(parseFloat(formData.paid_amount) || 0, 0)
+      const normalizedStatus = (() => {
+        if (paidAmount === 0) return "pending"
+        if (paidAmount >= totalValue) return "paid"
+        return "partial"
+      })()
+
       // Generate unique batch reference for this submission
       const batchReference = `DS-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
       
@@ -87,8 +106,9 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
             product_id: item.product.id,
             quantity: parseFloat(item.quantity),
             unit_price: parseFloat(item.unit_price),
-            paid_amount: parseFloat(formData.paid_amount) || 0,
-            payment_status: formData.payment_status,
+            paid_amount: paidAmount,
+            total_amount: parseFloat(item.quantity) * parseFloat(item.unit_price),
+            payment_status: normalizedStatus,
             payment_date: formData.payment_date,
             due_date: formData.due_date,
             reason: formData.reason,
@@ -120,7 +140,7 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
       setLineItems([])
       setFormData({
         customer_id: "",
-        payment_status: "paid",
+        payment_status: "partial",
         paid_amount: "",
         payment_date: new Date().toISOString().split("T")[0],
         due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
@@ -184,6 +204,10 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
       return sum + (qty * price)
     }, 0)
   }
+
+  const totalValue = getTotalValue()
+  const paidAmount = Math.max(parseFloat(formData.paid_amount) || 0, 0)
+  const dueAmount = Math.max(totalValue - paidAmount, 0)
 
   return (
     <Card>
@@ -351,14 +375,15 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
               <Label htmlFor="payment_status">Payment Status</Label>
               <Select
                 value={formData.payment_status}
-                onValueChange={(value: "paid" | "pending") => setFormData({ ...formData, payment_status: value })}
+                onValueChange={(value: "paid" | "pending" | "partial") => setFormData({ ...formData, payment_status: value })}
               >
                 <SelectTrigger id="payment_status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="partial">Partial Paid</SelectItem>
+                  <SelectItem value="paid">Paid in Full</SelectItem>
+                  <SelectItem value="pending">Unpaid / Pending</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -375,6 +400,7 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
                 value={formData.paid_amount}
                 onChange={(e) => setFormData({ ...formData, paid_amount: e.target.value })}
               />
+              <p className="text-xs text-slate-500">Due amount updates automatically from total.</p>
             </div>
 
             {/* Payment Date */}
@@ -440,6 +466,12 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
                 <div>
                   <p className="text-sm text-slate-600">Customer Credit Limit</p>
                   <p className="text-xl font-semibold text-slate-900">₹{selectedCustomer.credit_limit.toLocaleString()}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm text-slate-600">Payment Summary</p>
+                  <p className="text-sm text-slate-700">Total: ₹{totalValue.toFixed(2)}</p>
+                  <p className="text-sm text-slate-700">Paid: ₹{paidAmount.toFixed(2)}</p>
+                  <p className="text-sm font-semibold text-amber-700">Due: ₹{dueAmount.toFixed(2)}</p>
                 </div>
               </div>
             </div>
