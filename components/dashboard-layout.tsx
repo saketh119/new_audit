@@ -71,16 +71,21 @@ interface NavItem {
 
 const navigationGroups: NavItem[] = [
   {
-    name: "Stock Management",
+    name: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+    color: "blue",
+    tooltip: "Business health overview",
+  },
+  {
+    name: "Stock",
     icon: Package,
     color: "emerald",
-    tooltip: "Manage inventory and products",
+    tooltip: "Inventory management",
     children: [
-      { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, tooltip: "Business health overview" },
-      { name: "Manage Stock", href: "/dashboard/manage-stock", icon: Warehouse, tooltip: "Add/remove stock" },
-      { name: "Closing Stock", href: "/dashboard/closing-stock", icon: ClipboardList, tooltip: "End-of-day stock count" },
       { name: "Products", href: "/dashboard/products", icon: FileText, tooltip: "Product master list" },
-      { name: "Import/Export", href: "/dashboard/import-export", icon: ArrowUpDown, tooltip: "Bulk data operations" },
+      { name: "Manage Stock", href: "/dashboard/manage-stock", icon: Warehouse, tooltip: "Unbilled, staff usage, expired/damaged" },
+      { name: "Due Stock", href: "/dashboard/due-stock", icon: Truck, tooltip: "Customer & warehouse due" },
     ]
   },
   {
@@ -89,9 +94,9 @@ const navigationGroups: NavItem[] = [
     color: "violet",
     tooltip: "Financial management",
     children: [
+      { name: "Bills", href: "/dashboard/bills", icon: FileEdit, tooltip: "Edit and manage bills" },
       { name: "Store Expenses", href: "/dashboard/store-expenses", icon: Receipt, tooltip: "Track operational expenses" },
-      { name: "Transactions", href: "/dashboard/transactions", icon: TrendingUp, tooltip: "View transaction history" },
-      { name: "Bill Editing", href: "/dashboard/bills", icon: FileEdit, tooltip: "Edit and manage bills" },
+      { name: "Transactions", href: "/dashboard/transactions", icon: History, tooltip: "View transaction history" },
     ]
   },
   {
@@ -100,34 +105,30 @@ const navigationGroups: NavItem[] = [
     color: "amber",
     tooltip: "Customer management",
     children: [
-      { name: "Customers List", href: "/dashboard/customers", icon: UserCircle, tooltip: "Customer master" },
-      { name: "Unbilled / Due Stock", href: "/dashboard/due-stock", icon: Truck, tooltip: "Stock given without billing" },
+      { name: "All Customers", href: "/dashboard/customers", icon: UserCircle, tooltip: "Customer master" },
+      { name: "Add Customer", href: "/dashboard/customers/new", icon: User, tooltip: "Add new customer" },
     ]
   },
   {
-    name: "Audit & Control",
+    name: "Audit",
     icon: Calculator,
     color: "blue",
     badge: "Core",
     badgeType: "info",
-    tooltip: "Stock audit and reconciliation",
+    tooltip: "Stock audit & control",
     children: [
       { name: "Audit Dashboard", href: "/dashboard/audit", icon: BarChart3, tooltip: "Audit overview and history" },
-      { name: "Start Audit", href: "/dashboard/audit/comprehensive", icon: ClipboardList, tooltip: "Begin new audit session" },
-      { name: "Staff Usage", href: "/dashboard/staff-usage", icon: Users, tooltip: "Track staff consumption" },
-      { name: "Warehouse Due", href: "/dashboard/warehouse-due", icon: Warehouse, tooltip: "Stock due from warehouse" },
-      { name: "Loss / Damage", href: "/dashboard/loss-damage", icon: AlertTriangle, tooltip: "Report confirmed losses" },
-      { name: "Dynamic Adjustment", href: "/dashboard/dynamic-adjustment", icon: GitCompare, tooltip: "Stock corrections" },
+      { name: "Start New Audit", href: "/dashboard/audit/comprehensive", icon: ClipboardList, tooltip: "Begin new audit session" },
     ]
   },
   {
-    name: "Reports",
+    name: "Reports & Data",
     icon: FileSpreadsheet,
     color: "rose",
-    tooltip: "Analytics and exports",
+    tooltip: "Analytics and data operations",
     children: [
-      { name: "All Reports", href: "/dashboard/reports", icon: BarChart3, tooltip: "Generate reports" },
-      { name: "Import/Export", href: "/dashboard/import-export", icon: Download, tooltip: "Bulk data operations" },
+      { name: "Reports", href: "/dashboard/reports", icon: BarChart3, tooltip: "Generate reports" },
+      { name: "Import/Export", href: "/dashboard/import-export", icon: ArrowUpDown, tooltip: "Bulk data operations" },
     ]
   },
 ]
@@ -139,11 +140,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SupabaseUser | null>(null)
   const [profile, setProfile] = useState<{ full_name?: string; role?: string } | null>(null)
   const [isClient, setIsClient] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   
   // Store open state for each dropdown - initialize with default, load from localStorage in useEffect
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    'Stock Management': true,
-    'Audit & Control': true
+    'Stock': true,
+    'Audit': true
   })
 
   // Mark as client-side and load localStorage state
@@ -157,6 +159,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         // Invalid JSON, use defaults
       }
     }
+    const savedCollapsed = localStorage.getItem('sidebar-collapsed')
+    if (savedCollapsed) {
+      setSidebarCollapsed(savedCollapsed === 'true')
+    }
   }, [])
 
   // Save open groups to localStorage when changed (only on client)
@@ -165,6 +171,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       localStorage.setItem('sidebar-open-groups', JSON.stringify(openGroups))
     }
   }, [openGroups, isClient])
+
+  // Save sidebar collapsed state to localStorage
+  useEffect(() => {
+    if (isClient) {
+      localStorage.setItem('sidebar-collapsed', String(sidebarCollapsed))
+    }
+  }, [sidebarCollapsed, isClient])
 
   // Auto-open group when navigating to a child page
   useEffect(() => {
@@ -285,6 +298,66 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       rose: { bg: '#fff1f2', iconBg: '#f43f5e', iconColor: '#ffffff', textColor: '#9f1239', borderColor: '#fda4af', activeBg: '#ffe4e6' },
     }
     const styles = item.color ? colorStyles[item.color] : colorStyles.blue
+    
+    // Collapsed mode: show only icon with tooltip
+    if (sidebarCollapsed && !isNested) {
+      if (item.children) {
+        const hasActiveChild = isChildActive(item)
+        return (
+          <TooltipProvider key={item.name} delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => toggleGroup(item.name)}
+                  className="flex w-full items-center justify-center rounded-xl p-2.5 transition-all hover:bg-slate-100 relative"
+                  style={hasActiveChild ? { 
+                    backgroundColor: styles.activeBg,
+                  } : {}}
+                >
+                  <div 
+                    className="flex items-center justify-center w-9 h-9 rounded-xl shadow-sm"
+                    style={{ backgroundColor: styles.iconBg }}
+                  >
+                    <Icon className="h-5 w-5" style={{ color: styles.iconColor }} />
+                  </div>
+                  {openGroups[item.name] && (
+                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: styles.iconBg }} />
+                  )}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="text-xs">
+                <p className="font-semibold">{item.name}</p>
+                {item.tooltip && <p className="text-slate-500">{item.tooltip}</p>}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )
+      }
+      return (
+        <TooltipProvider key={item.name} delayDuration={200}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                href={item.href || '#'}
+                prefetch={true}
+                className={cn(
+                  "flex items-center justify-center rounded-xl p-2.5 transition-all",
+                  isActive
+                    ? "bg-primary shadow-sm"
+                    : "hover:bg-slate-100",
+                )}
+              >
+                <Icon className={cn("h-5 w-5", isActive ? "text-white" : "text-slate-700")} />
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="right" className="text-xs">
+              <p className="font-semibold">{item.name}</p>
+              {item.tooltip && <p className="text-slate-500">{item.tooltip}</p>}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )
+    }
     
     if (item.children) {
       const hasActiveChild = isChildActive(item)
@@ -438,21 +511,48 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-72 flex-col border-r bg-white lg:flex shadow-sm">
+        <aside className={cn(
+          "hidden flex-col border-r bg-white lg:flex shadow-sm transition-all duration-300 relative",
+          sidebarCollapsed ? "w-20" : "w-72"
+        )}>
           <div className="flex h-16 items-center gap-3 border-b px-6 bg-gradient-to-r from-blue-600 to-blue-700">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20">
-              <Shield className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <span className="font-bold text-white">Stock Audit Pro</span>
-              <p className="text-[10px] text-blue-100">Enterprise Stock Management</p>
-            </div>
+            {!sidebarCollapsed && (
+              <>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20">
+                  <Shield className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <span className="font-bold text-white">Stock Audit Pro</span>
+                  <p className="text-[10px] text-blue-100">Enterprise Stock Management</p>
+                </div>
+              </>
+            )}
+            {sidebarCollapsed && (
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20 mx-auto">
+                <Shield className="h-5 w-5 text-white" />
+              </div>
+            )}
           </div>
-          <nav className="flex-1 space-y-2 p-4 overflow-y-auto">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                  className="absolute -right-3 top-20 bg-white border-2 border-blue-600 rounded-full p-1.5 hover:bg-blue-50 transition-all shadow-lg z-50 hover:scale-110"
+                >
+                  <ChevronRight className={cn("h-4 w-4 text-blue-600 transition-transform", !sidebarCollapsed && "rotate-180")} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                {sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <nav className={cn("flex-1 space-y-2 overflow-y-auto", sidebarCollapsed ? "p-2" : "p-4")}>
             {navigationGroups.map((group) => renderNavItem(group))}
           </nav>
-          <div className="border-t p-4 space-y-2">
-            {profile && (
+          <div className={cn("border-t space-y-2", sidebarCollapsed ? "p-2" : "p-4")}>
+            {!sidebarCollapsed && profile && (
               <div className="mb-3 px-3 py-2.5 bg-gradient-to-r from-slate-50 to-slate-100 rounded-lg border border-slate-200">
                 <div className="flex items-center gap-2 mb-1">
                   <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
@@ -467,18 +567,38 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
             )}
-            <div className="flex gap-2">
+            {sidebarCollapsed && profile && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="flex items-center justify-center mb-2">
+                      <div className="h-9 w-9 rounded-full bg-blue-100 flex items-center justify-center">
+                        <User className="h-4 w-4 text-blue-600" />
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">
+                    <p className="font-semibold">{userDisplayName}</p>
+                    {profile.role && <p className="text-slate-500 capitalize">{profile.role}</p>}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            <div className={cn("flex", sidebarCollapsed ? "flex-col gap-2" : "gap-2")}>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
                       href="/dashboard/settings"
-                      className="flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 border border-slate-200"
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 border border-slate-200",
+                        sidebarCollapsed ? "justify-center" : "flex-1 justify-center"
+                      )}
                     >
                       <Settings className="h-4 w-4" />
                     </Link>
                   </TooltipTrigger>
-                  <TooltipContent>Settings</TooltipContent>
+                  <TooltipContent side={sidebarCollapsed ? "right" : "top"}>Settings</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
               <TooltipProvider>
@@ -486,19 +606,36 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <TooltipTrigger asChild>
                     <Link
                       href="/dashboard/help"
-                      className="flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 border border-slate-200"
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 border border-slate-200",
+                        sidebarCollapsed ? "justify-center" : "flex-1 justify-center"
+                      )}
                     >
                       <HelpCircle className="h-4 w-4" />
                     </Link>
                   </TooltipTrigger>
-                  <TooltipContent>Help & Support</TooltipContent>
+                  <TooltipContent side={sidebarCollapsed ? "right" : "top"}>Help & Support</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <Button variant="ghost" className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50" onClick={handleLogout}>
-              <LogOut className="mr-3 h-5 w-5" />
-              Logout
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button 
+                    variant="ghost" 
+                    className={cn(
+                      "w-full text-red-600 hover:text-red-700 hover:bg-red-50",
+                      sidebarCollapsed ? "justify-center px-0" : "justify-start"
+                    )} 
+                    onClick={handleLogout}
+                  >
+                    <LogOut className={cn("h-5 w-5", !sidebarCollapsed && "mr-3")} />
+                    {!sidebarCollapsed && "Logout"}
+                  </Button>
+                </TooltipTrigger>
+                {sidebarCollapsed && <TooltipContent side="right">Logout</TooltipContent>}
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </aside>
 

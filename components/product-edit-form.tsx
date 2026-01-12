@@ -20,10 +20,6 @@ export function ProductEditForm({ product }: ProductEditFormProps) {
     name: product.name,
     category: product.category || "",
     unit: product.unit,
-    current_stock: product.current_stock.toString(),
-    min_stock_level: product.min_stock_level.toString(),
-    cost_price: product.cost_price.toString(),
-    selling_price: product.selling_price.toString(),
     product_code: product.product_code || "",
     pv: product.pv?.toString() || "",
     distributor_price: product.distributor_price?.toString() || "",
@@ -45,17 +41,17 @@ export function ProductEditForm({ product }: ProductEditFormProps) {
           name: formData.name,
           category: formData.category || null,
           unit: formData.unit,
-          current_stock: Number.parseFloat(formData.current_stock),
-          min_stock_level: Number.parseFloat(formData.min_stock_level),
-          cost_price: Number.parseFloat(formData.cost_price),
-          selling_price: Number.parseFloat(formData.selling_price),
           product_code: formData.product_code || null,
           pv: formData.pv ? Number.parseFloat(formData.pv) : null,
           distributor_price: formData.distributor_price ? Number.parseFloat(formData.distributor_price) : null,
         }),
       })
 
-      if (!response.ok) throw new Error("Failed to update product")
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to update product")
+      }
 
       router.push("/dashboard/products")
       router.refresh()
@@ -114,58 +110,6 @@ export function ProductEditForm({ product }: ProductEditFormProps) {
             value={formData.unit}
             onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
             placeholder="bottle, kg, tube, box"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="current_stock">Current Stock *</Label>
-          <Input
-            id="current_stock"
-            type="number"
-            step="0.01"
-            required
-            value={formData.current_stock}
-            onChange={(e) => setFormData({ ...formData, current_stock: e.target.value })}
-            placeholder="0.00"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="min_stock_level">Minimum Stock Level *</Label>
-          <Input
-            id="min_stock_level"
-            type="number"
-            step="0.01"
-            required
-            value={formData.min_stock_level}
-            onChange={(e) => setFormData({ ...formData, min_stock_level: e.target.value })}
-            placeholder="0.00"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="cost_price">Cost Price (₹) *</Label>
-          <Input
-            id="cost_price"
-            type="number"
-            step="0.01"
-            required
-            value={formData.cost_price}
-            onChange={(e) => setFormData({ ...formData, cost_price: e.target.value })}
-            placeholder="0.00"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="selling_price">Selling Price (₹) *</Label>
-          <Input
-            id="selling_price"
-            type="number"
-            step="0.01"
-            required
-            value={formData.selling_price}
-            onChange={(e) => setFormData({ ...formData, selling_price: e.target.value })}
-            placeholder="0.00"
           />
         </div>
 

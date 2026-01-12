@@ -30,7 +30,7 @@ export default async function LossDamagePage() {
   const hasPermission = ["admin", "manager", "owner"].includes(userRole)
 
   const { data: entries, error } = await supabase
-    .from("loss_damage_stock")
+    .from("expired_damaged_stock")
     .select(`
       *,
       products (
@@ -41,7 +41,7 @@ export default async function LossDamagePage() {
         product_code
       )
     `)
-    .order("discovery_date", { ascending: false })
+    .order("reported_date", { ascending: false })
 
   // Calculate totals
   const totalLossValue = entries?.reduce((sum, item) => sum + (item.total_loss_value || 0), 0) || 0

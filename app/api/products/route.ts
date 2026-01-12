@@ -29,6 +29,22 @@ export async function POST(request: Request) {
     const supabase = await createClient()
     const body = await request.json()
 
+    // Check if product code already exists
+    if (body.product_code) {
+      const { data: existing } = await supabase
+        .from("products")
+        .select("id")
+        .eq("product_code", body.product_code)
+        .single()
+
+      if (existing) {
+        return NextResponse.json(
+          { error: `Product code "${body.product_code}" already exists. Please use a unique code.` },
+          { status: 400 }
+        )
+      }
+    }
+
     const { data, error } = await supabase
       .from("products")
       .insert({
@@ -63,6 +79,23 @@ export async function PUT(request: Request) {
 
     if (!id) {
       return NextResponse.json({ error: "Product ID is required" }, { status: 400 })
+    }
+
+    // Check if product code already exists (excluding current product)
+    if (updateData.product_code) {
+      const { data: existing } = await supabase
+        .from("products")
+        .select("id")
+        .eq("product_code", updateData.product_code)
+        .neq("id", id)
+        .single()
+
+      if (existing) {
+        return NextResponse.json(
+          { error: `Product code "${updateData.product_code}" already exists. Please use a unique code.` },
+          { status: 400 }
+        )
+      }
     }
 
     const { data, error } = await supabase.from("products").update(updateData).eq("id", id).select().single()

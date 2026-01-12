@@ -32,6 +32,7 @@ interface DueStockItem {
   is_delivered: boolean
   delivery_notes: string
   reason: string
+  batch_reference?: string
   created_at: string
   customers: {
     id: string
@@ -266,6 +267,7 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
           <TableHeader>
             <TableRow>
               <TableHead>Status</TableHead>
+              <TableHead>Batch Ref</TableHead>
               <TableHead>Customer</TableHead>
               <TableHead>Product</TableHead>
               <TableHead className="text-right">Quantity</TableHead>
@@ -279,7 +281,7 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
           <TableBody>
             {filteredAndSortedItems.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="text-center py-8 text-slate-600">
+                <TableCell colSpan={10} className="text-center py-8 text-slate-600">
                   No due stock records found
                 </TableCell>
               </TableRow>
@@ -287,6 +289,15 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
               filteredAndSortedItems.map((item) => (
                 <TableRow key={item.id} className={item.is_delivered ? "bg-green-50" : ""}>
                   <TableCell>{getStatusIcon(item)}</TableCell>
+                  <TableCell>
+                    {item.batch_reference ? (
+                      <Badge variant="secondary" className="font-mono text-xs">
+                        {item.batch_reference}
+                      </Badge>
+                    ) : (
+                      <span className="text-slate-400 text-xs">-</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <div>
                       <p className="font-medium text-slate-900">{item.customers.name}</p>

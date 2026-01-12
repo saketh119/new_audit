@@ -41,13 +41,15 @@ export default async function ProductsPage() {
       <BulkUploadProducts />
 
       <Card>
-        <CardHeader className="pb-4">
+        <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold text-slate-800">Product List</CardTitle>
-          <CardDescription className="text-sm">View and manage all products</CardDescription>
+          <CardDescription className="text-xs text-slate-500">View and manage all products</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {error ? (
-            <div className="rounded-md bg-red-50 border border-red-200 p-4 text-sm text-red-800">Error loading data: {error.message}</div>
+            <div className="m-6 rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800">
+              Error loading data: {error.message}
+            </div>
           ) : (
             <ProductsTable data={products || []} />
           )}

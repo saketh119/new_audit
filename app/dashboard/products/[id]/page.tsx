@@ -6,7 +6,8 @@ import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { ProductEditForm } from "@/components/product-edit-form"
 
-export default async function EditProductPage({ params }: { params: { id: string } }) {
+export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
   const supabase = await createClient()
 
   const {
@@ -16,7 +17,7 @@ export default async function EditProductPage({ params }: { params: { id: string
     redirect("/auth/login")
   }
 
-  const { data: product, error } = await supabase.from("products").select("*").eq("id", params.id).single()
+  const { data: product, error } = await supabase.from("products").select("*").eq("id", id).single()
 
   if (error || !product) {
     redirect("/dashboard/products")

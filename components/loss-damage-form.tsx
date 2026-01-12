@@ -86,30 +86,15 @@ export function LossDamageForm({ products, userId, userRole }: LossDamageFormPro
 
     try {
       // Insert loss/damage entry
-      const { error: insertError } = await supabase.from("loss_damage_stock").insert({
+      const { error: insertError } = await supabase.from("expired_damaged_stock").insert({
         product_id: formData.product_id,
-        quantity_lost: parseFloat(formData.quantity),
-        loss_type: formData.loss_type,
-        incident_date: formData.incident_date,
-        discovery_date: formData.discovery_date,
-        mfg_date: formData.mfg_date || null,
-        exp_date: formData.exp_date || null,
-        report_date: formData.report_date,
-        proof_type: formData.proof_type,
-        proof_reference: formData.proof_reference || null,
-        police_complaint: formData.police_complaint,
-        complaint_number: formData.complaint_number || null,
-        responsible_party: formData.responsible_party || "unknown",
-        staff_name: formData.staff_name || null,
-        unit_cost: dp,
-        total_loss_value: lossValue,
-        mrp_value: mrpValue,
-        potential_profit_loss: potentialProfit,
-        description: formData.description || null,
-        action_taken: formData.action_taken || null,
+        quantity: parseFloat(formData.quantity),
+        reason: formData.loss_type,
+        loss_value: parseFloat(formData.quantity) * (selectedProduct?.distributor_price || 0),
+        reported_date: formData.incident_date,
         notes: formData.notes || null,
-        reported_by: userId,
-        status: "confirmed", // confirmed, investigating, resolved, written_off
+        status: "pending",
+        created_by: userId
       })
 
       if (insertError) throw insertError

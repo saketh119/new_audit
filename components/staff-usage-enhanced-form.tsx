@@ -23,6 +23,12 @@ interface StaffMember {
   total_usage_value: number
   monthly_usage_value: number
 }
+interface LineItem {
+  id: string
+  product: Product
+  quantity: string
+  reason: string
+}
 
 interface StaffUsageEnhancedFormProps {
   products: Product[]
@@ -37,16 +43,14 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
   const [searchStaff, setSearchStaff] = useState("")
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
+  const [lineItems, setLineItems] = useState<LineItem[]>([])
+  const [productSearchOpen, setProductSearchOpen] = useState(false)
+  const [productSearchValue, setProductSearchValue] = useState("")
   const [formData, setFormData] = useState({
     staff_id: "",
     staff_name: "",
     employee_id: "",
     mobile: "",
-    designation: "",
-    product_id: "",
-    quantity: "",
-    reason: "",
     usage_date: new Date().toISOString().split("T")[0],
     recovery_method: "salary_deduction", // salary_deduction, billed, approved_consumption
     notes: "",
@@ -118,18 +122,48 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
   }
 
   // Handle product selection
-  const handleProductChange = (productId: string) => {
-    const product = products.find((p) => p.id === productId)
-    setSelectedProduct(product || null)
-    setFormData({ ...formData, product_id: productId })
+  const handleProductSelect = (product: Product) => {
+  if (lineItems.some(item => item.product.id === product.id)) {
+    setError("Product already added")
+    setTimeout(() => setError(null), 3000)
+    return
   }
+  const newItem: LineItem = {
+    id: Math.random().toString(36).substr(2, 9),
+    product,
+    quantity: "",
+    reason: ""
+  }
+  setLineItems([...lineItems, newItem])
+  setProductSearchValue("")
+  setProductSearchOpen(false)
+}
 
-  // Calculate values
-  const quantity = parseFloat(formData.quantity) || 0
-  const dp = selectedProduct?.distributor_price || 0
-  const mrp = selectedProduct?.selling_price || 0
-  const totalValue = quantity * dp
-  const totalMRP = quantity * mrp
+const handleRemoveItem = (id: string) => {
+  setLineItems(lineItems.filter(item => item.id !== id))
+}
+
+const handleUpdateItem = (id: string, field: 'quantity' | 'reason', value: string) => {
+  setLineItems(lineItems.map(item => 
+    item.id === id ? { ...item, [field]: value } : item
+  ))
+}
+
+const calculateGrandTotal = () => {
+  return lineItems.reduce((sum, item) => {
+    const qty = parseFloat(item.quantity) || 0
+    const dp = item.product.distributor_price || 0
+    return sum + (qty * dp)
+  }, 0)
+}
+
+  const filteredProducts = products.filter(
+    (product) =>
+      productSearchValue &&
+      (product.name.toLowerCase().includes(productSearchValue.toLowerCase()) ||
+        product.product_code?.toLowerCase().includes(productSearchValue.toLowerCase()) ||
+        product.category?.toLowerCase().includes(productSearchValue.toLowerCase()))
+  )
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -138,76 +172,70 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
     setSuccess(false)
 
     // Validation
-    if (!formData.staff_name || !formData.product_id || !formData.quantity || !formData.reason) {
-      setError("Please fill in all required fields")
+    if (!formData.staff_name || lineItems.length === 0) {
+      setError("Please add staff details and at least one product")
+      setIsLoading(false)
+      return
+    }
+
+    // Validate all line items have quantity and reason
+    const invalidItems = lineItems.filter(item => !item.quantity || !item.reason)
+    if (invalidItems.length > 0) {
+      setError("Please fill quantity and reason for all products")
       setIsLoading(false)
       return
     }
 
     try {
-      // Insert staff usage
-      const { error: insertError } = await supabase.from("staff_usage").insert({
+      // Insert multiple staff usage entries
+      const insertData = lineItems.map(item => ({
         staff_id: formData.staff_id || null,
         staff_name: formData.staff_name,
         employee_id: formData.employee_id || null,
         mobile: formData.mobile || null,
-        designation: formData.designation || "Staff",
-        product_id: formData.product_id,
-        quantity_used: parseFloat(formData.quantity),
-        unit_price: dp,
-        total_value: totalValue,
-        reason: formData.reason,
+        product_id: item.product.id,
+        quantity_used: parseFloat(item.quantity),
+        unit_price: item.product.distributor_price || 0,
+        total_value: parseFloat(item.quantity) * (item.product.distributor_price || 0),
+        reason: item.reason,
         recovery_method: formData.recovery_method,
         usage_date: formData.usage_date,
         notes: formData.notes || null,
-        created_by: userId,
-        status: "pending", // pending, recovered, approved
-      })
+        status: "pending"
+      }))
+
+      const { error: insertError } = await supabase.from("staff_usage").insert(insertData)
 
       if (insertError) throw insertError
 
       setSuccess(true)
-      // Reset form
-      setFormData({
-        staff_id: "",
-        staff_name: "",
-        employee_id: "",
-        mobile: "",
-        designation: "",
-        product_id: "",
-        quantity: "",
-        reason: "",
-        usage_date: new Date().toISOString().split("T")[0],
-        recovery_method: "salary_deduction",
-        notes: "",
-      })
-      setSelectedStaff(null)
-      setSelectedProduct(null)
-
-      // Refresh page after 1.5 seconds
+      
+      // Redirect after showing success message
       setTimeout(() => {
+        router.push("/dashboard/staff-usage")
         router.refresh()
-      }, 1500)
+      }, 2000)
     } catch (err: any) {
-      setError(err.message || "Failed to add staff usage entry")
+      setError(err.message || "Failed to add staff usage entries")
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <Card className="border-l-4 border-l-purple-400">
-      <CardHeader className="bg-gradient-to-r from-slate-50 to-slate-100 pb-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="text-base font-medium text-slate-800 flex items-center gap-2">
-              <Users className="h-5 w-5 text-slate-600" />
-              Staff Usage / Internal Consumption
-            </CardTitle>
-            <CardDescription className="mt-2 text-sm">
-              <strong className="text-amber-700">CRITICAL:</strong> Enter at EVENT TIME
-              (immediately or at daily closing). NOT during audit.
-            </CardDescription>
+    <form onSubmit={handleSubmit}>
+      <Card className="border-l-4 border-l-purple-400">
+        <CardHeader className="bg-gradient-to-r from-slate-50 to-slate-100 pb-4">
+          <div className="flex items-start justify-between">
+            <div>
+              <CardTitle className="text-base font-medium text-slate-800 flex items-center gap-2">
+                <Users className="h-5 w-5 text-slate-600" />
+                Staff Usage / Internal Consumption
+              </CardTitle>
+              <CardDescription className="mt-2 text-sm">
+                <strong className="text-amber-700">CRITICAL:</strong> Enter at EVENT TIME
+                (immediately or at daily closing). NOT during audit.
+              </CardDescription>
           </div>
           <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300">
             Event Time Entry
@@ -254,9 +282,12 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="employee_id">Employee ID</Label>
+              <Label htmlFor="employee_id">
+                Employee ID <span className="text-red-600">*</span>
+              </Label>
               <Input
                 id="employee_id"
+                required
                 value={formData.employee_id}
                 onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
                 placeholder="Employee ID"
@@ -354,69 +385,142 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
               <Label htmlFor="product">
                 Product <span className="text-red-600">*</span>
               </Label>
-              <Select value={formData.product_id} onValueChange={handleProductChange}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select product" />
-                </SelectTrigger>
-                <SelectContent>
-                  {products.map((product) => (
-                    <SelectItem key={product.id} value={product.id}>
-                      {product.name} - {product.product_code || "N/A"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="relative">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    id="product"
+                    type="text"
+                    placeholder="Search by name, code, or category..."
+                    value={productSearchValue}
+                    onChange={(e) => setProductSearchValue(e.target.value)}
+                    onFocus={() => setProductSearchOpen(true)}
+                    className="pl-10"
+                  />
+                </div>
+                
+                {productSearchOpen && productSearchValue && (
+                  <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg max-h-[300px] overflow-y-auto">
+                    {filteredProducts.length === 0 ? (
+                      <div className="p-4 text-center text-sm text-slate-500">
+                        No products found
+                      </div>
+                    ) : (
+                      <div className="p-2">
+                        {filteredProducts.map((product) => (
+                          <button
+                            key={product.id}
+                            type="button"
+                            onClick={() => handleProductSelect(product)}
+                            className="w-full text-left p-3 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0"
+                          >
+                            <div className="font-medium text-slate-900">{product.name}</div>
+                            <div className="text-xs text-slate-500 flex gap-3 mt-1">
+                              <span>Code: {product.product_code || "N/A"}</span>
+                              <span>Category: {product.category || "N/A"}</span>
+                              <span>PV: ₹{product.pv || 0}</span>
+                              <span>DP: ₹{product.distributor_price || 0}</span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+              
+              {productSearchOpen && !productSearchValue && (
+                <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-blue-700">
+                    Start typing to search for products...
+                  </p>
+                </div>
+              )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="quantity">
-                Quantity Used <span className="text-red-600">*</span>
-              </Label>
-              <Input
-                id="quantity"
-                type="number"
-                step="0.01"
-                value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                placeholder="0.00"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="reason">
-                Reason <span className="text-red-600">*</span>
-              </Label>
-              <Select value={formData.reason} onValueChange={(value) => setFormData({ ...formData, reason: value })}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select reason" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="personal_use">Personal Use</SelectItem>
-                  <SelectItem value="family_consumption">Family Consumption</SelectItem>
-                  <SelectItem value="testing">Product Testing</SelectItem>
-                  <SelectItem value="demonstration">Customer Demonstration</SelectItem>
-                  <SelectItem value="gift">Gift/Complimentary</SelectItem>
-                  <SelectItem value="damaged_handling">Damaged During Handling</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {/* No quantity or reason fields here - they're in the table below */}
           </div>
 
-          {/* Auto-calculated Values */}
-          {selectedProduct && quantity > 0 && (
-            <div className="grid grid-cols-3 gap-4 p-4 bg-white rounded-lg border border-slate-200">
-              <div>
-                <p className="text-xs text-slate-600">DP Per Unit (Auto)</p>
-                <p className="font-bold text-slate-900">{formatINR(dp)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-600">Total Value (Auto)</p>
-                <p className="font-bold text-purple-900">{formatINR(totalValue)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-600">MRP Value</p>
-                <p className="font-bold text-green-900">{formatINR(totalMRP)}</p>
+          {/* Line Items Table */}
+          {lineItems.length > 0 && (
+            <div className="mt-4">
+              <h3 className="font-semibold text-slate-900 mb-3">Selected Products ({lineItems.length})</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead className="bg-slate-100">
+                    <tr>
+                      <th className="text-left p-3 text-sm font-semibold">Product</th>
+                      <th className="text-left p-3 text-sm font-semibold">P.Code</th>
+                      <th className="text-left p-3 text-sm font-semibold">PV</th>
+                      <th className="text-left p-3 text-sm font-semibold">DP</th>
+                      <th className="text-left p-3 text-sm font-semibold">Quantity</th>
+                      <th className="text-left p-3 text-sm font-semibold">Reason</th>
+                      <th className="text-left p-3 text-sm font-semibold">Total</th>
+                      <th className="text-left p-3 text-sm font-semibold">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lineItems.map((item) => {
+                      const qty = parseFloat(item.quantity) || 0
+                      const dp = item.product.distributor_price || 0
+                      const total = qty * dp
+                      
+                      return (
+                        <tr key={item.id} className="border-b">
+                          <td className="p-3 text-sm">{item.product.name}</td>
+                          <td className="p-3 text-sm">{item.product.product_code || "N/A"}</td>
+                          <td className="p-3 text-sm">₹{item.product.pv || 0}</td>
+                          <td className="p-3 text-sm">₹{dp}</td>
+                          <td className="p-3">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              value={item.quantity}
+                              onChange={(e) => handleUpdateItem(item.id, 'quantity', e.target.value)}
+                              placeholder="0.00"
+                              className="w-24"
+                            />
+                          </td>
+                          <td className="p-3">
+                            <Select 
+                              value={item.reason} 
+                              onValueChange={(value) => handleUpdateItem(item.id, 'reason', value)}
+                            >
+                              <SelectTrigger className="w-40">
+                                <SelectValue placeholder="Select" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="personal_use">Personal Use</SelectItem>
+                                <SelectItem value="family_consumption">Family</SelectItem>
+                                <SelectItem value="testing">Testing</SelectItem>
+                                <SelectItem value="demonstration">Demo</SelectItem>
+                                <SelectItem value="gift">Gift</SelectItem>
+                                <SelectItem value="damaged_handling">Damaged</SelectItem>
+                                <SelectItem value="other">Other</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </td>
+                          <td className="p-3 text-sm font-semibold">₹{total.toFixed(2)}</td>
+                          <td className="p-3">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleRemoveItem(item.id)}
+                            >
+                              Delete
+                            </Button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                    <tr className="bg-slate-50 font-bold">
+                      <td colSpan={6} className="p-3 text-right">Grand Total:</td>
+                      <td className="p-3">₹{calculateGrandTotal().toFixed(2)}</td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -477,17 +581,17 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
         {success && (
           <div className="p-4 bg-green-50 border border-green-200 rounded-lg flex items-start gap-3">
             <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5" />
-            <p className="text-sm text-green-900">Staff usage entry added successfully!</p>
+            <p className="text-sm text-green-900">Staff usage entries added successfully! Redirecting...</p>
           </div>
         )}
 
         {/* Action Buttons */}
         <div className="flex gap-3 pt-4 border-t">
-          <Button type="button" variant="outline" onClick={() => router.back()} disabled={isLoading}>
+          <Button type="button" variant="outline" onClick={() => router.back()} disabled={isLoading || success}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isLoading} className="flex-1 bg-slate-900 hover:bg-slate-800">
-            {isLoading ? "Adding..." : "Add Staff Usage"}
+          <Button type="submit" disabled={isLoading || lineItems.length === 0 || success} className="flex-1 bg-slate-900 hover:bg-slate-800">
+            {isLoading ? "Saving..." : `Save ${lineItems.length} Product${lineItems.length !== 1 ? 's' : ''}`}
           </Button>
         </div>
 
@@ -508,5 +612,6 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
         </div>
       </CardContent>
     </Card>
+    </form>
   )
 }

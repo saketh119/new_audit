@@ -41,6 +41,7 @@ export default async function DueStockSectionPage() {
       is_delivered,
       delivery_notes,
       reason,
+      batch_reference,
       created_at,
       customers (
         id,

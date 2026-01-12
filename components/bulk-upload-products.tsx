@@ -134,7 +134,7 @@ export function BulkUploadProducts() {
           <FileSpreadsheet className="h-5 w-5" />
           Bulk Upload Products
         </CardTitle>
-        <CardDescription>Import multiple products from CSV file</CardDescription>
+        <CardDescription>Import multiple products from CSV or Excel file</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -142,7 +142,7 @@ export function BulkUploadProducts() {
           <ol className="text-sm text-slate-600 space-y-1 list-decimal list-inside">
             <li>Download the CSV template</li>
             <li>Fill in your product data (keep the same column order)</li>
-            <li>Upload the completed CSV file</li>
+            <li>Upload the completed CSV or Excel file</li>
           </ol>
         </div>
 
@@ -157,14 +157,14 @@ export function BulkUploadProducts() {
             className="flex-1"
           >
             <Upload className="mr-2 h-4 w-4" />
-            {isUploading ? "Uploading..." : "Upload CSV"}
+            {isUploading ? "Uploading..." : "Upload CSV/Excel"}
           </Button>
         </div>
 
         <input
           ref={fileInputRef}
           type="file"
-          accept=".csv"
+          accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={handleFileChange}
           className="hidden"
         />
