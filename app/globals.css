@@ -116,6 +116,15 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+* {
+  border-color: var(--color-border);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
+
 /* ======================================================
    STOCK AUDIT PRO - ENTERPRISE DESIGN SYSTEM
    Premium Typography & Visual Hierarchy
