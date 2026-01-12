@@ -20,9 +20,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { formatINR } from "@/lib/currency"
-import { Loader2, CheckCircle2, AlertTriangle, TrendingDown, TrendingUp, X } from "lucide-react"
+import { Loader2, CheckCircle2, AlertTriangle, TrendingDown, TrendingUp, X, Info } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Search } from "lucide-react"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 interface AuditDetailViewProps {
   auditId: string
@@ -175,6 +181,9 @@ export function AuditDetailView({ auditId, open, onOpenChange }: AuditDetailView
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-7xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle>Loading Audit Details...</DialogTitle>
+          </DialogHeader>
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
           </div>
@@ -369,6 +378,24 @@ export function AuditDetailView({ auditId, open, onOpenChange }: AuditDetailView
             </div>
           </div>
 
+          {/* Audit Formula Explanation */}
+          <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium flex items-center gap-2">
+                <Info className="h-4 w-4 text-blue-600" />
+                Audit Calculation Formula
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-sm space-y-1 text-slate-700">
+                <p><strong>Step 1:</strong> Physical Stock = Store Stock + Unbilled + Staff Usage + Warehouse Due</p>
+                <p><strong>Step 2:</strong> Final Physical = Physical Stock − Customer Due</p>
+                <p><strong>Step 3:</strong> Audit Difference = System Stock (Opening) − Final Physical Stock</p>
+                <p className="text-xs text-slate-500 mt-2">Positive difference = Shortage (Loss) | Negative difference = Excess (Gain)</p>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Product Details Table */}
           <div className="rounded-md border overflow-auto">
             <Table>
@@ -376,50 +403,94 @@ export function AuditDetailView({ auditId, open, onOpenChange }: AuditDetailView
                 <TableRow>
                   <TableHead>Product</TableHead>
                   <TableHead className="text-right">System Qty</TableHead>
-                  <TableHead className="text-right">Physical Qty</TableHead>
+                  <TableHead className="text-right">Store Stock</TableHead>
                   <TableHead className="text-right">Unbilled</TableHead>
                   <TableHead className="text-right">Staff Used</TableHead>
-                  <TableHead className="text-right">Warehouse Due</TableHead>
+                  <TableHead className="text-right">WH Due</TableHead>
+                  <TableHead className="text-right">Cust Due</TableHead>
+                  <TableHead className="text-right">Final Physical</TableHead>
                   <TableHead className="text-right">Variance</TableHead>
                   <TableHead className="text-right">Value</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead className="text-center">Info</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredProducts.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={12} className="text-center py-8 text-slate-500">
                       No products found
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredProducts.map((product) => (
-                    <TableRow key={product.id}>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{product.product_name}</div>
-                          <div className="text-sm text-slate-500">
-                            {product.product_code} {product.category && `• ${product.category}`}
+                  filteredProducts.map((product) => {
+                    // Calculate components for explanation
+                    const storeStock = product.courier_qty || 0
+                    const unbilled = product.unbilled_qty || 0
+                    const staffUsed = product.staff_usage_qty || 0
+                    const warehouseDue = product.warehouse_due_qty || 0
+                    const customerDue = product.dynamic_qty || 0
+                    const physicalStock = storeStock + unbilled + staffUsed + warehouseDue
+                    const finalPhysical = physicalStock - customerDue
+                    
+                    return (
+                      <TableRow key={product.product_id}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{product.product_name}</div>
+                            <div className="text-sm text-slate-500">
+                              {product.product_code} {product.category && `• ${product.category}`}
+                            </div>
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">{product.system_qty.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">{product.physical_qty.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">{product.unbilled_qty.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">{product.staff_usage_qty.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">{product.warehouse_due_qty.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">
-                        <span className={product.variance_qty > 0 ? "text-red-600" : product.variance_qty < 0 ? "text-blue-600" : ""}>
-                          {product.variance_qty > 0 ? "-" : product.variance_qty < 0 ? "+" : ""}
-                          {Math.abs(product.variance_qty).toFixed(2)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatINR(Math.abs(product.variance_value))}
-                      </TableCell>
-                      <TableCell>{getVarianceBadge(product.variance_type)}</TableCell>
-                    </TableRow>
-                  ))
+                        </TableCell>
+                        <TableCell className="text-right font-medium">{product.system_qty?.toFixed(2) || '0.00'}</TableCell>
+                        <TableCell className="text-right text-blue-600">{storeStock.toFixed(2)}</TableCell>
+                        <TableCell className="text-right">{unbilled.toFixed(2)}</TableCell>
+                        <TableCell className="text-right">{staffUsed.toFixed(2)}</TableCell>
+                        <TableCell className="text-right">{warehouseDue.toFixed(2)}</TableCell>
+                        <TableCell className="text-right text-orange-600">{customerDue.toFixed(2)}</TableCell>
+                        <TableCell className="text-right font-medium">{product.physical_qty?.toFixed(2) || finalPhysical.toFixed(2)}</TableCell>
+                        <TableCell className="text-right">
+                          <span className={product.variance_qty > 0 ? "text-red-600 font-bold" : product.variance_qty < 0 ? "text-blue-600 font-bold" : "text-green-600"}>
+                            {product.variance_qty > 0 ? "-" : product.variance_qty < 0 ? "+" : ""}
+                            {Math.abs(product.variance_qty || 0).toFixed(2)}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatINR(Math.abs(product.variance_value || 0))}
+                        </TableCell>
+                        <TableCell>{getVarianceBadge(product.variance_type)}</TableCell>
+                        <TableCell className="text-center">
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <Info className="h-4 w-4 text-slate-400" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="left" className="max-w-sm p-3">
+                                <div className="text-xs space-y-1">
+                                  <p className="font-bold text-slate-700 mb-2">Calculation Breakdown:</p>
+                                  <p>• Store Stock: <span className="font-mono">{storeStock.toFixed(2)}</span></p>
+                                  <p>• + Unbilled: <span className="font-mono">{unbilled.toFixed(2)}</span></p>
+                                  <p>• + Staff Used: <span className="font-mono">{staffUsed.toFixed(2)}</span></p>
+                                  <p>• + Warehouse Due: <span className="font-mono">{warehouseDue.toFixed(2)}</span></p>
+                                  <p className="border-t pt-1">= Physical Stock: <span className="font-mono font-bold">{physicalStock.toFixed(2)}</span></p>
+                                  <p>• − Customer Due: <span className="font-mono">{customerDue.toFixed(2)}</span></p>
+                                  <p className="border-t pt-1">= Final Physical: <span className="font-mono font-bold">{finalPhysical.toFixed(2)}</span></p>
+                                  <p className="border-t pt-1 mt-2">System Stock: <span className="font-mono">{product.system_qty?.toFixed(2) || '0.00'}</span></p>
+                                  <p className={`font-bold ${product.variance_qty > 0 ? 'text-red-600' : product.variance_qty < 0 ? 'text-blue-600' : 'text-green-600'}`}>
+                                    Difference: {product.variance_qty > 0 ? '-' : '+'}{Math.abs(product.variance_qty || 0).toFixed(2)} 
+                                    ({product.variance_qty > 0 ? 'Shortage' : product.variance_qty < 0 ? 'Excess' : 'Match'})
+                                  </p>
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
                 )}
               </TableBody>
             </Table>

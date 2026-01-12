@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { FileDown, Plus, Calendar, Filter, Loader2, Eye, TrendingUp } from "lucide-react"
+import { FileDown, Plus, Calendar, Filter, Loader2, Eye, TrendingUp, Trash2 } from "lucide-react"
 import { formatINR } from "@/lib/currency"
 import { StartAuditDialog } from "@/components/start-audit-dialog"
 import { AuditDetailView } from "@/components/audit-detail-view"
@@ -144,6 +144,29 @@ export default function AuditDashboardPage() {
 
   const handleViewAudit = (auditId: string) => {
     setSelectedAuditId(auditId)
+  }
+
+  const handleDeleteAudit = async (auditId: string) => {
+    if (!confirm("Are you sure you want to delete this audit? This action cannot be undone.")) {
+      return
+    }
+
+    try {
+      const response = await fetch(`/api/audit/details/${auditId}`, {
+        method: "DELETE",
+      })
+      const data = await response.json()
+      if (data.success) {
+        // Refresh the audit list
+        fetchAudits()
+        alert("Audit deleted successfully")
+      } else {
+        alert(`Error: ${data.error}`)
+      }
+    } catch (error) {
+      console.error("Failed to delete audit:", error)
+      alert("Failed to delete audit")
+    }
   }
 
   return (
@@ -405,13 +428,25 @@ export default function AuditDashboardPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleViewAudit(audit.id)}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleViewAudit(audit.id)}
+                            title="View Audit Details"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteAudit(audit.id)}
+                            title="Delete Audit"
+                            className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
