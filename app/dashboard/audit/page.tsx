@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table"
 import { FileDown, Plus, Calendar, Filter, Loader2, Eye, TrendingUp, Trash2 } from "lucide-react"
 import { formatINR } from "@/lib/currency"
+import { formatDateDDMMYYYY } from "@/lib/date"
 import { StartAuditDialog } from "@/components/start-audit-dialog"
 import { AuditDetailView } from "@/components/audit-detail-view"
 import { ProductAuditSummary } from "@/components/product-audit-summary"
@@ -245,7 +246,7 @@ export default function AuditDashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-lg font-medium text-slate-700">
-                {audits[0] ? new Date(audits[0].audit_date).toLocaleDateString() : "-"}
+                {audits[0] ? formatDateDDMMYYYY(audits[0].audit_date) : "-"}
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 {audits[0]?.audit_period || "-"}
@@ -395,7 +396,7 @@ export default function AuditDashboardPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {new Date(audit.audit_date).toLocaleDateString()}
+                        {formatDateDDMMYYYY(audit.audit_date)}
                       </TableCell>
                       <TableCell className="text-right">{audit.total_products}</TableCell>
                       <TableCell className="text-right">
