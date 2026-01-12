@@ -10,7 +10,9 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
+import { Trash2, Package } from "lucide-react"
 
 interface Customer {
   id: string
@@ -19,15 +21,20 @@ interface Customer {
   credit_limit: number
 }
 
+interface LineItem {
+  id: string
+  product: Product
+  quantity: string
+  unit_price: string
+}
+
 export function DueStockForm({ products, userId }: { products: Product[]; userId: string }) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [formData, setFormData] = useState({
     customer_id: "",
-    product_id: "",
-    quantity: "",
-    unit_price: "",
     payment_status: "paid",
     paid_amount: "",
     payment_date: new Date().toISOString().split("T")[0],
@@ -53,34 +60,66 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    if (!formData.customer_id) {
+      toast.error("Please select a customer")
+      return
+    }
+    
+    if (lineItems.length === 0) {
+      toast.error("Please add at least one product")
+      return
+    }
+    
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/customers/due-stock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          quantity: parseFloat(formData.quantity),
-          unit_price: parseFloat(formData.unit_price),
-          paid_amount: parseFloat(formData.paid_amount) || 0,
-        }),
-      })
-
-      const result = await response.json()
-
-      if (!response.ok) {
-        throw new Error(result.error)
+      // Generate unique batch reference for this submission
+      const batchReference = `DS-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
+      
+      // Create multiple due stock records, one for each line item
+      const promises = lineItems.map(item => 
+        fetch("/api/customers/due-stock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            customer_id: formData.customer_id,
+            product_id: item.product.id,
+            quantity: parseFloat(item.quantity),
+            unit_price: parseFloat(item.unit_price),
+            paid_amount: parseFloat(formData.paid_amount) || 0,
+            payment_status: formData.payment_status,
+            payment_date: formData.payment_date,
+            due_date: formData.due_date,
+            reason: formData.reason,
+            delivery_notes: formData.delivery_notes,
+            batch_reference: batchReference,
+          }),
+        })
+      )
+      
+      const results = await Promise.all(promises)
+      
+      // Check if all succeeded
+      const failedResults = []
+      for (let i = 0; i < results.length; i++) {
+        if (!results[i].ok) {
+          const errorData = await results[i].json()
+          failedResults.push({ index: i, error: errorData.error || 'Unknown error' })
+        }
+      }
+      
+      if (failedResults.length > 0) {
+        const errorMsg = failedResults.map(f => `Product ${f.index + 1}: ${f.error}`).join('; ')
+        throw new Error(errorMsg)
       }
 
-      toast.success("Due stock record created successfully!")
+      toast.success(`${lineItems.length} due stock record(s) created successfully!`)
 
       // Reset form
+      setLineItems([])
       setFormData({
         customer_id: "",
-        product_id: "",
-        quantity: "",
-        unit_price: "",
         payment_status: "paid",
         paid_amount: "",
         payment_date: new Date().toISOString().split("T")[0],
@@ -91,7 +130,7 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
 
       router.refresh()
     } catch (error: any) {
-      toast.error(error.message || "Failed to create due stock record")
+      toast.error(error.message || "Failed to create due stock records")
     } finally {
       setIsLoading(false)
     }
@@ -101,14 +140,50 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
   const filteredProducts = products.filter((p) => {
     const q = productSearch.trim().toLowerCase()
     if (!q) return true
+    // Exclude already added products
+    if (lineItems.some(item => item.product.id === p.id)) return false
     return (
       p.name.toLowerCase().includes(q) ||
       (p.product_code ?? "").toLowerCase().includes(q)
     )
   })
 
-  const selectedProduct = products.find((p) => p.id === formData.product_id)
   const selectedCustomer = customers.find((c) => c.id === formData.customer_id)
+  
+  const handleProductSelect = (product: Product) => {
+    if (lineItems.some(item => item.product.id === product.id)) {
+      toast.error("Product already added")
+      return
+    }
+    
+    const newItem: LineItem = {
+      id: Math.random().toString(),
+      product,
+      quantity: "",
+      unit_price: (product.distributor_price || product.selling_price).toString()
+    }
+    
+    setLineItems([...lineItems, newItem])
+    setProductSearch("")
+  }
+  
+  const handleRemoveItem = (id: string) => {
+    setLineItems(lineItems.filter(item => item.id !== id))
+  }
+  
+  const handleUpdateItem = (id: string, field: keyof LineItem, value: any) => {
+    setLineItems(lineItems.map(item => 
+      item.id === id ? { ...item, [field]: value } : item
+    ))
+  }
+  
+  const getTotalValue = () => {
+    return lineItems.reduce((sum, item) => {
+      const qty = parseFloat(item.quantity) || 0
+      const price = parseFloat(item.unit_price) || 0
+      return sum + (qty * price)
+    }, 0)
+  }
 
   return (
     <Card>
@@ -154,16 +229,17 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
                     filteredProducts.map((product) => (
                       <div
                         key={product.id}
-                        onClick={() => {
-                          setFormData({ ...formData, product_id: product.id, unit_price: product.distributor_price?.toString() || product.selling_price.toString() })
-                          setProductSearch("")
-                        }}
-                        className={`flex items-center justify-between p-3 cursor-pointer hover:bg-slate-50 border-b last:border-b-0 ${
-                          formData.product_id === product.id ? "bg-blue-50" : ""
-                        }`}
+                        onClick={() => handleProductSelect(product)}
+                        className="flex items-center justify-between p-3 cursor-pointer hover:bg-slate-50 border-b last:border-b-0"
                       >
-                        <span className="text-sm font-medium">{product.name}</span>
-                        <span className="text-sm text-slate-500">{product.product_code || "-"}</span>
+                        <div className="flex-1">
+                          <span className="text-sm font-medium">{product.name}</span>
+                          <div className="flex gap-4 mt-1 text-xs text-slate-500">
+                            <span>Code: {product.product_code || "-"}</span>
+                            <span>DP: ₹{product.distributor_price || product.selling_price}</span>
+                            <span>PV: {product.pv || 0}</span>
+                          </div>
+                        </div>
                       </div>
                     ))
                   )}
@@ -171,26 +247,93 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
               )}
             </div>
 
-            {/* Quantity */}
-            <div className="space-y-2">
-              <Label htmlFor="quantity">Quantity *</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="quantity"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  placeholder="Enter quantity"
-                  value={formData.quantity}
-                  onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                  required
-                />
-                <Input type="text" disabled value={selectedProduct?.unit || "unit"} className="w-20 bg-slate-50" />
+            {/* Added Products List */}
+            {lineItems.length > 0 && (
+              <div className="md:col-span-2 space-y-3">
+                <Label>Added Products ({lineItems.length})</Label>
+                <div className="space-y-2">
+                  {lineItems.map((item) => (
+                    <div key={item.id} className="p-4 border rounded-md bg-slate-50 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <Package className="h-4 w-4 text-slate-400" />
+                            <span className="font-medium">{item.product.name}</span>
+                          </div>
+                          <div className="flex gap-4 mt-1 text-xs text-slate-500">
+                            <span>Code: {item.product.product_code || "-"}</span>
+                            <span>DP: ₹{item.product.distributor_price || item.product.selling_price}</span>
+                            <span>PV: {item.product.pv || 0}</span>
+                            <span>Unit: {item.product.unit}</span>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveItem(item.id)}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div>
+                          <Label className="text-xs">Quantity *</Label>
+                          <div className="flex gap-2">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Enter quantity"
+                              value={item.quantity}
+                              onChange={(e) => handleUpdateItem(item.id, 'quantity', e.target.value)}
+                              required
+                            />
+                            <Input 
+                              type="text" 
+                              disabled 
+                              value={item.product.unit} 
+                              className="w-20 bg-slate-100" 
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-xs">Unit Price (DP) *</Label>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="Enter unit price"
+                            value={item.unit_price}
+                            onChange={(e) => handleUpdateItem(item.id, 'unit_price', e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+                      
+                      {item.quantity && item.unit_price && (
+                        <div className="pt-2 border-t">
+                          <p className="text-sm text-slate-600">
+                            Total: <span className="font-semibold text-green-700">₹{(parseFloat(item.quantity) * parseFloat(item.unit_price)).toFixed(2)}</span>
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  
+                  <div className="p-3 bg-green-50 rounded-md border border-green-200">
+                    <p className="text-sm font-semibold text-green-900">
+                      Grand Total: ₹{getTotalValue().toFixed(2)}
+                    </p>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Unit Price */}
-            <div className="space-y-2">
+            {/* Unit Price - Hidden */}
+            <div className="space-y-2" style={{display: 'none'}}>
               <Label htmlFor="unit_price">Unit Price *</Label>
               <Input
                 id="unit_price"
@@ -198,9 +341,8 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
                 step="0.01"
                 min="0"
                 placeholder="Enter unit price"
-                value={formData.unit_price}
-                onChange={(e) => setFormData({ ...formData, unit_price: e.target.value })}
-                required
+                value=""
+                disabled
               />
             </div>
 
@@ -292,26 +434,18 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
           </div>
 
           {/* Summary */}
-          {formData.quantity && formData.unit_price && (
+          {selectedCustomer && (
             <div className="rounded-lg bg-slate-50 p-4">
               <div className="grid gap-2 md:grid-cols-2">
                 <div>
-                  <p className="text-sm text-slate-600">Total Amount</p>
-                  <p className="text-xl font-semibold text-slate-900">
-                    ₹{(parseFloat(formData.quantity) * parseFloat(formData.unit_price)).toFixed(2)}
-                  </p>
+                  <p className="text-sm text-slate-600">Customer Credit Limit</p>
+                  <p className="text-xl font-semibold text-slate-900">₹{selectedCustomer.credit_limit.toLocaleString()}</p>
                 </div>
-                {selectedCustomer && (
-                  <div>
-                    <p className="text-sm text-slate-600">Customer Credit Limit</p>
-                    <p className="text-xl font-semibold text-slate-900">₹{selectedCustomer.credit_limit.toLocaleString()}</p>
-                  </div>
-                )}
               </div>
             </div>
           )}
 
-          <Button type="submit" disabled={isLoading} className="w-full">
+          <Button type="submit" disabled={isLoading || lineItems.length === 0} className="w-full">
             {isLoading ? "Creating..." : "Record Due Stock"}
           </Button>
         </form>

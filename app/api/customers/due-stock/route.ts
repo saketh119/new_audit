@@ -81,6 +81,7 @@ export async function POST(request: NextRequest) {
       due_date,
       reason,
       delivery_notes,
+      batch_reference,
     } = body
 
     // Validate required fields
@@ -105,6 +106,7 @@ export async function POST(request: NextRequest) {
         due_date,
         reason,
         delivery_notes,
+        batch_reference: batch_reference || null,
         created_by: user.id,
       })
       .select()

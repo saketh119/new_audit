@@ -17,10 +17,6 @@ export function ProductForm() {
     name: "",
     category: "",
     unit: "",
-    current_stock: "",
-    min_stock_level: "",
-    cost_price: "",
-    selling_price: "",
     product_code: "",
     pv: "",
     distributor_price: "",
@@ -32,15 +28,26 @@ export function ProductForm() {
     setError(null)
 
     try {
+      // Check if product code already exists
+      const { data: existingProduct } = await supabase
+        .from("products")
+        .select("id, product_code")
+        .eq("product_code", formData.product_code)
+        .single()
+
+      if (existingProduct) {
+        throw new Error(`Product code "${formData.product_code}" already exists. Please use a unique code.`)
+      }
+
       const { error: insertError } = await supabase.from("products").insert({
         product_code: formData.product_code, // Required & Unique
         name: formData.name,
         category: formData.category || null,
         unit: formData.unit,
-        current_stock: formData.current_stock ? Number.parseFloat(formData.current_stock) : 0,
-        min_stock_level: formData.min_stock_level ? Number.parseFloat(formData.min_stock_level) : 0,
-        cost_price: formData.cost_price ? Number.parseFloat(formData.cost_price) : 0,
-        selling_price: formData.selling_price ? Number.parseFloat(formData.selling_price) : 0,
+        current_stock: 0,
+        min_stock_level: 0,
+        cost_price: 0,
+        selling_price: 0,
         pv: formData.pv ? Number.parseFloat(formData.pv) : null,
         distributor_price: formData.distributor_price ? Number.parseFloat(formData.distributor_price) : null,
       })
@@ -104,54 +111,6 @@ export function ProductForm() {
             value={formData.unit}
             onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
             placeholder="bottle, kg, tube, box"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="current_stock">Current Stock</Label>
-          <Input
-            id="current_stock"
-            type="number"
-            step="0.01"
-            value={formData.current_stock}
-            onChange={(e) => setFormData({ ...formData, current_stock: e.target.value })}
-            placeholder="0.00"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="min_stock_level">Minimum Stock Level</Label>
-          <Input
-            id="min_stock_level"
-            type="number"
-            step="0.01"
-            value={formData.min_stock_level}
-            onChange={(e) => setFormData({ ...formData, min_stock_level: e.target.value })}
-            placeholder="0.00"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="cost_price">Cost Price (₹)</Label>
-          <Input
-            id="cost_price"
-            type="number"
-            step="0.01"
-            value={formData.cost_price}
-            onChange={(e) => setFormData({ ...formData, cost_price: e.target.value })}
-            placeholder="0.00"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="selling_price">Selling Price (₹)</Label>
-          <Input
-            id="selling_price"
-            type="number"
-            step="0.01"
-            value={formData.selling_price}
-            onChange={(e) => setFormData({ ...formData, selling_price: e.target.value })}
-            placeholder="0.00"
           />
         </div>
 
