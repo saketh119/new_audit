@@ -37,6 +37,7 @@ interface Product {
 interface PhysicalQuantity {
   product_id: string
   physical_qty: number
+  system_stock?: number  // Opening from Excel
 }
 
 interface StartAuditDialogProps {
@@ -500,10 +501,16 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
       return
     }
 
-    const physicalQtys: PhysicalQuantity[] = entries.map(([product_id, qty]) => ({
-      product_id,
-      physical_qty: parseFloat(qty),
-    }))
+    // Build physical quantities with system_stock (Opening from Excel/products)
+    const physicalQtys: PhysicalQuantity[] = entries.map(([product_id, qty]) => {
+      // Find product to get system stock (Opening)
+      const product = products.find(p => p.id === product_id)
+      return {
+        product_id,
+        physical_qty: parseFloat(qty),  // Stock in Store (user input)
+        system_stock: product?.current_stock || 0,  // Opening from Excel/system
+      }
+    })
 
     setSubmitting(true)
     try {
@@ -546,7 +553,7 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
             Start New Audit
           </DialogTitle>
           <DialogDescription className="text-sm mt-2 text-slate-500">
-            Enter physical quantity for each product. System will automatically fetch other stock details.
+            Enter <strong>Stock in Store</strong> (physical count). Formula: Physical Stock = Store Stock + Unbilled + Staff Usage + Warehouse Due. Final = Physical - Customer Due.
           </DialogDescription>
         </DialogHeader>
 
@@ -835,8 +842,8 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
                       <th className="px-4 py-3 text-left text-xs font-bold text-slate-700 uppercase tracking-wide">Product</th>
                       <th className="px-4 py-3 text-left text-xs font-bold text-slate-700 uppercase tracking-wide">Code</th>
                       <th className="px-4 py-3 text-left text-xs font-bold text-slate-700 uppercase tracking-wide">Category</th>
-                      <th className="px-4 py-3 text-right text-xs font-bold text-slate-700 uppercase tracking-wide">System Stock</th>
-                      <th className="px-4 py-3 text-center text-xs font-bold text-blue-700 uppercase tracking-wide bg-blue-50">Physical Qty</th>
+                      <th className="px-4 py-3 text-right text-xs font-bold text-slate-700 uppercase tracking-wide">Opening (System)</th>
+                      <th className="px-4 py-3 text-center text-xs font-bold text-blue-700 uppercase tracking-wide bg-blue-50">Store Stock</th>
                       <th className="px-4 py-3 text-center text-xs font-bold text-slate-700 uppercase tracking-wide">Status</th>
                     </tr>
                   </thead>

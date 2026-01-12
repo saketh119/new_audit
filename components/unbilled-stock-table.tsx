@@ -145,8 +145,8 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
               </TableRow>
             ) : (
               filtered.map((item: any) => (
-                <>
-                  <TableRow key={item.id} className="hover:bg-slate-50">
+                <React.Fragment key={item.id}>
+                  <TableRow className="hover:bg-slate-50">
                     <TableCell>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
@@ -274,7 +274,7 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
                       </TableCell>
                     </TableRow>
                   )}
-                </>
+                </React.Fragment>
               ))
             )}
           </TableBody>
