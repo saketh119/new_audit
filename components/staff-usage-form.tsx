@@ -100,7 +100,7 @@ export function StaffUsageForm({ products, userId }: StaffUsageFormProps) {
             </div>
             
             {searchOpen && searchValue && (
-              <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg max-h-[400px] overflow-y-auto">
+              <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg max-h-100 overflow-y-auto">
                 {filteredProducts.length === 0 ? (
                   <div className="p-4 text-center text-sm text-slate-500">
                     No products found
@@ -118,7 +118,7 @@ export function StaffUsageForm({ products, userId }: StaffUsageFormProps) {
                         <div className="text-xs text-slate-500 flex gap-3 mt-1">
                           <span>Code: {product.product_code || "N/A"}</span>
                           <span>Category: {product.category || "N/A"}</span>
-                          <span>PV: ₹{product.purchase_value || 0}</span>
+                          <span>PV: ₹{product.pv || 0}</span>
                           <span>DP: ₹{product.distributor_price || 0}</span>
                         </div>
                       </button>
@@ -152,7 +152,7 @@ export function StaffUsageForm({ products, userId }: StaffUsageFormProps) {
               </div>
               <div>
                 <span className="text-slate-500">PV:</span>
-                <p className="font-medium text-slate-900">₹{selectedProduct.purchase_value || 0}</p>
+                <p className="font-medium text-slate-900">₹{selectedProduct.pv || 0}</p>
               </div>
               <div>
                 <span className="text-slate-500">DP:</span>

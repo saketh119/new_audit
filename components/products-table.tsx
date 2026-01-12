@@ -79,7 +79,7 @@ export function ProductsTable({ data }: ProductsTableProps) {
           />
         </div>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-[200px] h-9">
+          <SelectTrigger className="w-50 h-9">
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>
@@ -157,7 +157,7 @@ export function ProductsTable({ data }: ProductsTableProps) {
                         <span className="text-slate-500">Pack Size:</span>
                         <span className="font-medium">{product.unit}</span>
                       </div>
-                      {product.pv !== null && (
+                      {product.pv != null && (
                         <div className="flex justify-between">
                           <span className="text-slate-500">PV:</span>
                           <span className="font-medium">{product.pv.toFixed(2)}</span>
@@ -211,7 +211,7 @@ export function ProductsTable({ data }: ProductsTableProps) {
         <div className="border-t border-slate-200">
           <Table>
             <TableHeader>
-              <TableRow className="bg-gradient-to-r from-slate-50 to-slate-100/50 border-b-2 border-slate-200">
+              <TableRow className="bg-linear-r from-slate-50 to-slate-100/50 border-b-2 border-slate-200">
                 <TableHead className="font-bold text-slate-700">P.Code</TableHead>
                 <TableHead className="font-bold text-slate-700">Product Description</TableHead>
                 <TableHead className="font-bold text-slate-700">Category</TableHead>
@@ -236,7 +236,7 @@ export function ProductsTable({ data }: ProductsTableProps) {
                 filtered.map((product) => (
                   <TableRow 
                     key={product.id} 
-                    className="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent border-b border-slate-100 transition-colors"
+                    className="hover:bg-linear-to-r hover:from-blue-50/50 hover:to-transparent border-b border-slate-100 transition-colors"
                   >
                     <TableCell className="font-mono text-xs text-slate-600 font-medium">
                       {product.product_code || "—"}

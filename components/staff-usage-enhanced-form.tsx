@@ -117,7 +117,6 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
       staff_name: staff.name,
       employee_id: staff.employee_id,
       mobile: staff.mobile,
-      designation: staff.designation,
     })
   }
 
@@ -225,7 +224,7 @@ const calculateGrandTotal = () => {
   return (
     <form onSubmit={handleSubmit}>
       <Card className="border-l-4 border-l-purple-400">
-        <CardHeader className="bg-gradient-to-r from-slate-50 to-slate-100 pb-4">
+        <CardHeader className="bg-linear-to-r from-slate-50 to-slate-100 pb-4">
           <div className="flex items-start justify-between">
             <div>
               <CardTitle className="text-base font-medium text-slate-800 flex items-center gap-2">
@@ -366,7 +365,7 @@ const calculateGrandTotal = () => {
                 </div>
                 <div>
                   <p className="text-slate-600">New Entry Value:</p>
-                  <p className="font-bold text-lg text-purple-900">{formatINR(totalValue)}</p>
+                  <p className="font-bold text-lg text-purple-900">{formatINR(calculateGrandTotal())}</p>
                 </div>
               </div>
             </div>
@@ -400,7 +399,7 @@ const calculateGrandTotal = () => {
                 </div>
                 
                 {productSearchOpen && productSearchValue && (
-                  <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg max-h-[300px] overflow-y-auto">
+                  <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg max-h-75 overflow-y-auto">
                     {filteredProducts.length === 0 ? (
                       <div className="p-4 text-center text-sm text-slate-500">
                         No products found
