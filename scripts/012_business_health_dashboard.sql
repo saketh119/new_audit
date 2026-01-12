@@ -35,7 +35,7 @@ BEGIN
         COUNT(*) FILTER (WHERE current_stock <= min_stock_level AND current_stock > 0),
         COUNT(*) FILTER (WHERE current_stock = 0),
         COUNT(*) FILTER (WHERE current_stock > min_stock_level * 3),
-        COALESCE(SUM(current_stock * cost_price), 0)
+        COALESCE(SUM(current_stock * COALESCE(distributor_price, cost_price, 0)), 0)
     INTO 
         total_products,
         low_stock_count,

@@ -160,10 +160,10 @@ export function ProductsTable({ data }: ProductsTableProps) {
                       {product.pv != null && (
                         <div className="flex justify-between">
                           <span className="text-slate-500">PV:</span>
-                          <span className="font-medium">{product.pv.toFixed(2)}</span>
+                          <span className="font-medium">{product.pv?.toFixed(2)}</span>
                         </div>
                       )}
-                      {product.distributor_price !== null && (
+                      {product.distributor_price != null && (
                         <div className="flex justify-between items-center pt-1 border-t border-slate-100">
                           <span className="text-slate-500">DP:</span>
                           <span className="text-base font-bold text-blue-600">

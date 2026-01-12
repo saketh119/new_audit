@@ -17,7 +17,13 @@ interface CustomerEditFormProps {
 export function CustomerEditForm({ customer }: CustomerEditFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string
+    mobile_number: string
+    credit_limit: string
+    status: "active" | "inactive" | "blocked"
+    notes: string
+  }>({
     name: customer.name,
     mobile_number: customer.mobile_number,
     credit_limit: customer.credit_limit.toString(),
@@ -106,7 +112,7 @@ export function CustomerEditForm({ customer }: CustomerEditFormProps) {
 
         <div className="space-y-2">
           <Label htmlFor="status">Status</Label>
-          <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value as Customer['status'] })}>
+          <Select value={formData.status} onValueChange={(value: "active" | "inactive" | "blocked") => setFormData({ ...formData, status: value })}>
             <SelectTrigger id="status">
               <SelectValue />
             </SelectTrigger>

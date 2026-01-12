@@ -51,6 +51,7 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
     staff_name: "",
     employee_id: "",
     mobile: "",
+    designation: "",
     usage_date: new Date().toISOString().split("T")[0],
     recovery_method: "salary_deduction", // salary_deduction, billed, approved_consumption
     notes: "",
