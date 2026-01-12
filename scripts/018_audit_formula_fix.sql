@@ -101,9 +101,16 @@ BEGIN
     -- ==========================================
     
     -- Get Unbilled Stock (pending unbilled items for this product)
-    SELECT COALESCE(SUM(quantity), 0) INTO v_unbilled_qty
-    FROM unbilled_stock
-    WHERE product_id = v_product_id AND status = 'pending';
+    -- Check if status column exists, otherwise get all
+    BEGIN
+      SELECT COALESCE(SUM(quantity), 0) INTO v_unbilled_qty
+      FROM unbilled_stock
+      WHERE product_id = v_product_id AND status = 'pending';
+    EXCEPTION WHEN undefined_column THEN
+      SELECT COALESCE(SUM(quantity), 0) INTO v_unbilled_qty
+      FROM unbilled_stock
+      WHERE product_id = v_product_id;
+    END;
 
     -- Get Staff Usage (using quantity_used column from updated schema)
     BEGIN
@@ -111,21 +118,45 @@ BEGIN
       FROM staff_usage
       WHERE product_id = v_product_id AND status IN ('pending', 'approved');
     EXCEPTION WHEN undefined_column THEN
-      -- Fallback if using old schema with 'quantity' column
-      SELECT COALESCE(SUM(quantity), 0) INTO v_staff_usage_qty
-      FROM staff_usage
-      WHERE product_id = v_product_id AND status IN ('pending', 'approved');
+      -- Fallback if using old schema with 'quantity' column or no status
+      BEGIN
+        SELECT COALESCE(SUM(quantity), 0) INTO v_staff_usage_qty
+        FROM staff_usage
+        WHERE product_id = v_product_id;
+      EXCEPTION WHEN undefined_column THEN
+        v_staff_usage_qty := 0;
+      END;
     END;
 
     -- Get Warehouse Due (pending warehouse receipts)
-    SELECT COALESCE(SUM(quantity), 0) INTO v_warehouse_due_qty
-    FROM warehouse_due
-    WHERE product_id = v_product_id AND status = 'pending';
+    BEGIN
+      SELECT COALESCE(SUM(quantity), 0) INTO v_warehouse_due_qty
+      FROM warehouse_due
+      WHERE product_id = v_product_id AND status = 'pending';
+    EXCEPTION WHEN undefined_column THEN
+      SELECT COALESCE(SUM(quantity), 0) INTO v_warehouse_due_qty
+      FROM warehouse_due
+      WHERE product_id = v_product_id;
+    END;
 
-    -- Get Customer Due (due stock given to customers)
-    SELECT COALESCE(SUM(quantity), 0) INTO v_customer_due_qty
-    FROM customer_due_stock
-    WHERE product_id = v_product_id AND status = 'pending';
+    -- Get Customer Due (due stock given to customers - not yet delivered)
+    -- Uses is_delivered column instead of status
+    BEGIN
+      SELECT COALESCE(SUM(quantity), 0) INTO v_customer_due_qty
+      FROM customer_due_stock
+      WHERE product_id = v_product_id AND is_delivered = FALSE;
+    EXCEPTION WHEN undefined_column THEN
+      -- Fallback: try with status column or get all
+      BEGIN
+        SELECT COALESCE(SUM(quantity), 0) INTO v_customer_due_qty
+        FROM customer_due_stock
+        WHERE product_id = v_product_id AND status = 'pending';
+      EXCEPTION WHEN undefined_column THEN
+        SELECT COALESCE(SUM(quantity), 0) INTO v_customer_due_qty
+        FROM customer_due_stock
+        WHERE product_id = v_product_id;
+      END;
+    END;
 
     -- Step 1: Calculate Physical Stock
     -- Physical Stock = Stock in Store + Unbilled + Staff Usage + Warehouse Due
