@@ -47,8 +47,8 @@ export default async function ExpiredDamagedPage() {
       <div className="page-header">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="page-title">Expired & Damaged Stock</h1>
-            <p className="page-description">Track losses from expiry, damage, theft, and missing items</p>
+            <h1 className="page-title">Near-Expiry / Expired / Damaged Products</h1>
+            <p className="page-description">Track and manage non-sellable stock with automatic audit integration</p>
             {!isManagerOrAdmin && (
               <p className="text-sm text-amber-600 mt-2">Note: Only managers can approve/reject entries</p>
             )}
@@ -62,10 +62,10 @@ export default async function ExpiredDamagedPage() {
             <FileDown className="mr-2 h-4 w-4" />
             Export
           </Button>
-          <Button asChild>
+          <Button asChild className="bg-red-600 hover:bg-red-700">
             <Link href="/dashboard/expired-damaged/new">
               <Plus className="mr-2 h-4 w-4" />
-              Report Loss
+              Add Entry
             </Link>
           </Button>
         </div>
@@ -74,19 +74,26 @@ export default async function ExpiredDamagedPage() {
 
       {/* Summary Cards */}
       <div className="grid gap-4 md:grid-cols-4">
-        {["expired", "damaged", "theft", "missing"].map((reason) => {
-          const reasonItems = items?.filter((item) => item.reason === reason) || []
-          const totalValue = reasonItems.reduce((sum, item) => sum + item.loss_value, 0)
+        {[
+          { key: "near_expiry", label: "Near Expiry", color: "amber" },
+          { key: "expired", label: "Expired", color: "red" },
+          { key: "physical_damage_courier", label: "Damaged (Courier)", color: "red" },
+          { key: "physical_damage_store", label: "Damaged (Store)", color: "red" }
+        ].map(({ key, label, color }) => {
+          const typeItems = items?.filter((item) => item.damage_type === key) || []
+          const totalValue = typeItems.reduce((sum, item) => sum + item.loss_value, 0)
+          const colorClass = color === "amber" ? "text-amber-600" : "text-red-600"
+          
           return (
-            <Card key={reason}>
+            <Card key={key}>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-slate-600 capitalize">
-                  {reason}
+                <CardTitle className="text-sm font-medium text-slate-600">
+                  {label}
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-medium text-red-600">{formatINR(totalValue)}</div>
-                <p className="text-xs text-slate-400 mt-1">{reasonItems.length} items</p>
+                <div className={`text-2xl font-medium ${colorClass}`}>{formatINR(totalValue)}</div>
+                <p className="text-xs text-slate-400 mt-1">{typeItems.length} items</p>
               </CardContent>
             </Card>
           )
@@ -95,8 +102,8 @@ export default async function ExpiredDamagedPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-semibold text-slate-800">Loss Records</CardTitle>
-          <CardDescription>All expired, damaged, missing, and theft records</CardDescription>
+          <CardTitle className="font-semibold text-slate-800">Product Loss Records</CardTitle>
+          <CardDescription>All near-expiry, expired, and damaged product entries</CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (

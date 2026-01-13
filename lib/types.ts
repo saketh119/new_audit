@@ -44,10 +44,35 @@ export interface UnbilledStock {
   amount_paid?: number
   due_amount?: number
   pv_total?: number
+  pv_value?: number
+  payment_mode?: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "other" | null
+  settlement_status?: "pending" | "partial_settled" | "fully_settled" | "closed"
+  settlement_date?: string | null
+  settlement_notes?: string | null
+  billing_reference?: string | null
+  entry_type?: "event_time" | "retrospective"
+  is_editable?: boolean
+  settled_by?: string | null
+  audit_auto_included?: boolean
   created_by: string | null
   created_at: string
   updated_at: string
   products?: Product
+}
+
+export interface UnbilledSettlementHistory {
+  id: string
+  unbilled_stock_id: string
+  settlement_type: "full_billed" | "partial_billed" | "payment_received" | "cancelled"
+  amount_settled: number
+  quantity_settled?: number | null
+  payment_mode?: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "other" | null
+  payment_reference?: string | null
+  billing_reference?: string | null
+  notes?: string | null
+  settled_by?: string | null
+  settlement_date: string
+  created_at: string
 }
 
 export interface StaffUsage {
@@ -188,11 +213,20 @@ export interface ExpiredDamagedStock {
   id: string
   product_id: string
   quantity: number
-  reason: "expired" | "damaged" | "theft" | "missing"
+  reason: "expired" | "damaged" | "theft" | "missing" | "near_expiry" | "physical_damage"
+  damage_type: "physical_damage_courier" | "near_expiry" | "expired" | "physical_damage_store"
   loss_value: number
   evidence_url: string | null
+  proof_upload_url: string | null
+  batch_number: string | null
+  expiry_date: string | null
   reported_date: string
+  identified_date: string
   approved_by: string | null
+  entered_by_name: string | null
+  entered_by_role: string | null
+  confirmed: boolean
+  confirmed_at: string | null
   status: "pending" | "approved" | "rejected"
   notes: string | null
   created_by: string | null
@@ -404,4 +438,291 @@ export interface StoreExpense {
   created_by: string | null
   created_at: string
   updated_at: string
+}
+
+// ============================================
+// SALARY MANAGEMENT TYPES
+// ============================================
+
+export interface Staff {
+  id: string
+  name: string
+  employee_code: string | null
+  designation: string
+  department: string | null
+  joining_date: string
+  basic_salary: number // Amount in INR (₹)
+  monthly_salary: number // Amount in INR (₹)
+  total_leave_days: number
+  phone_number: string | null
+  email: string | null
+  address: string | null
+  bank_account_number: string | null
+  bank_name: string | null
+  bank_ifsc: string | null
+  aadhar_number: string | null
+  pan_number: string | null
+  is_active: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SalaryTransaction {
+  id: string
+  staff_id: string
+  month: number // 1-12
+  year: number
+  total_days: number
+  working_days: number
+  leaves_taken: number
+  present_days: number
+  basic_salary: number // Amount in INR (₹)
+  gross_salary: number // Amount in INR (₹)
+  advance_deduction: number // Amount in INR (₹)
+  other_deductions: number // Amount in INR (₹)
+  total_deductions: number // Amount in INR (₹)
+  overtime_amount: number // Amount in INR (₹)
+  bonus_amount: number // Amount in INR (₹)
+  total_additions: number // Amount in INR (₹)
+  net_salary: number // Amount in INR (₹)
+  payment_date: string | null
+  payment_method: 'cash' | 'bank_transfer' | 'cheque' | 'upi' | null
+  payment_status: 'pending' | 'paid' | 'cancelled'
+  payment_reference: string | null
+  remarks: string | null
+  processed_by: string | null
+  created_at: string
+  updated_at: string
+  staff?: Staff
+}
+
+export interface StaffLeave {
+  id: string
+  staff_id: string
+  leave_type: 'sick' | 'casual' | 'paid' | 'unpaid' | 'emergency' | 'maternity' | 'paternity'
+  from_date: string
+  to_date: string
+  total_days: number
+  reason: string | null
+  status: 'pending' | 'approved' | 'rejected'
+  approved_by: string | null
+  approved_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  staff?: Staff
+}
+
+export interface SalaryAdvance {
+  id: string
+  staff_id: string
+  advance_date: string
+  amount: number // Amount in INR (₹)
+  reason: string | null
+  repayment_status: 'pending' | 'partial' | 'completed'
+  repaid_amount: number // Amount in INR (₹)
+  remaining_amount: number // Amount in INR (₹)
+  repayment_months: number
+  monthly_deduction: number | null // Amount in INR (₹)
+  payment_method: 'cash' | 'bank_transfer' | 'cheque' | 'upi' | null
+  approved_by: string | null
+  approved_at: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  staff?: Staff
+}
+
+export interface AdvanceRepayment {
+  id: string
+  advance_id: string
+  salary_transaction_id: string | null
+  repayment_date: string
+  amount: number // Amount in INR (₹)
+  created_at: string
+}
+
+// ============================================
+// CUSTOMER DUE STOCK TYPES
+// ============================================
+
+export interface CustomerDueStock {
+  id: string
+  customer_id: string | null
+  customer_name: string
+  customer_mobile: string | null
+  entry_mode: 'product_wise' | 'invoice_level'
+  invoice_number: string | null
+  invoice_date: string | null
+  invoice_amount: number | null // Amount in INR (₹)
+  total_quantity: number
+  total_value: number // Amount in INR (₹)
+  fulfilled_quantity: number
+  fulfilled_value: number // Amount in INR (₹)
+  remaining_quantity: number
+  remaining_value: number // Amount in INR (₹)
+  status: 'pending' | 'pending_allocation' | 'partially_fulfilled' | 'fully_fulfilled'
+  reason: 'zero_stock' | 'dynamic_order' | 'billing_adjustment'
+  due_date: string | null
+  expected_delivery_date: string | null
+  fulfilled_date: string | null
+  notes: string | null
+  locked_for_audit: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  customer?: Customer
+  products?: CustomerDueProduct[]
+}
+
+export interface CustomerDueProduct {
+  id: string
+  due_stock_id: string
+  product_id: string
+  product_name: string
+  product_code: string | null
+  quantity_due: number
+  quantity_fulfilled: number
+  quantity_remaining: number
+  unit_price: number // Amount in INR (₹)
+  total_value: number // Amount in INR (₹)
+  fulfillment_status: 'pending' | 'partially_fulfilled' | 'fully_fulfilled'
+  created_at: string
+  updated_at: string
+  product?: Product
+}
+
+export interface CustomerDueFulfillment {
+  id: string
+  due_stock_id: string
+  due_product_id: string | null
+  fulfillment_date: string
+  quantity_delivered: number
+  value_delivered: number // Amount in INR (₹)
+  delivery_note: string | null
+  received_by: string | null
+  fulfilled_by: string | null
+  created_at: string
+}
+// ============================================
+// WAREHOUSE DUE TYPES (COMPREHENSIVE)
+// ============================================
+
+export type WarehouseDueType = 
+  | 'shortage_after_receive_loose'   // Shortage after stock received - Loose stock
+  | 'shortage_after_receive_box'     // Shortage after stock received - Full box
+  | 'full_box_shortage'              // Full box shortage when courier arrives
+  | 'damage_in_transit'              // Damage in transit (courier)
+
+export type WarehouseDueRecoveryStatus = 
+  | 'pending'                // Pending Recovery
+  | 'recovered_warehouse'    // Recovered from Warehouse
+  | 'recovered_courier'      // Recovered from Courier
+  | 'written_off'            // Written Off (Approved Loss)
+
+export type WarehouseDueAuditClassification = 
+  | 'due'      // Pending entries
+  | 'cleared'  // Recovered entries
+  | 'loss'     // Written off entries
+
+export interface WarehouseDueEntry {
+  id: string
+  entry_number: string
+  
+  // Type of Warehouse Due
+  due_type: WarehouseDueType
+  
+  // Warehouse Details
+  warehouse_id: string | null
+  warehouse_name: string | null
+  
+  // Key Dates
+  dispatch_date: string
+  stock_received_date: string | null
+  stock_checked_date: string | null
+  
+  // Logistics Details
+  toi_number: string | null
+  courier_name: string | null
+  mailed_date: string | null
+  
+  // Proof Upload
+  proof_url: string | null
+  proof_type: 'image' | 'pdf' | 'other' | null
+  
+  // Totals
+  total_quantity: number
+  total_value: number // Amount in INR (₹)
+  
+  // Recovery Status
+  recovery_status: WarehouseDueRecoveryStatus
+  recovery_date: string | null
+  recovery_reference: string | null
+  recovery_remarks: string | null
+  recovery_approved_by: string | null
+  
+  // Audit Integration
+  included_in_audit: boolean
+  audit_classification: WarehouseDueAuditClassification
+  locked_for_audit: boolean
+  
+  // Metadata
+  notes: string | null
+  status: 'active' | 'archived'
+  created_by: string | null
+  updated_by: string | null
+  created_at: string
+  updated_at: string
+  
+  // Relationships
+  products?: WarehouseDueProduct[]
+  warehouse?: { id: string; name: string }
+}
+
+export interface WarehouseDueProduct {
+  id: string
+  warehouse_due_id: string
+  
+  // Product Info
+  product_id: string
+  product_name: string
+  product_code: string | null
+  
+  // Quantity & Value
+  quantity: number
+  unit_price: number // DP - Distributor Price in INR (₹)
+  stock_value: number // Calculated: quantity * unit_price
+  
+  // Per-product recovery tracking
+  recovered_quantity: number
+  remaining_quantity: number // Calculated: quantity - recovered_quantity
+  
+  notes: string | null
+  created_at: string
+  
+  // Relationship
+  product?: Product
+}
+
+export interface WarehouseDueRecoveryLog {
+  id: string
+  warehouse_due_id: string
+  warehouse_due_product_id: string | null
+  
+  // Recovery Action
+  action: 'status_change' | 'partial_recovery' | 'full_recovery' | 'written_off'
+  previous_status: string | null
+  new_status: string | null
+  
+  // Details
+  quantity_recovered: number | null
+  value_recovered: number | null // Amount in INR (₹)
+  reference_number: string | null
+  remarks: string | null
+  
+  // Audit trail
+  performed_by: string | null
+  performed_at: string
 }

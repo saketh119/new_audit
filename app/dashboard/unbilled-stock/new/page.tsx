@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
-import { UnbilledStockForm } from "@/components/unbilled-stock-form"
+import { UnbilledStockFormEnhanced } from "@/components/unbilled-stock-form-enhanced"
 
 export default async function NewUnbilledStockPage() {
   const supabase = await createClient()
@@ -16,13 +16,13 @@ export default async function NewUnbilledStockPage() {
   const { data: customers } = await supabase.from("customers").select("id, name, mobile_number").order("name")
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-5xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Add Unbilled Stock</h1>
-        <p className="text-sm text-slate-600 mt-1">Record stock received from supplier but not yet billed</p>
+        <h1 className="text-2xl font-bold text-slate-900">Unbilled Stock / Customer Due</h1>
+        <p className="text-sm text-slate-600 mt-1">Record products given to customers without billing - auto-reflects in audit</p>
       </div>
 
-      <UnbilledStockForm products={products || []} customers={customers || []} userId={user.id} />
+      <UnbilledStockFormEnhanced products={products || []} customers={customers || []} userId={user.id} />
     </div>
   )
 }

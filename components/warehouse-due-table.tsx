@@ -280,7 +280,7 @@ export function WarehouseDueTable({ data }: WarehouseDueTableProps) {
                                 onClick={() =>
                                   setEditData({
                                     quantity: item.quantity,
-                                    unit_price: item.unit_price,
+                                    unit_price: item.unit_price ?? undefined,
                                     expected_date: item.expected_date,
                                     supplier: item.supplier || undefined,
                                     notes: item.notes || undefined,

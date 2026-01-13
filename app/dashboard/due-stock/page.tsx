@@ -1,16 +1,31 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { AlertTriangle, Truck, Warehouse } from "lucide-react"
-import { DueStockForm } from "@/components/due-stock-form"
-import { DueStockTable } from "@/components/due-stock-table"
+import { AlertTriangle, Warehouse, Info, Package } from "lucide-react"
 import { WarehouseDispatchTable } from "@/components/warehouse-dispatch-table"
 import { WarehouseDispatchForm } from "@/components/warehouse-dispatch-form"
-import { WarehouseDueForm } from "@/components/warehouse-due-form"
-import { WarehouseDueTable } from "@/components/warehouse-due-table"
+import { WarehouseDueComprehensiveForm } from "@/components/warehouse-due-comprehensive-form"
+import { WarehouseDueComprehensiveTable } from "@/components/warehouse-due-comprehensive-table"
+import { CustomerDueStockForm } from "@/components/customer-due-stock-form"
+import { CustomerDueStockTable } from "@/components/customer-due-stock-table"
 import { SimpleTabs } from "@/components/simple-tabs"
 
 export const revalidate = 30
+
+// Page explanation component for clarity
+function PageExplanation({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-lg p-4 mb-6">
+      <div className="flex items-start gap-3">
+        <Info className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
+        <div>
+          <h3 className="font-semibold text-blue-900">{title}</h3>
+          <p className="text-sm text-blue-700 mt-1">{description}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default async function DueStockSectionPage() {
   const supabase = await createClient()
@@ -25,50 +40,29 @@ export default async function DueStockSectionPage() {
   // Fetch reference products
   const { data: products } = await supabase.from("products").select("*").order("name")
 
-  // Fetch warehouse due entries with products
+  // Fetch customers for the new customer due stock form
+  const { data: customers } = await supabase
+    .from("customers")
+    .select("*")
+    .order("name")
+
+  // Fetch NEW customer due stock entries with products
+  const { data: customerDueStock, error: customerDueStockError } = await supabase
+    .from("customer_due_stock")
+    .select(`
+      *,
+      customer_due_products (*)
+    `)
+    .order("created_at", { ascending: false })
+
+  // Fetch warehouse due entries with products (comprehensive)
   const { data: warehouseDue, error: warehouseDueError } = await supabase
     .from("warehouse_due")
     .select(`
       *,
-      products ( id, name, category, unit, product_code )
+      warehouse_due_products (*)
     `)
     .order("created_at", { ascending: false })
-
-  // Fetch all customer due stock
-  const { data: dueStock, error: dueStockError } = await supabase
-    .from("customer_due_stock")
-    .select(`
-      id,
-      customer_id,
-      product_id,
-      quantity,
-      unit_price,
-      total_amount,
-      payment_status,
-      paid_amount,
-      payment_date,
-      due_date,
-      delivered_date,
-      is_delivered,
-      delivery_notes,
-      reason,
-      batch_reference,
-      created_at,
-      customers (
-        id,
-        name,
-        mobile_number,
-        credit_limit
-      ),
-      products (
-        id,
-        name,
-        category,
-        unit,
-        product_code
-      )
-    `)
-    .order("due_date", { ascending: true })
 
   // Fetch warehouse dispatches with items/products
   const { data: warehouseDispatch, error: warehouseDispatchError } = await supabase
@@ -79,9 +73,9 @@ export default async function DueStockSectionPage() {
     `)
     .order("created_at", { ascending: false })
 
-  // Calculate summary stats
-  const pendingItems = dueStock?.filter((item) => !item.is_delivered) || []
-  const deliveredItems = dueStock?.filter((item) => item.is_delivered) || []
+  // Calculate summary stats from new customer due stock
+  const pendingItems = customerDueStock?.filter((item) => item.status === 'pending' || item.status === 'pending_allocation' || item.status === 'partially_fulfilled') || []
+  const fulfilledItems = customerDueStock?.filter((item) => item.status === 'fully_fulfilled') || []
 
   let totalPendingAmount = 0
   let overdueItems = 0
@@ -89,15 +83,18 @@ export default async function DueStockSectionPage() {
   let affectedCustomers = new Set<string>()
 
   pendingItems.forEach((item) => {
-    totalPendingAmount += item.total_amount
-    affectedCustomers.add(item.customer_id)
+    totalPendingAmount += item.remaining_value || 0
+    if (item.customer_id) affectedCustomers.add(item.customer_id)
+    if (item.customer_name) affectedCustomers.add(item.customer_name)
 
-    const daysUntilDue = Math.ceil(
-      (new Date(item.due_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
-    )
-    if (daysUntilDue < 0) {
-      overdueItems += 1
-      overdueAmount += item.total_amount
+    if (item.expected_delivery_date) {
+      const daysUntilDue = Math.ceil(
+        (new Date(item.expected_delivery_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+      )
+      if (daysUntilDue < 0) {
+        overdueItems += 1
+        overdueAmount += item.remaining_value || 0
+      }
     }
   })
 
@@ -107,14 +104,28 @@ export default async function DueStockSectionPage() {
     <div className="space-y-8">
       <div className="page-header">
         <div>
-           <h1 className="page-title">Dynamic Orders</h1>
-           <p className="page-description">Create and manage dynamic orders with customers and track payments</p>
+           <h1 className="page-title">Dynamic Orders & Due Stock</h1>
+           <p className="page-description">Manage customer orders, track pending deliveries, and record stock owed to customers</p>
         </div>
       </div>
+
+      <PageExplanation 
+        title="What is Due Stock?"
+        description="Due Stock tracks items that the store owes to customers but hasn't delivered yet. This includes situations where customers paid but products were out of stock, dynamic orders for future delivery, or billing adjustments. These entries are critical for accurate audit calculations."
+      />
 
       {/* Tabs: Dynamic Order vs Customer Due */}
       <SimpleTabs
          tabs={[
+             {
+               key: "customer_due",
+               label: (<><Package className="mr-2 h-4 w-4" /> Due Stock to Customer</>),
+               card: {
+                 title: "Due Stock to Customer",
+                 description: "Record stock owed BY store TO customer with product or invoice level tracking",
+                 icon: <Package className="h-5 w-5" />,
+               },
+             },
              {
                key: "warehouse",
                label: (<><Warehouse className="mr-2 h-4 w-4" /> Dynamic Orders</>),
@@ -122,15 +133,6 @@ export default async function DueStockSectionPage() {
                  title: "Dynamic Orders",
                  description: "Create orders for customers with payment tracking",
                  icon: <Warehouse className="h-5 w-5" />,
-               },
-             },
-             {
-               key: "customer",
-               label: (<><Truck className="mr-2 h-4 w-4" /> Store Due to Customer</>),
-               card: {
-                 title: "Store Due to Customer",
-                 description: "Record and view customer due stock entries",
-                 icon: <Truck className="h-5 w-5" />,
                },
              },
              {
@@ -143,12 +145,35 @@ export default async function DueStockSectionPage() {
                },
              },
          ]}
-         defaultActive="warehouse"
+         defaultActive="customer_due"
           initialMode="cards"
       >
+        {/* Due Stock to Customer Content */}
+        <div className="space-y-6">
+          <PageExplanation 
+            title="Record Due Stock to Customer"
+            description="Use this section when you owe stock to a customer. Choose 'Product-wise' if you know exact products, or 'Invoice-level' if you only have the total invoice amount. All entries here are deducted from your physical stock during audits."
+          />
+          <CustomerDueStockForm products={products || []} customers={customers || []} userId={user.id} />
+          <Card>
+            <CardHeader>
+              <CardTitle>Due Stock to Customer Records</CardTitle>
+              <CardDescription>
+                View and manage all pending deliveries to customers. Mark as fulfilled when delivered.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CustomerDueStockTable data={customerDueStock || []} />
+            </CardContent>
+          </Card>
+        </div>
+
         {/* Dynamic Orders Content */}
         <div className="space-y-6">
-          <p className="text-slate-600">Create dynamic orders for customers, track payments, and manage returns</p>
+          <PageExplanation 
+            title="Create Dynamic Orders"
+            description="Dynamic orders are for situations where customers order items that need to be fulfilled later. Track payments, partial deliveries, and returns all in one place."
+          />
           <Card>
             <CardHeader>
               <CardTitle>Create Dynamic Order</CardTitle>
@@ -172,96 +197,38 @@ export default async function DueStockSectionPage() {
           </Card>
         </div>
 
-        {/* Customer Due Stock Content */}
+        {/* Warehouse Due Content */}
         <div className="space-y-6">
-          <DueStockForm products={products || []} userId={user.id} />
+          <PageExplanation 
+            title="Record Warehouse Shortages & Damages"
+            description="Track stock shortages or damages from warehouse dispatch or courier transit. Entries here automatically reflect in audit calculations. Recovery happens later after confirmation from warehouse/courier."
+          />
           <Card>
             <CardHeader>
-              <CardTitle>All Due Stock Records</CardTitle>
+              <CardTitle>Create Warehouse Due Entry</CardTitle>
               <CardDescription>
-                Complete history of customer due stock with delivery status
-                {dueStockError && <span className="text-red-600 ml-2">Error loading data</span>}
+                Record shortages or damages with warehouse details, courier info, and proof uploads. 
+                Supports multiple products per entry.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {dueStock && <DueStockTable data={dueStock as any} />}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Warehouse Due Content */}
-        <div className="space-y-6">
-          <p className="text-slate-600">Record shortages/damages with courier, dates, proof and recovery</p>
-          <Card>
-            <CardHeader>
-              <CardTitle>Warehouse Due Entry</CardTitle>
-              <CardDescription>Add shortages/damages with courier details and proof</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <WarehouseDueForm products={products || []} userId={user.id} />
+              <WarehouseDueComprehensiveForm products={products || []} userId={user.id} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
               <CardTitle>Warehouse Due Records</CardTitle>
               <CardDescription>
-                View shortages/damages, courier/TOI, proof and recovery
+                View all warehouse shortages and damages with recovery status tracking
                 {warehouseDueError && <span className="text-red-600 ml-2">Error loading data</span>}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <WarehouseDueTable data={warehouseDue || []} />
+              <WarehouseDueComprehensiveTable data={warehouseDue || []} isManager={true} />
             </CardContent>
           </Card>
         </div>
       </SimpleTabs>
-
-      {/* Summary Cards */}
-      <div className="grid gap-1.5 md:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-0 pt-1.5 px-2">
-            <CardTitle className="text-xs font-medium text-slate-500">Affected Customers</CardTitle>
-          </CardHeader>
-          <CardContent className="px-2 pb-2 pt-0.5">
-            <div className="text-base font-medium text-blue-600">{affectedCustomers.size}</div>
-            <p className="text-xs text-slate-400 mt-0.5">Store due to customer</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-0 pt-1.5 px-2">
-            <CardTitle className="text-xs font-medium text-slate-500">Pending Items</CardTitle>
-          </CardHeader>
-          <CardContent className="px-2 pb-2 pt-0.5">
-            <div className="text-base font-medium text-orange-600">{pendingItems.length}</div>
-            <p className="text-xs text-slate-400 mt-0.5">Awaiting delivery</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-0 pt-1.5 px-2">
-            <CardTitle className="text-xs font-medium text-slate-500">Overdue</CardTitle>
-          </CardHeader>
-          <CardContent className="px-2 pb-2 pt-0.5">
-            <div className="text-base font-medium text-red-600">{overdueItems}</div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              ₹{overdueAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-0 pt-1.5 px-2">
-            <CardTitle className="text-xs font-medium text-slate-500">Total Due Amount</CardTitle>
-          </CardHeader>
-          <CardContent className="px-2 pb-2 pt-0.5">
-            <div className="text-base font-medium text-slate-700">
-              ₹{totalPendingAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">Pending deliveries</p>
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Alert if overdue items (Customer Due) */}
       {overdueItems > 0 && (

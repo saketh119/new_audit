@@ -110,6 +110,18 @@ const navigationGroups: NavItem[] = [
     ]
   },
   {
+    name: "Staff",
+    icon: Users,
+    color: "emerald",
+    tooltip: "Staff & salary management",
+    children: [
+      { name: "Staff List", href: "/dashboard/salary/staff", icon: UserCircle, tooltip: "View all staff" },
+      { name: "Add Staff", href: "/dashboard/salary/staff/new", icon: User, tooltip: "Add new staff" },
+      { name: "Process Salary", href: "/dashboard/salary/process", icon: DollarSign, tooltip: "Monthly salary processing" },
+      { name: "Salary Dashboard", href: "/dashboard/salary", icon: BarChart3, tooltip: "Salary overview" },
+    ]
+  },
+  {
     name: "Audit",
     icon: Calculator,
     color: "blue",

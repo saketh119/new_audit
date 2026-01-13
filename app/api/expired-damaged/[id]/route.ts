@@ -55,3 +55,47 @@ export async function PUT(
     return NextResponse.json({ error: "Failed to update status" }, { status: 500 })
   }
 }
+
+// DELETE - Delete expired/damaged entry (Admin only)
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const supabase = await createClient()
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    // Check if user is admin
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single()
+
+    if (!profile || profile.role !== "admin") {
+      return NextResponse.json({ error: "Only admins can delete entries" }, { status: 403 })
+    }
+
+    const { id } = await params
+
+    const { error } = await supabase
+      .from("expired_damaged_stock")
+      .delete()
+      .eq("id", id)
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Delete expired/damaged error:", error)
+    return NextResponse.json({ error: "Failed to delete entry" }, { status: 500 })
+  }
+}

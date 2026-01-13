@@ -17,8 +17,8 @@ import { formatINR } from "@/lib/currency"
 interface StaffMember {
   id: string
   name: string
-  employee_id: string
-  mobile: string
+  employee_code: string
+  phone_number: string
   designation: string
   total_usage_value: number
   monthly_usage_value: number
@@ -49,23 +49,24 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
   const [formData, setFormData] = useState({
     staff_id: "",
     staff_name: "",
-    employee_id: "",
-    mobile: "",
+    employee_code: "",
+    phone_number: "",
     designation: "",
     usage_date: new Date().toISOString().split("T")[0],
     recovery_method: "salary_deduction", // salary_deduction, billed, approved_consumption
     notes: "",
   })
 
-  // Search staff members
+  // Search staff members from staff table
   const handleStaffSearch = async () => {
     if (!searchStaff.trim()) return
 
     try {
-      // First, try to get from staff/employees table
+      // Fetch from staff table (created in salary management)
       const { data, error } = await supabase
-        .from("staff_members")
-        .select("*, staff_usage(quantity_used, unit_price)")
+        .from("staff")
+        .select("*, staff_usage(quantity_used, unit_price, usage_date)")
+        .eq("is_active", true)
         .ilike("name", `%${searchStaff}%`)
         .limit(10)
 
@@ -95,8 +96,8 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
         return {
           id: staff.id,
           name: staff.name,
-          employee_id: staff.employee_id || "",
-          mobile: staff.mobile || "",
+          employee_code: staff.employee_code || "",
+          phone_number: staff.phone_number || "",
           designation: staff.designation || "Staff",
           total_usage_value: totalUsage,
           monthly_usage_value: monthlyUsage,
@@ -116,8 +117,9 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
       ...formData,
       staff_id: staff.id,
       staff_name: staff.name,
-      employee_id: staff.employee_id,
-      mobile: staff.mobile,
+      employee_code: staff.employee_code,
+      phone_number: staff.phone_number,
+      designation: staff.designation,
     })
   }
 
@@ -172,8 +174,14 @@ const calculateGrandTotal = () => {
     setSuccess(false)
 
     // Validation
-    if (!formData.staff_name || lineItems.length === 0) {
-      setError("Please add staff details and at least one product")
+    if (!formData.staff_name) {
+      setError("Please enter or select staff details (scroll up to Staff/Employee Details section)")
+      setIsLoading(false)
+      return
+    }
+
+    if (lineItems.length === 0) {
+      setError("Please add at least one product")
       setIsLoading(false)
       return
     }
@@ -191,8 +199,9 @@ const calculateGrandTotal = () => {
       const insertData = lineItems.map(item => ({
         staff_id: formData.staff_id || null,
         staff_name: formData.staff_name,
-        employee_id: formData.employee_id || null,
-        mobile: formData.mobile || null,
+        employee_code: formData.employee_code || null,
+        phone_number: formData.phone_number || null,
+        designation: formData.designation || null,
         product_id: item.product.id,
         quantity_used: parseFloat(item.quantity),
         unit_price: item.product.distributor_price || 0,
@@ -277,35 +286,30 @@ const calculateGrandTotal = () => {
                 value={formData.staff_name}
                 onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
                 placeholder="Staff name"
-                disabled={!!selectedStaff}
+                className={selectedStaff ? "bg-purple-50" : ""}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="employee_id">
-                Employee ID <span className="text-red-600">*</span>
-              </Label>
+              <Label htmlFor="employee_code">Employee Code</Label>
               <Input
-                id="employee_id"
-                required
-                value={formData.employee_id}
-                onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
-                placeholder="Employee ID"
-                disabled={!!selectedStaff}
+                id="employee_code"
+                value={formData.employee_code}
+                onChange={(e) => setFormData({ ...formData, employee_code: e.target.value })}
+                placeholder="Employee code"
+                className={selectedStaff ? "bg-purple-50" : ""}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="mobile">
-                Mobile Number <span className="text-red-600">*</span>
-              </Label>
+              <Label htmlFor="phone_number">Phone Number</Label>
               <Input
-                id="mobile"
+                id="phone_number"
                 type="tel"
-                value={formData.mobile}
-                onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                placeholder="Mobile number"
-                disabled={!!selectedStaff}
+                value={formData.phone_number}
+                onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
+                placeholder="Phone number"
+                className={selectedStaff ? "bg-purple-50" : ""}
               />
             </div>
           </div>
@@ -313,7 +317,7 @@ const calculateGrandTotal = () => {
           {/* Staff Search Results */}
           {staffMembers.length > 0 && (
             <div className="space-y-2">
-              <Label className="text-sm text-slate-600">Select from existing staff:</Label>
+              <Label className="text-sm text-slate-600">👇 Click to select staff:</Label>
               <div className="grid gap-2 max-h-40 overflow-y-auto">
                 {staffMembers.map((staff) => (
                   <div
@@ -329,9 +333,9 @@ const calculateGrandTotal = () => {
                       <div>
                         <p className="font-medium">{staff.name}</p>
                         <p className="text-sm text-slate-600">
-                          {staff.employee_id} • {staff.designation}
+                          {staff.employee_code} • {staff.designation}
                         </p>
-                        <p className="text-xs text-slate-500">{staff.mobile}</p>
+                        <p className="text-xs text-slate-500">{staff.phone_number}</p>
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-medium">
