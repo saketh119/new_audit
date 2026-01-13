@@ -203,15 +203,13 @@ export function WarehouseDispatchTable({ data }: Props) {
               <TableHead>Status</TableHead>
               <TableHead>Items</TableHead>
               <TableHead className="text-right">Bill Amount</TableHead>
-              <TableHead className="text-right">Amount Paid</TableHead>
-              <TableHead className="text-right">Due Amount</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-slate-500">No records</TableCell>
+                <TableCell colSpan={6} className="text-center py-8 text-slate-500">No records</TableCell>
               </TableRow>
             ) : (
               filtered.map((row) => (
@@ -253,16 +251,6 @@ export function WarehouseDispatchTable({ data }: Props) {
                     </div>
                     <div className="text-xs text-slate-500">
                       Total for sold items
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="font-semibold text-blue-700">
-                      ₹{(Number(row.amount_paid || 0)).toFixed(2)}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="font-semibold text-orange-700">
-                      ₹{(calculateBillAmount(row) - Number(row.amount_paid || 0)).toFixed(2)}
                     </div>
                   </TableCell>
                   <TableCell className="text-right space-y-2">
