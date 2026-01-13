@@ -40,6 +40,9 @@ export interface UnbilledStock {
   customer_id?: string | null
   customer_name?: string | null
   customer_mobile?: string | null
+  store_name?: string | null
+  amount_paid?: number
+  due_amount?: number
   pv_total?: number
   created_by: string | null
   created_at: string
@@ -76,6 +79,20 @@ export interface WarehouseDue {
   created_by: string | null
   created_at: string
   updated_at: string
+  customer_id?: string | null
+  warehouse_id?: string | null
+  unit_price?: number | null
+  due_type?: "shortage_after_receive" | "full_box_shortage" | "damage_in_transit" | null
+  packaging_type?: "loose_stock" | "full_box" | null
+  dispatch_date?: string | null
+  stock_received_date?: string | null
+  stock_checked_date?: string | null
+  toi_number?: string | null
+  courier_name?: string | null
+  mailed_date?: string | null
+  proof_url?: string | null
+  stock_value?: number | null
+  recovery_action?: string | null
   products?: Product
 }
 

@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     const body = await req.json()
     console.log('Received body:', body)
     
-    const { warehouse_name, dispatch_date, notes, items } = body
+    const { warehouse_name, customer_id, dispatch_date, notes, amount_paid, items } = body
     if (!warehouse_name || !warehouse_name.trim()) {
       return NextResponse.json({ error: "Warehouse name is required" }, { status: 400 })
     }
@@ -43,8 +43,10 @@ export async function POST(req: Request) {
       .from("warehouse_dispatch")
       .insert({
         warehouse_name: warehouse_name.trim(),
+        customer_id: customer_id || null,
         dispatch_date: dispatch_date || new Date().toISOString().slice(0,10),
         notes: notes || null,
+        amount_paid: Number(amount_paid || 0),
         status: "open",
         all_returned: false,
         created_by: user.id,
@@ -101,15 +103,62 @@ export async function POST(req: Request) {
   }
 }
 
-// PATCH: update returns / mark all returned
+// PATCH: update returns / mark all returned / add payment / mark completed
 export async function PATCH(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
   const body = await req.json()
-  const { dispatch_id, items, mark_all_returned } = body
+  const { dispatch_id, items, mark_all_returned, add_payment, mark_completed } = body
   if (!dispatch_id) return NextResponse.json({ error: "dispatch_id required" }, { status: 400 })
+
+  // Handle add payment
+  if (add_payment !== undefined) {
+    console.log('Processing add_payment:', { dispatch_id, add_payment })
+    
+    const { data: dispatch, error: fetchErr } = await supabase
+      .from("warehouse_dispatch")
+      .select("amount_paid")
+      .eq("id", dispatch_id)
+      .single()
+    
+    if (fetchErr) {
+      console.error('Fetch dispatch error:', fetchErr)
+      return NextResponse.json({ error: fetchErr.message }, { status: 500 })
+    }
+    
+    console.log('Current dispatch:', dispatch)
+    
+    const currentPaid = Number(dispatch.amount_paid || 0)
+    const newPaid = currentPaid + Number(add_payment)
+    
+    console.log('Updating payment:', { currentPaid, newPaid })
+    
+    const { error: updateErr } = await supabase
+      .from("warehouse_dispatch")
+      .update({ amount_paid: newPaid })
+      .eq("id", dispatch_id)
+    
+    if (updateErr) {
+      console.error('Update payment error:', updateErr)
+      return NextResponse.json({ error: updateErr.message }, { status: 500 })
+    }
+    
+    console.log('Payment updated successfully')
+    return NextResponse.json({ success: true })
+  }
+
+  // Handle mark completed
+  if (mark_completed) {
+    const { error: updateErr } = await supabase
+      .from("warehouse_dispatch")
+      .update({ is_completed: true, completed_at: new Date().toISOString() })
+      .eq("id", dispatch_id)
+    
+    if (updateErr) return NextResponse.json({ error: updateErr.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  }
 
   if (mark_all_returned) {
     // set qty_returned = qty_given for all items

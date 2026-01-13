@@ -6,6 +6,8 @@ import { DueStockForm } from "@/components/due-stock-form"
 import { DueStockTable } from "@/components/due-stock-table"
 import { WarehouseDispatchTable } from "@/components/warehouse-dispatch-table"
 import { WarehouseDispatchForm } from "@/components/warehouse-dispatch-form"
+import { WarehouseDueForm } from "@/components/warehouse-due-form"
+import { WarehouseDueTable } from "@/components/warehouse-due-table"
 import { SimpleTabs } from "@/components/simple-tabs"
 
 export const revalidate = 30
@@ -22,6 +24,15 @@ export default async function DueStockSectionPage() {
 
   // Fetch reference products
   const { data: products } = await supabase.from("products").select("*").order("name")
+
+  // Fetch warehouse due entries with products
+  const { data: warehouseDue, error: warehouseDueError } = await supabase
+    .from("warehouse_due")
+    .select(`
+      *,
+      products ( id, name, category, unit, product_code )
+    `)
+    .order("created_at", { ascending: false })
 
   // Fetch all customer due stock
   const { data: dueStock, error: dueStockError } = await supabase
@@ -96,36 +107,71 @@ export default async function DueStockSectionPage() {
     <div className="space-y-8">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Due Stock</h1>
-          <p className="page-description">Access customer due stock and warehouse due from here</p>
+           <h1 className="page-title">Dynamic Orders</h1>
+           <p className="page-description">Create and manage dynamic orders with customers and track payments</p>
         </div>
       </div>
 
-      {/* Tabs: Customer Due vs Warehouse Due */}
+      {/* Tabs: Dynamic Order vs Customer Due */}
       <SimpleTabs
-        tabs={[
-            {
-              key: "customer",
-            label: (<><Truck className="mr-2 h-4 w-4" /> Store Due to Customer</>),
-              card: {
-              title: "Store Due to Customer",
-                description: "Record and view customer due stock entries",
-                icon: <Truck className="h-5 w-5" />,
-              },
-            },
-            {
-              key: "warehouse",
-              label: (<><Warehouse className="mr-2 h-4 w-4" /> Warehouse Due</>),
-              card: {
-                title: "Warehouse Due",
-                description: "Track expected warehouse deliveries",
-                icon: <Warehouse className="h-5 w-5" />,
-              },
-            },
-        ]}
-        defaultActive="customer"
+         tabs={[
+             {
+               key: "warehouse",
+               label: (<><Warehouse className="mr-2 h-4 w-4" /> Dynamic Orders</>),
+               card: {
+                 title: "Dynamic Orders",
+                 description: "Create orders for customers with payment tracking",
+                 icon: <Warehouse className="h-5 w-5" />,
+               },
+             },
+             {
+               key: "customer",
+               label: (<><Truck className="mr-2 h-4 w-4" /> Store Due to Customer</>),
+               card: {
+                 title: "Store Due to Customer",
+                 description: "Record and view customer due stock entries",
+                 icon: <Truck className="h-5 w-5" />,
+               },
+             },
+             {
+               key: "warehouse_due",
+               label: (<><Warehouse className="mr-2 h-4 w-4" /> Warehouse Due</>),
+               card: {
+                 title: "Warehouse Due",
+                 description: "Shortages/damages with courier and recovery tracking",
+                 icon: <Warehouse className="h-5 w-5" />,
+               },
+             },
+         ]}
+         defaultActive="warehouse"
           initialMode="cards"
       >
+        {/* Dynamic Orders Content */}
+        <div className="space-y-6">
+          <p className="text-slate-600">Create dynamic orders for customers, track payments, and manage returns</p>
+          <Card>
+            <CardHeader>
+              <CardTitle>Create Dynamic Order</CardTitle>
+              <CardDescription>Create a dynamic order for a customer with products and payment tracking</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <WarehouseDispatchForm products={products || []} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Active Dynamic Orders</CardTitle>
+              <CardDescription>
+                Manage dynamic orders with payment and completion tracking
+                {warehouseDispatchError && <span className="text-red-600 ml-2">Error loading data</span>}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <WarehouseDispatchTable data={warehouseDispatch || []} />
+            </CardContent>
+          </Card>
+        </div>
+
         {/* Customer Due Stock Content */}
         <div className="space-y-6">
           <DueStockForm products={products || []} userId={user.id} />
@@ -145,26 +191,26 @@ export default async function DueStockSectionPage() {
 
         {/* Warehouse Due Content */}
         <div className="space-y-6">
-          <p className="text-slate-600">Track products dispatched to warehouse and their returns</p>
+          <p className="text-slate-600">Record shortages/damages with courier, dates, proof and recovery</p>
           <Card>
             <CardHeader>
-              <CardTitle>New Warehouse Dispatch</CardTitle>
-              <CardDescription>Add one or multiple products dispatched to the warehouse on credit</CardDescription>
+              <CardTitle>Warehouse Due Entry</CardTitle>
+              <CardDescription>Add shortages/damages with courier details and proof</CardDescription>
             </CardHeader>
             <CardContent>
-              <WarehouseDispatchForm products={products || []} />
+              <WarehouseDueForm products={products || []} userId={user.id} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Dispatches and Returns</CardTitle>
+              <CardTitle>Warehouse Due Records</CardTitle>
               <CardDescription>
-                View dispatched products and record warehouse returns
-                {warehouseDispatchError && <span className="text-red-600 ml-2">Error loading data</span>}
+                View shortages/damages, courier/TOI, proof and recovery
+                {warehouseDueError && <span className="text-red-600 ml-2">Error loading data</span>}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <WarehouseDispatchTable data={warehouseDispatch || []} />
+              <WarehouseDueTable data={warehouseDue || []} />
             </CardContent>
           </Card>
         </div>

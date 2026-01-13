@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
+import { useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,10 +25,13 @@ interface Props {
 }
 
 export function WarehouseDispatchTable({ data }: Props) {
+  const router = useRouter()
   const [search, setSearch] = useState("")
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [editingDispatch, setEditingDispatch] = useState<string | null>(null)
   const [editReturns, setEditReturns] = useState<Record<string, number>>({})
+  const [paymentDialog, setPaymentDialog] = useState<string | null>(null)
+  const [paymentAmount, setPaymentAmount] = useState("")
 
   const filtered = useMemo(() => {
     const term = search.toLowerCase()
@@ -111,6 +115,78 @@ export function WarehouseDispatchTable({ data }: Props) {
     return total
   }
 
+  const handleAddPayment = async (dispatchId: string) => {
+    if (!paymentAmount || Number(paymentAmount) <= 0) {
+      toast.error("Enter a valid payment amount")
+      return
+    }
+
+    setLoadingId(dispatchId)
+    try {
+      console.log('Adding payment:', { dispatch_id: dispatchId, add_payment: Number(paymentAmount) })
+      
+      const res = await fetch("/api/warehouse-dispatch", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          dispatch_id: dispatchId, 
+          add_payment: Number(paymentAmount) 
+        }),
+      })
+      
+      console.log('Payment response status:', res.status)
+      
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        console.error('Payment error response:', body)
+        throw new Error(body.error || `Failed to add payment (${res.status})`)
+      }
+      
+      const result = await res.json()
+      console.log('Payment saved successfully:', result)
+      
+      toast.success("Payment recorded successfully!")
+      setPaymentDialog(null)
+      setPaymentAmount("")
+      
+      // Force page reload to get updated data
+      setTimeout(() => {
+        window.location.reload()
+      }, 500)
+    } catch (e: any) {
+      console.error('Payment error:', e)
+      toast.error(e.message || "Failed to record payment")
+    } finally {
+      setLoadingId(null)
+    }
+  }
+
+  const handleMarkCompleted = async (dispatchId: string) => {
+    if (!confirm("Mark this order as completed?")) return
+
+    setLoadingId(dispatchId)
+    try {
+      const res = await fetch("/api/warehouse-dispatch", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          dispatch_id: dispatchId, 
+          mark_completed: true 
+        }),
+      })
+      if (!res.ok) {
+        const body = await res.json()
+        throw new Error(body.error || "Failed to mark completed")
+      }
+      toast.success("Order marked as completed")
+      router.refresh()
+    } catch (e: any) {
+      toast.error(e.message || "Failed")
+    } finally {
+      setLoadingId(null)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="relative">
@@ -122,24 +198,26 @@ export function WarehouseDispatchTable({ data }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Warehouse</TableHead>
+              <TableHead>Customer/Order</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Items</TableHead>
               <TableHead className="text-right">Bill Amount</TableHead>
+              <TableHead className="text-right">Amount Paid</TableHead>
+              <TableHead className="text-right">Due Amount</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-slate-500">No records</TableCell>
+                <TableCell colSpan={8} className="text-center py-8 text-slate-500">No records</TableCell>
               </TableRow>
             ) : (
               filtered.map((row) => (
                 <TableRow key={row.id} className="align-top">
                   <TableCell>
-                    <div className="font-semibold">{row.warehouse_name || "Warehouse"}</div>
+                    <div className="font-semibold">{row.warehouse_name || "Order"}</div>
                     <div className="text-sm text-slate-500">ID: {row.id.slice(0, 8)}</div>
                   </TableCell>
                   <TableCell>{row.dispatch_date ? format(new Date(row.dispatch_date), "MMM dd, yyyy") : ""}</TableCell>
@@ -177,8 +255,25 @@ export function WarehouseDispatchTable({ data }: Props) {
                       Total for sold items
                     </div>
                   </TableCell>
+                  <TableCell className="text-right">
+                    <div className="font-semibold text-blue-700">
+                      ₹{(Number(row.amount_paid || 0)).toFixed(2)}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="font-semibold text-orange-700">
+                      ₹{(calculateBillAmount(row) - Number(row.amount_paid || 0)).toFixed(2)}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-right space-y-2">
-                    <Dialog open={editingDispatch === row.id} onOpenChange={(open: boolean) => !open && setEditingDispatch(null)}>
+                    {/* Edit Returns Dialog */}
+                    <Dialog open={editingDispatch === row.id} onOpenChange={(open: boolean) => {
+                      if (open) {
+                        openEditReturns(row)
+                      } else {
+                        setEditingDispatch(null)
+                      }
+                    }}>
                       <DialogTrigger asChild>
                         <Button
                           size="sm"
@@ -235,13 +330,75 @@ export function WarehouseDispatchTable({ data }: Props) {
                         </div>
                       </DialogContent>
                     </Dialog>
+
+                    {/* Payment Dialog */}
+                    <Dialog open={paymentDialog === row.id} onOpenChange={(open: boolean) => {
+                      if (open) {
+                        setPaymentDialog(row.id)
+                      } else {
+                        setPaymentDialog(null)
+                        setPaymentAmount("")
+                      }
+                    }}>
+                      <DialogTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="w-full flex items-center justify-center gap-1 text-blue-600"
+                          disabled={loadingId === row.id}
+                          onClick={() => setPaymentDialog(row.id)}
+                        >
+                          💰 Add Payment
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-sm">
+                        <DialogHeader>
+                          <DialogTitle>Record Payment</DialogTitle>
+                          <DialogDescription>
+                            Due: ₹{(calculateBillAmount(row) - Number(row.amount_paid || 0)).toFixed(2)}
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="payment-amount">Payment Amount</Label>
+                            <Input
+                              id="payment-amount"
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Enter amount"
+                              value={paymentAmount}
+                              onChange={(e) => setPaymentAmount(e.target.value)}
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <Button variant="outline" onClick={() => {
+                            setPaymentDialog(null)
+                            setPaymentAmount("")
+                          }}>
+                            Cancel
+                          </Button>
+                          <Button 
+                            onClick={() => handleAddPayment(row.id)} 
+                            disabled={loadingId === row.id}
+                          >
+                            {loadingId === row.id ? "Recording..." : "Record Payment"}
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+
+                    {/* Mark Completed Button */}
                     <Button
                       size="sm"
-                      className="w-full flex items-center justify-center gap-1"
-                      disabled={loadingId === row.id || row.status === "all_returned"}
-                      onClick={() => markAllReturned(row.id)}
+                      className="w-full flex items-center justify-center gap-1 bg-green-600 hover:bg-green-700"
+                      disabled={loadingId === row.id || calculateBillAmount(row) - Number(row.amount_paid || 0) > 0}
+                      onClick={() => handleMarkCompleted(row.id)}
+                      title={calculateBillAmount(row) - Number(row.amount_paid || 0) > 0 ? "Pay full amount first" : "Mark as completed"}
                     >
-                      <CheckCircle className="h-4 w-4" /> Mark All Returned
+                      <CheckCircle className="h-4 w-4" /> Complete Order
                     </Button>
                   </TableCell>
                 </TableRow>

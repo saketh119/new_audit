@@ -13,6 +13,7 @@ export default async function NewUnbilledStockPage() {
   }
 
   const { data: products } = await supabase.from("products").select("*").order("name")
+  const { data: customers } = await supabase.from("customers").select("id, name, mobile_number").order("name")
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -21,7 +22,7 @@ export default async function NewUnbilledStockPage() {
         <p className="text-sm text-slate-600 mt-1">Record stock received from supplier but not yet billed</p>
       </div>
 
-      <UnbilledStockForm products={products || []} userId={user.id} />
+      <UnbilledStockForm products={products || []} customers={customers || []} userId={user.id} />
     </div>
   )
 }

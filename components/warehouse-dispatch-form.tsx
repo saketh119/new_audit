@@ -1,15 +1,17 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import type { Product } from "@/lib/types"
+import type { Product, Customer } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
 import { Search } from "lucide-react"
+import { supabase } from "@/lib/supabase/client"
 
 interface WarehouseDispatchFormProps {
   products: Product[]
@@ -29,12 +31,28 @@ type ItemDraft = {
 
 export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) {
   const router = useRouter()
-  const [warehouseName, setWarehouseName] = useState("")
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [customerId, setCustomerId] = useState("")
   const [dispatchDate, setDispatchDate] = useState<string>(new Date().toISOString().slice(0, 10))
   const [notes, setNotes] = useState("")
+  const [amountPaid, setAmountPaid] = useState("")
   const [search, setSearch] = useState("")
   const [items, setItems] = useState<ItemDraft[]>([])
   const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    const fetchCustomers = async () => {
+      try {
+        const { data, error } = await supabase.from("customers").select("id, name")
+        if (error) throw error
+        if (data) setCustomers(data)
+      } catch (err) {
+        console.error("Error fetching customers:", err)
+        toast.error("Failed to load customers")
+      }
+    }
+    fetchCustomers()
+  }, [])
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -75,11 +93,11 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
 
   const handleSave = async () => {
     console.log('handleSave called')
-    console.log('Warehouse name:', warehouseName)
+    console.log('Customer ID:', customerId)
     console.log('Items:', items)
     
-    if (!warehouseName.trim()) {
-      toast.error("Warehouse name is required")
+    if (!customerId.trim()) {
+      toast.error("Customer is required")
       return
     }
     if (items.length === 0) {
@@ -105,10 +123,13 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
     
     setIsSaving(true)
     try {
+      const selectedCustomer = customers.find(c => c.id === customerId)
       const payload = {
-        warehouse_name: warehouseName.trim(),
+        customer_id: customerId,
+        warehouse_name: selectedCustomer?.name || `Order-${customerId.slice(0, 8)}`,
         dispatch_date: dispatchDate,
         notes: notes || null,
+        amount_paid: amountPaid ? Number(amountPaid) : 0,
         items: items.map((i) => ({
           product_id: i.product_id,
           qty_given: Number(i.qty_given),
@@ -136,12 +157,13 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
       const result = await res.json()
       console.log('Success response:', result)
       
-      toast.success("Dispatch saved successfully!")
+      toast.success("Dynamic order saved successfully!")
       
       // Reset form
       setItems([])
-      setWarehouseName("")
+      setCustomerId("")
       setNotes("")
+      setAmountPaid("")
       setSearch("")
       
       router.refresh()
@@ -157,23 +179,46 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Dispatch to Warehouse</CardTitle>
-          <CardDescription>Record products given to warehouse on credit/due. Unit prices are auto-filled from product data.</CardDescription>
+          <CardTitle>Create Dynamic Order</CardTitle>
+          <CardDescription>Create a dynamic order for a customer. Record products given and track payments.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
-              <Label>Warehouse <span className="text-red-600">*</span></Label>
-              <Input value={warehouseName} onChange={(e) => setWarehouseName(e.target.value)} placeholder="Enter warehouse name" required />
+              <Label>Customer <span className="text-red-600">*</span></Label>
+              <Select value={customerId} onValueChange={setCustomerId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select customer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {customers.map((customer) => (
+                    <SelectItem key={customer.id} value={customer.id}>
+                      {customer.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
-              <Label>Dispatch Date</Label>
+              <Label>Order Date</Label>
               <Input type="date" value={dispatchDate} onChange={(e) => setDispatchDate(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label>Notes</Label>
-              <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+              <Label>Amount Paid (optional)</Label>
+              <Input 
+                type="number" 
+                step="0.01"
+                min="0"
+                value={amountPaid} 
+                onChange={(e) => setAmountPaid(e.target.value)} 
+                placeholder="Initial payment (optional)" 
+              />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Notes</Label>
+            <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
           </div>
 
           <div className="space-y-3">
