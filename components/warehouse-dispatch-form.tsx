@@ -31,7 +31,7 @@ type ItemDraft = {
 
 export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) {
   const router = useRouter()
-  const [customers, setCustomers] = useState<Customer[]>([])
+  const [customers, setCustomers] = useState<{ id: string; name: string }[]>([])
   const [customerId, setCustomerId] = useState("")
   const [dispatchDate, setDispatchDate] = useState<string>(new Date().toISOString().slice(0, 10))
   const [notes, setNotes] = useState("")

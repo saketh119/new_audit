@@ -33,7 +33,7 @@ export function WarehouseDueForm({ products, userId }: WarehouseDueFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [customers, setCustomers] = useState<Customer[]>([])
+  const [customers, setCustomers] = useState<{ id: string; name: string }[]>([])
   const [warehouses, setWarehouses] = useState<{ id: string; name: string }[]>([])
   const [formData, setFormData] = useState({
     customer_id: "",
