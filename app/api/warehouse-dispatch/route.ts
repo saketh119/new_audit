@@ -151,9 +151,14 @@ export async function PATCH(req: Request) {
 
   // Handle mark completed
   if (mark_completed) {
+    // When marking as completed, it means:
+    // - Billed items (qty_given - qty_returned) are sold
+    // - Money is received
+    // - Unsold items are returned
+    // Change status to 'cancelled' to indicate the dispatch is finalized
     const { error: updateErr } = await supabase
       .from("warehouse_dispatch")
-      .update({ is_completed: true, completed_at: new Date().toISOString() })
+      .update({ status: 'cancelled' })
       .eq("id", dispatch_id)
     
     if (updateErr) return NextResponse.json({ error: updateErr.message }, { status: 500 })

@@ -172,7 +172,16 @@ export function WarehouseDispatchTable({ data }: Props) {
                   </TableCell>
                   <TableCell>{row.dispatch_date ? format(new Date(row.dispatch_date), "MMM dd, yyyy") : ""}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === "all_returned" ? "default" : "secondary"}>{row.status}</Badge>
+                    <Badge 
+                      variant={
+                        row.status === "cancelled" ? "default" : 
+                        row.status === "all_returned" ? "secondary" : 
+                        "outline"
+                      }
+                      className={row.status === "cancelled" ? "bg-green-600" : ""}
+                    >
+                      {row.status === "cancelled" ? "completed" : row.status}
+                    </Badge>
                   </TableCell>
                   <TableCell className="space-y-2">
                     {(row.warehouse_dispatch_items || []).map((item) => {
@@ -271,16 +280,23 @@ export function WarehouseDispatchTable({ data }: Props) {
                       </DialogContent>
                     </Dialog>
 
-                    {/* Mark Completed Button */}
-                    <Button
-                      size="sm"
-                      className="w-full flex items-center justify-center gap-1 bg-green-600 hover:bg-green-700"
-                      disabled={loadingId === row.id}
-                      onClick={() => handleMarkCompleted(row.id)}
-                      title="Mark dispatch as completed"
-                    >
-                      <CheckCircle className="h-4 w-4" /> Complete Order
-                    </Button>
+                    {/* Mark Completed Button - Only show if not already completed */}
+                    {row.status !== "cancelled" && (
+                      <Button
+                        size="sm"
+                        className="w-full flex items-center justify-center gap-1 bg-green-600 hover:bg-green-700"
+                        disabled={loadingId === row.id}
+                        onClick={() => handleMarkCompleted(row.id)}
+                        title="Mark order as completed (billed items sold, money received, returns finalized)"
+                      >
+                        <CheckCircle className="h-4 w-4" /> Complete Order
+                      </Button>
+                    )}
+                    {row.status === "cancelled" && (
+                      <div className="text-center text-sm font-semibold text-green-600">
+                        ✓ Completed
+                      </div>
+                    )}
                   </TableCell>
                 </TableRow>
               ))
