@@ -74,7 +74,7 @@ const navigationGroups: NavItem[] = [
     name: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
-    color: "blue",
+    color: "cyan",
     tooltip: "Business health overview",
   },
   {
@@ -112,7 +112,7 @@ const navigationGroups: NavItem[] = [
   {
     name: "Staff",
     icon: Users,
-    color: "emerald",
+    color: "teal",
     tooltip: "Staff & salary management",
     children: [
       { name: "Staff List", href: "/dashboard/salary/staff", icon: UserCircle, tooltip: "View all staff" },
@@ -301,13 +301,80 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     const Icon = item.icon
     const isActive = item.href && (pathname === item.href || pathname.startsWith(item.href + '/'))
     
-    // Color mappings for navigation groups - vibrant colors for better visibility
-    const colorStyles: Record<string, { bg: string; iconBg: string; iconColor: string; textColor: string; borderColor: string; activeBg: string }> = {
-      emerald: { bg: '#ecfdf5', iconBg: '#10b981', iconColor: '#ffffff', textColor: '#065f46', borderColor: '#6ee7b7', activeBg: '#d1fae5' },
-      violet: { bg: '#f5f3ff', iconBg: '#8b5cf6', iconColor: '#ffffff', textColor: '#5b21b6', borderColor: '#c4b5fd', activeBg: '#ede9fe' },
-      amber: { bg: '#fffbeb', iconBg: '#f59e0b', iconColor: '#ffffff', textColor: '#92400e', borderColor: '#fcd34d', activeBg: '#fef3c7' },
-      blue: { bg: '#eff6ff', iconBg: '#3b82f6', iconColor: '#ffffff', textColor: '#1e40af', borderColor: '#93c5fd', activeBg: '#dbeafe' },
-      rose: { bg: '#fff1f2', iconBg: '#f43f5e', iconColor: '#ffffff', textColor: '#9f1239', borderColor: '#fda4af', activeBg: '#ffe4e6' },
+    // Modern color mappings with better contrast and visual appeal
+    const colorStyles: Record<string, { bg: string; iconBg: string; iconColor: string; textColor: string; borderColor: string; activeBg: string; hoverBg: string }> = {
+      emerald: { 
+        bg: '#ecfdf5', 
+        iconBg: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', 
+        iconColor: '#ffffff', 
+        textColor: '#047857', 
+        borderColor: '#6ee7b7', 
+        activeBg: '#d1fae5',
+        hoverBg: '#f0fdfa'
+      },
+      teal: { 
+        bg: '#f0fdfa', 
+        iconBg: 'linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)', 
+        iconColor: '#ffffff', 
+        textColor: '#0f766e', 
+        borderColor: '#5eead4', 
+        activeBg: '#ccfbf1',
+        hoverBg: '#f0fdfa'
+      },
+      violet: { 
+        bg: '#f5f3ff', 
+        iconBg: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)', 
+        iconColor: '#ffffff', 
+        textColor: '#6d28d9', 
+        borderColor: '#c4b5fd', 
+        activeBg: '#ede9fe',
+        hoverBg: '#faf5ff'
+      },
+      amber: { 
+        bg: '#fffbeb', 
+        iconBg: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', 
+        iconColor: '#ffffff', 
+        textColor: '#b45309', 
+        borderColor: '#fcd34d', 
+        activeBg: '#fef3c7',
+        hoverBg: '#fefce8'
+      },
+      cyan: { 
+        bg: '#ecfeff', 
+        iconBg: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)', 
+        iconColor: '#ffffff', 
+        textColor: '#0e7490', 
+        borderColor: '#67e8f9', 
+        activeBg: '#cffafe',
+        hoverBg: '#ecfeff'
+      },
+      indigo: { 
+        bg: '#eef2ff', 
+        iconBg: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)', 
+        iconColor: '#ffffff', 
+        textColor: '#4338ca', 
+        borderColor: '#a5b4fc', 
+        activeBg: '#e0e7ff',
+        hoverBg: '#eef2ff'
+      },
+      blue: { 
+        bg: '#eff6ff', 
+        iconBg: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)', 
+        iconColor: '#ffffff', 
+        textColor: '#1e40af', 
+        borderColor: '#93c5fd', 
+        activeBg: '#dbeafe',
+        hoverBg: '#f0f9ff'
+      },
+      rose: { 
+        bg: '#fff1f2', 
+        iconBg: 'linear-gradient(135deg, #f43f5e 0%, #e11d48 100%)', 
+        iconColor: '#ffffff', 
+        textColor: '#be123c', 
+        borderColor: '#fda4af', 
+        activeBg: '#ffe4e6',
+        hoverBg: '#fff5f7'
+      },
     }
     const styles = item.color ? colorStyles[item.color] : colorStyles.blue
     
@@ -316,55 +383,70 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       if (item.children) {
         const hasActiveChild = isChildActive(item)
         return (
-          <TooltipProvider key={item.name} delayDuration={200}>
+          <TooltipProvider key={item.name} delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   onClick={() => toggleGroup(item.name)}
-                  className="flex w-full items-center justify-center rounded-xl p-2.5 transition-all hover:bg-slate-100 relative"
+                  className="group flex w-full items-center justify-center rounded-xl p-2 transition-all hover:scale-105 relative"
                   style={hasActiveChild ? { 
                     backgroundColor: styles.activeBg,
                   } : {}}
                 >
                   <div 
-                    className="flex items-center justify-center w-9 h-9 rounded-xl shadow-sm"
-                    style={{ backgroundColor: styles.iconBg }}
+                    className="flex items-center justify-center w-10 h-10 rounded-xl shadow-md group-hover:shadow-lg transition-all"
+                    style={{ background: styles.iconBg }}
                   >
-                    <Icon className="h-5 w-5" style={{ color: styles.iconColor }} />
+                    <Icon className="h-5 w-5 transition-transform group-hover:scale-110" style={{ color: styles.iconColor }} />
                   </div>
                   {openGroups[item.name] && (
-                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: styles.iconBg }} />
+                    <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full" style={{ background: styles.iconBg }} />
+                  )}
+                  {item.badge && (
+                    <span className="absolute -top-1 -right-1 bg-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow-sm border" style={{ color: styles.textColor }}>
+                      {item.badge}
+                    </span>
                   )}
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="right" className="text-xs">
+              <TooltipContent side="right" className="text-xs font-medium">
                 <p className="font-semibold">{item.name}</p>
-                {item.tooltip && <p className="text-slate-500">{item.tooltip}</p>}
+                {item.tooltip && <p className="text-slate-500 text-xs mt-0.5">{item.tooltip}</p>}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         )
       }
       return (
-        <TooltipProvider key={item.name} delayDuration={200}>
+        <TooltipProvider key={item.name} delayDuration={100}>
           <Tooltip>
             <TooltipTrigger asChild>
               <Link
                 href={item.href || '#'}
                 prefetch={true}
                 className={cn(
-                  "flex items-center justify-center rounded-xl p-2.5 transition-all",
-                  isActive
-                    ? "bg-primary shadow-sm"
-                    : "hover:bg-slate-100",
+                  "group flex items-center justify-center rounded-xl p-2 transition-all hover:scale-105",
+                  isActive && "ring-2 ring-offset-2"
                 )}
+                style={isActive ? {
+                  background: styles.iconBg,
+                  boxShadow: `0 0 0 2px ${styles.borderColor}`
+                } : {}}
               >
-                <Icon className={cn("h-5 w-5", isActive ? "text-white" : "text-slate-700")} />
+                <div 
+                  className={cn(
+                    "flex items-center justify-center w-10 h-10 rounded-xl shadow-md group-hover:shadow-lg transition-all",
+                    !isActive && "group-hover:scale-105"
+                  )}
+                  style={isActive ? { background: 'transparent' } : { background: styles.iconBg }}
+                >
+                  <Icon className={cn("h-5 w-5 transition-transform", isActive ? "text-white scale-110" : "text-white group-hover:scale-110")} />
+                </div>
               </Link>
             </TooltipTrigger>
-            <TooltipContent side="right" className="text-xs">
+            <TooltipContent side="right" className="text-xs font-medium">
               <p className="font-semibold">{item.name}</p>
-              {item.tooltip && <p className="text-slate-500">{item.tooltip}</p>}
+              {item.tooltip && <p className="text-slate-500 text-xs mt-0.5">{item.tooltip}</p>}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -382,35 +464,46 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <TooltipTrigger asChild>
                 <CollapsibleTrigger asChild>
                   <button
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold transition-all hover:bg-slate-100"
+                    className={cn(
+                      "group flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-sm font-semibold transition-all",
+                      hasActiveChild 
+                        ? "shadow-sm" 
+                        : "hover:shadow-sm"
+                    )}
                     style={hasActiveChild ? { 
-                      backgroundColor: styles.activeBg, 
+                      background: styles.activeBg, 
                       color: styles.textColor,
-                    } : { color: '#334155' }}
+                      borderLeft: `3px solid transparent`,
+                      borderLeftColor: styles.textColor,
+                    } : { 
+                      color: '#475569',
+                      background: 'transparent',
+                    }}
                   >
                     <div className="flex items-center gap-3">
                       <div 
-                        className="flex items-center justify-center w-9 h-9 rounded-xl shadow-sm"
-                        style={{ backgroundColor: styles.iconBg }}
+                        className="flex items-center justify-center w-10 h-10 rounded-xl shadow-sm group-hover:shadow-md transition-all"
+                        style={{ background: styles.iconBg }}
                       >
-                        <Icon className="h-5 w-5" style={{ color: styles.iconColor }} />
+                        <Icon className="h-5 w-5 group-hover:scale-110 transition-transform" style={{ color: styles.iconColor }} />
                       </div>
-                      <span>{item.name}</span>
+                      <span className="text-[15px] tracking-tight">{item.name}</span>
                       {item.badge && (
                         <Badge 
                           variant="secondary" 
-                          className="text-xs font-semibold py-0.5 px-2 rounded-full"
-                          style={{ backgroundColor: styles.iconBg, color: '#ffffff' }}
+                          className="text-[10px] font-bold py-0.5 px-2 rounded-md shadow-sm"
+                          style={{ background: styles.iconBg, color: '#ffffff' }}
                         >
                           {item.badge}
                         </Badge>
                       )}
                     </div>
-                    {isOpen ? (
+                    <div className={cn(
+                      "transition-transform duration-200",
+                      isOpen && "rotate-180"
+                    )}>
                       <ChevronDown className="h-4 w-4 text-slate-400" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    )}
+                    </div>
                   </button>
                 </CollapsibleTrigger>
               </TooltipTrigger>
@@ -419,7 +512,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <CollapsibleContent className="pl-4 pt-1 space-y-1">
+          <CollapsibleContent className="pl-3 pt-1.5 pb-1 space-y-1">
             {item.children.map(child => renderNavItem(child, true))}
           </CollapsibleContent>
         </Collapsible>
@@ -435,24 +528,52 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               prefetch={true}
               onClick={() => setMobileMenuOpen(false)}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-all",
-                isNested && "ml-2",
+                "group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition-all relative",
+                isNested && "ml-10 rounded-lg py-2.5",
+                !isNested && "shadow-sm",
                 isActive
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+                  ? "text-white shadow-lg"
+                  : isNested 
+                    ? "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                    : "text-slate-700 hover:shadow-md",
               )}
+              style={isActive ? {
+                background: styles.iconBg,
+              } : !isNested ? {
+                background: styles.hoverBg,
+                borderLeft: `3px solid transparent`,
+              } : {}}
             >
-              <Icon className={cn("h-4 w-4", isNested && "h-4 w-4")} />
-              <span>{item.name}</span>
+              <div 
+                className={cn(
+                  "flex items-center justify-center rounded-xl shadow-sm transition-all",
+                  isNested ? "w-4 h-4" : "w-10 h-10"
+                )}
+                style={isNested ? {} : { background: isActive ? 'transparent' : styles.iconBg }}
+              >
+                <Icon className={cn(
+                  "transition-transform group-hover:scale-110",
+                  isNested ? "h-4 w-4" : "h-5 w-5",
+                  isActive && "text-white",
+                  !isActive && !isNested && "text-white"
+                )} />
+              </div>
+              <span className={cn("text-[14px]", !isNested && "text-[15px] tracking-tight")}>{item.name}</span>
               {item.badge && (
                 <Badge variant="secondary" className={cn(
-                  "text-xs py-0 px-1.5 ml-auto",
+                  "text-[10px] py-0 px-1.5 ml-auto font-bold",
                   item.badgeType === 'critical' && "bg-red-100 text-red-700",
                   item.badgeType === 'warning' && "bg-orange-100 text-orange-700",
                   item.badgeType === 'info' && "bg-blue-100 text-blue-700",
                 )}>
                   {item.badge}
                 </Badge>
+              )}
+              {isActive && !isNested && (
+                <div 
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full"
+                  style={{ background: 'rgba(255,255,255,0.8)' }}
+                />
               )}
             </Link>
           </TooltipTrigger>
@@ -467,32 +588,55 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col bg-slate-50">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-white px-4 lg:hidden shadow-sm">
+      <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-white px-4 lg:hidden shadow-md">
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" className="hover:bg-slate-100">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-72 p-0">
             <div className="flex h-full flex-col">
-              <div className="flex h-16 items-center gap-3 border-b px-6 bg-gradient-to-r from-blue-600 to-blue-700">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20">
+              <div className="flex h-16 items-center gap-3 border-b px-6 bg-linear-to-r from-slate-900 via-cyan-900 to-slate-900 shadow-lg">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm">
                   <Shield className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <span className="font-bold text-white">Stock Audit Pro</span>
-                  <p className="text-[10px] text-blue-100">Enterprise Stock Management</p>
+                  <span className="font-bold text-white text-lg tracking-tight">Stock Audit Pro</span>
+                  <p className="text-[10px] text-cyan-100 font-medium">Enterprise Stock Management</p>
                 </div>
               </div>
-              <nav className="flex-1 space-y-2 p-4 overflow-y-auto">
-                {navigationGroups.map((group) => renderNavItem(group))}
+              <nav className="flex-1 p-3 overflow-y-auto bg-linear-to-b from-white to-slate-50/50">
+                <div className="space-y-1.5">
+                  {/* Dashboard - standalone item */}
+                  {renderNavItem(navigationGroups[0])}
+                </div>
+                <div className="my-3 mx-2 border-t border-slate-200" />
+                <div className="space-y-1.5">
+                  {/* Other navigation groups */}
+                  {navigationGroups.slice(1).map((group) => renderNavItem(group))}
+                </div>
               </nav>
-              <div className="border-t p-4 space-y-2">
+              <div className="border-t p-4 space-y-2 bg-slate-50/50">
+                {profile && (
+                  <div className="mb-3 px-3 py-3 bg-gradient-to-br from-slate-100 to-slate-50 rounded-xl border border-slate-200 shadow-sm">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-9 w-9 rounded-full bg-gradient-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
+                        <User className="h-4 w-4 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-slate-900 truncate">{userDisplayName}</p>
+                        {profile.role && (
+                          <p className="text-xs text-slate-500 capitalize font-medium">{profile.role}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <Link
                   href="/dashboard/settings"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white border border-slate-200 hover:border-slate-300 transition-all"
                 >
                   <Settings className="h-4 w-4" />
                   Settings
@@ -500,47 +644,47 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <Link
                   href="/dashboard/help"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white border border-slate-200 hover:border-slate-300 transition-all"
                 >
                   <HelpCircle className="h-4 w-4" />
                   Help & Support
                 </Link>
-                <Button variant="ghost" className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50" onClick={handleLogout}>
-                  <LogOut className="mr-3 h-5 w-5" />
+                <Button variant="ghost" className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 font-semibold transition-all" onClick={handleLogout}>
+                  <LogOut className="mr-3 h-4 w-4" />
                   Logout
                 </Button>
               </div>
             </div>
           </SheetContent>
         </Sheet>
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-blue-700">
-            <Shield className="h-4 w-4 text-white" />
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-slate-800 to-cyan-900 shadow-md">
+            <Shield className="h-4 w-4 text-cyan-400" />
           </div>
-          <span className="font-bold text-slate-800">Stock Audit Pro</span>
+          <span className="font-bold text-slate-800 text-base">Stock Audit Pro</span>
         </div>
       </header>
 
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
         <aside className={cn(
-          "hidden flex-col border-r bg-white lg:flex shadow-sm transition-all duration-300 relative",
+          "hidden flex-col border-r bg-gradient-to-b from-white to-slate-50/50 lg:flex shadow-lg transition-all duration-300 relative",
           sidebarCollapsed ? "w-20" : "w-72"
         )}>
-          <div className="flex h-16 items-center gap-3 border-b px-6 bg-gradient-to-r from-blue-600 to-blue-700">
+          <div className="flex h-16 items-center gap-3 border-b px-6 bg-gradient-to-r from-slate-900 via-cyan-900 to-slate-900 shadow-lg">
             {!sidebarCollapsed && (
               <>
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm">
                   <Shield className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <span className="font-bold text-white">Stock Audit Pro</span>
-                  <p className="text-[10px] text-blue-100">Enterprise Stock Management</p>
+                  <span className="font-bold text-white text-lg tracking-tight">Stock Audit Pro</span>
+                  <p className="text-[10px] text-cyan-100 font-medium">Enterprise Stock Management</p>
                 </div>
               </>
             )}
             {sidebarCollapsed && (
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20 mx-auto">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm mx-auto">
                 <Shield className="h-5 w-5 text-white" />
               </div>
             )}
@@ -550,30 +694,38 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <TooltipTrigger asChild>
                 <button
                   onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                  className="absolute -right-3 top-20 bg-white border-2 border-blue-600 rounded-full p-1.5 hover:bg-blue-50 transition-all shadow-lg z-50 hover:scale-110"
+                  className="absolute -right-3.5 top-24 bg-white border-2 border-cyan-500 rounded-full p-1.5 hover:bg-cyan-50 transition-all shadow-xl z-50 hover:scale-110 hover:shadow-2xl"
                 >
-                  <ChevronRight className={cn("h-4 w-4 text-blue-600 transition-transform", !sidebarCollapsed && "rotate-180")} />
+                  <ChevronRight className={cn("h-4 w-4 text-cyan-600 transition-transform duration-300", !sidebarCollapsed && "rotate-180")} />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="right">
+              <TooltipContent side="right" className="font-medium">
                 {sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <nav className={cn("flex-1 space-y-2 overflow-y-auto", sidebarCollapsed ? "p-2" : "p-4")}>
-            {navigationGroups.map((group) => renderNavItem(group))}
+          <nav className={cn("flex-1 overflow-y-auto py-4", sidebarCollapsed ? "px-2" : "px-3")}>
+            <div className="space-y-1.5">
+              {/* Dashboard - standalone item */}
+              {renderNavItem(navigationGroups[0])}
+            </div>
+            <div className="my-3 mx-2 border-t border-slate-200" />
+            <div className="space-y-1.5">
+              {/* Other navigation groups */}
+              {navigationGroups.slice(1).map((group) => renderNavItem(group))}
+            </div>
           </nav>
-          <div className={cn("border-t space-y-2", sidebarCollapsed ? "p-2" : "p-4")}>
+          <div className={cn("border-t bg-slate-50/50 space-y-2 backdrop-blur-sm", sidebarCollapsed ? "p-2" : "p-4")}>
             {!sidebarCollapsed && profile && (
-              <div className="mb-3 px-3 py-2.5 bg-gradient-to-r from-slate-50 to-slate-100 rounded-lg border border-slate-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
-                    <User className="h-4 w-4 text-blue-600" />
+              <div className="mb-3 px-3 py-3 bg-gradient-to-br from-slate-100 to-slate-50 rounded-xl border border-slate-200 shadow-sm">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-9 w-9 rounded-full bg-gradient-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
+                    <User className="h-4 w-4 text-white" />
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{userDisplayName}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 truncate">{userDisplayName}</p>
                     {profile.role && (
-                      <p className="text-xs text-slate-500 capitalize">{profile.role}</p>
+                      <p className="text-xs text-slate-500 capitalize font-medium">{profile.role}</p>
                     )}
                   </div>
                 </div>
@@ -584,8 +736,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="flex items-center justify-center mb-2">
-                      <div className="h-9 w-9 rounded-full bg-blue-100 flex items-center justify-center">
-                        <User className="h-4 w-4 text-blue-600" />
+                      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
+                        <User className="h-4 w-4 text-white" />
                       </div>
                     </div>
                   </TooltipTrigger>
@@ -603,11 +755,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/dashboard/settings"
                       className={cn(
-                        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 border border-slate-200",
+                        "flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all",
                         sidebarCollapsed ? "justify-center" : "flex-1 justify-center"
                       )}
                     >
                       <Settings className="h-4 w-4" />
+                      {!sidebarCollapsed && <span className="text-xs font-semibold">Settings</span>}
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent side={sidebarCollapsed ? "right" : "top"}>Settings</TooltipContent>
@@ -619,11 +772,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/dashboard/help"
                       className={cn(
-                        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 border border-slate-200",
+                        "flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all",
                         sidebarCollapsed ? "justify-center" : "flex-1 justify-center"
                       )}
                     >
                       <HelpCircle className="h-4 w-4" />
+                      {!sidebarCollapsed && <span className="text-xs font-semibold">Help</span>}
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent side={sidebarCollapsed ? "right" : "top"}>Help & Support</TooltipContent>
@@ -636,12 +790,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <Button 
                     variant="ghost" 
                     className={cn(
-                      "w-full text-red-600 hover:text-red-700 hover:bg-red-50",
+                      "w-full text-red-600 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 font-semibold transition-all hover:shadow-sm",
                       sidebarCollapsed ? "justify-center px-0" : "justify-start"
                     )} 
                     onClick={handleLogout}
                   >
-                    <LogOut className={cn("h-5 w-5", !sidebarCollapsed && "mr-3")} />
+                    <LogOut className={cn("h-4 w-4", !sidebarCollapsed && "mr-2")} />
                     {!sidebarCollapsed && "Logout"}
                   </Button>
                 </TooltipTrigger>
