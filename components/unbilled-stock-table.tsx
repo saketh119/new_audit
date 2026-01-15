@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
-import { Search, Check, X, Eye, Trash2, Package, User, Calendar, Edit2 } from "lucide-react"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { Search, Check, X, Eye, Calendar, Edit2, ClipboardList, Package, User, Phone, Wallet } from "lucide-react"
 import { format } from "date-fns"
 import { supabase } from "@/lib/supabase/client"
 import { formatINR } from "@/lib/currency"
@@ -17,75 +18,27 @@ interface UnbilledStockTableProps {
   data: (UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } })[]
 }
 
-interface AggregatedRow {
-  customerKey: string
-  customerName: string
-  customerMobile: string | null
-  receivedDate: string
-  status: string
-  totalItems: number
-  totalQuantity: number
-  totalValue: number
-  totalAmountPaid: number
-  totalDueAmount: number
-  records: (UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } })[]
-}
-
 export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
   const router = useRouter()
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<string>("all")
-  const [expandedRow, setExpandedRow] = useState<string | null>(null)
   const [editBillingOpen, setEditBillingOpen] = useState(false)
-  const [selectedCustomerKey, setSelectedCustomerKey] = useState<string | null>(null)
+  const [selectedRecords, setSelectedRecords] = useState<(UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } })[] | null>(null)
+  const [previewRecord, setPreviewRecord] = useState<(UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } }) | null>(null)
 
-  // Aggregate data by customer + date
-  const aggregatedData = useMemo(() => {
-    const grouped = new Map<string, AggregatedRow>()
+  const filtered = useMemo(() => {
+    return data.filter((item) => {
+      const matchesSearch =
+        (item.customer_name || "").toLowerCase().includes(search.toLowerCase()) ||
+        (item.customer_mobile?.includes(search) || false) ||
+        (item.reference_number?.toLowerCase().includes(search.toLowerCase()) || false)
 
-    data.forEach((item: any) => {
-      const customerName = item.customer_name || "Walk-in Customer"
-      const receivedDate = item.received_date
-      const key = `${item.customer_id || "walk-in"}|${customerName}|${receivedDate}`
+      const matchesStatus = statusFilter === "all" || item.status === statusFilter
 
-      if (!grouped.has(key)) {
-        grouped.set(key, {
-          customerKey: key,
-          customerName,
-          customerMobile: item.customer_mobile || null,
-          receivedDate,
-          status: item.status,
-          totalItems: 0,
-          totalQuantity: 0,
-          totalValue: 0,
-          totalAmountPaid: 0,
-          totalDueAmount: 0,
-          records: [],
-        })
-      }
-
-      const row = grouped.get(key)!
-      row.totalItems++
-      row.totalQuantity += item.quantity
-      row.totalValue += item.total_value
-      row.totalAmountPaid += item.amount_paid || 0
-      row.totalDueAmount += item.due_amount || 0
-      row.records.push(item)
+      return matchesSearch && matchesStatus
     })
-
-    return Array.from(grouped.values())
-  }, [data])
-
-  const filtered = aggregatedData.filter((item) => {
-    const matchesSearch =
-      item.customerName.toLowerCase().includes(search.toLowerCase()) ||
-      (item.customerMobile?.includes(search) || false)
-
-    const matchesStatus = statusFilter === "all" || item.status === statusFilter
-
-    return matchesSearch && matchesStatus
-  })
+  }, [data, search, statusFilter])
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -100,21 +53,15 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
     }
   }
 
-  const handleStatusUpdate = async (customerKey: string, status: "billed" | "cancelled") => {
-    if (!confirm(`Mark all items in this group as ${status}?`)) return
+  const handleStatusUpdate = async (recordId: string, status: "billed" | "cancelled") => {
+    if (!confirm(`Mark this record as ${status === "cancelled" ? "returned" : "billed"}?`)) return
 
-    setLoading(customerKey)
+    setLoading(recordId)
     try {
-      const row = aggregatedData.find((r) => r.customerKey === customerKey)
-      if (!row) return
-
       const { error } = await supabase
         .from("unbilled_stock")
         .update({ status })
-        .in(
-          "id",
-          row.records.map((r: any) => r.id)
-        )
+        .eq("id", recordId)
 
       if (error) throw error
       router.refresh()
@@ -126,32 +73,9 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
     }
   }
 
-  const handleEditBilling = (customerKey: string) => {
-    setSelectedCustomerKey(customerKey)
+  const handleEditBilling = (record: UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } }) => {
+    setSelectedRecords([record])
     setEditBillingOpen(true)
-  }
-
-  const handleDeleteAll = async (customerKey: string) => {
-    if (!confirm("Delete all records in this group? This cannot be undone.")) return
-
-    setLoading(customerKey)
-    try {
-      const row = aggregatedData.find((r) => r.customerKey === customerKey)
-      if (!row) return
-
-      const { error } = await supabase.from("unbilled_stock").delete().in(
-        "id",
-        row.records.map((r: any) => r.id)
-      )
-
-      if (error) throw error
-      router.refresh()
-    } catch (error) {
-      console.error("Error deleting:", error)
-      alert("Error deleting records")
-    } finally {
-      setLoading(null)
-    }
   }
 
   return (
@@ -204,11 +128,9 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
           <TableHeader className="sticky top-0 z-20 bg-white">
             <TableRow className="bg-slate-50">
               <TableHead className="sticky left-0 z-20 bg-slate-50">Customer</TableHead>
-              <TableHead>Contact</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead>Items</TableHead>
-              <TableHead>Total Qty</TableHead>
-              <TableHead>Total Value</TableHead>
+              <TableHead>Reference</TableHead>
+              <TableHead>Item</TableHead>
               <TableHead>Amount Paid</TableHead>
               <TableHead>Due Amount</TableHead>
               <TableHead>Status</TableHead>
@@ -218,158 +140,191 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="text-center py-8 text-slate-500">
+                <TableCell colSpan={8} className="text-center py-8 text-slate-500">
                   No unbilled stock records found
                 </TableCell>
               </TableRow>
             ) : (
-              filtered.map((row) => (
-                <React.Fragment key={row.customerKey}>
-                  <TableRow className="hover:bg-slate-50">
-                    <TableCell className="sticky left-0 z-10 bg-white">
-                      <div className="space-y-1">
-                        <div className="text-sm text-blue-700 font-semibold">{row.customerName}</div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {row.customerMobile ? (
-                        <span className="text-sm font-medium">{row.customerMobile}</span>
-                      ) : (
-                        <span className="text-slate-400 text-sm">—</span>
+              filtered.map((record) => (
+                <TableRow key={record.id} className="hover:bg-slate-50">
+                  <TableCell className="sticky left-0 z-10 bg-white">
+                    <div className="font-semibold text-blue-700 flex items-center gap-2">
+                      <User className="h-4 w-4 text-blue-500" />
+                      {record.customer_name || "Walk-in Customer"}
+                    </div>
+                    <div className="text-xs text-slate-500 flex items-center gap-1">
+                      <Phone className="h-3 w-3" />
+                      {record.customer_mobile || "—"}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1 text-sm">
+                      <Calendar className="h-3 w-3 text-slate-400" />
+                      {format(new Date(record.received_date), "MMM dd, yyyy")}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-sm text-slate-800">{record.reference_number || "—"}</span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                      <Package className="h-4 w-4 text-slate-500" />
+                      {record.products?.name || "Item"}
+                    </div>
+                    <div className="text-xs text-slate-500">Qty: {record.quantity} {record.products?.unit || ""}</div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-semibold text-blue-600">{formatINR(record.amount_paid || 0)}</span>
+                  </TableCell>
+                  <TableCell>
+                    <span className={`font-semibold ${record.due_amount && record.due_amount > 0 ? "text-orange-600" : "text-green-600"}`}>
+                      {formatINR(record.due_amount || 0)}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge className={getStatusColor(record.status)} variant="secondary">
+                      {record.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="sticky right-0 z-10 bg-white">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setPreviewRecord(record)}
+                        className="h-8 w-8 p-0 hover:text-blue-600"
+                        title="Preview"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      {record.status === "pending" && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleEditBilling(record)}
+                            disabled={loading === record.id}
+                            className="h-8 w-8 p-0 text-blue-600 hover:bg-blue-50"
+                            title="Edit / Partial Billing"
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleStatusUpdate(record.id, "billed")}
+                            disabled={loading === record.id}
+                            className="gap-1 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800 hover:border-green-300 h-8"
+                          >
+                            <Check className="h-4 w-4" />
+                            <span className="hidden sm:inline">Bill</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleStatusUpdate(record.id, "cancelled")}
+                            disabled={loading === record.id}
+                            className="gap-1 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800 hover:border-red-300 h-8"
+                            title="Returned"
+                          >
+                            <X className="h-4 w-4" />
+                            <span className="hidden sm:inline">Returned</span>
+                          </Button>
+                        </>
                       )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm">
-                        <Calendar className="h-3 w-3 text-slate-400" />
-                        {format(new Date(row.receivedDate), "MMM dd, yyyy")}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-semibold text-slate-900">{row.totalItems}</span>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-semibold">{row.totalQuantity.toFixed(2)}</span>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-semibold text-green-900">{formatINR(row.totalValue)}</span>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-semibold text-blue-600">{formatINR(row.totalAmountPaid)}</span>
-                    </TableCell>
-                    <TableCell>
-                      <span className={`font-semibold ${row.totalDueAmount > 0 ? "text-orange-600" : "text-green-600"}`}>
-                        {formatINR(row.totalDueAmount)}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getStatusColor(row.status)} variant="secondary">
-                        {row.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="sticky right-0 z-10 bg-white">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setExpandedRow(expandedRow === row.customerKey ? null : row.customerKey)}
-                          className="h-8 w-8 p-0"
-                          title="View Details"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        {row.status === "pending" && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleEditBilling(row.customerKey)}
-                              disabled={loading === row.customerKey}
-                              className="h-8 w-8 p-0 text-blue-600 hover:bg-blue-50"
-                              title="Edit Billing"
-                            >
-                              <Edit2 className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleStatusUpdate(row.customerKey, "billed")}
-                              disabled={loading === row.customerKey}
-                              className="gap-1 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800 hover:border-green-300 h-8"
-                            >
-                              <Check className="h-4 w-4" />
-                              <span className="hidden sm:inline">Bill</span>
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleDeleteAll(row.customerKey)}
-                              disabled={loading === row.customerKey}
-                              className="gap-1 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800 hover:border-red-300 h-8"
-                              title="Cancel All"
-                            >
-                              <X className="h-4 w-4" />
-                              <span className="hidden sm:inline">Cancel</span>
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                  {expandedRow === row.customerKey && (
-                    <TableRow className="bg-slate-50">
-                      <TableCell colSpan={10}>
-                        <div className="p-4 space-y-4">
-                          <h4 className="font-semibold text-sm text-slate-900">Product Details</h4>
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                              <thead className="bg-white border-b">
-                                <tr>
-                                  <th className="text-left p-2 font-semibold text-slate-700">Product</th>
-                                  <th className="text-left p-2 font-semibold text-slate-700">Qty</th>
-                                  <th className="text-left p-2 font-semibold text-slate-700">Unit Price</th>
-                                  <th className="text-left p-2 font-semibold text-slate-700">Total</th>
-                                  <th className="text-left p-2 font-semibold text-slate-700">Paid</th>
-                                  <th className="text-left p-2 font-semibold text-slate-700">Due</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {row.records.map((record: any) => (
-                                  <tr key={record.id} className="border-b hover:bg-white">
-                                    <td className="p-2">
-                                      <div className="font-medium">{record.products?.name}</div>
-                                      <div className="text-xs text-slate-500">{record.products?.category}</div>
-                                    </td>
-                                    <td className="p-2">{record.quantity}</td>
-                                    <td className="p-2">{formatINR(record.cost_price)}</td>
-                                    <td className="p-2 font-medium">{formatINR(record.total_value)}</td>
-                                    <td className="p-2 text-blue-600">{formatINR(record.amount_paid || 0)}</td>
-                                    <td className="p-2 text-orange-600">{formatINR(record.due_amount || 0)}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </React.Fragment>
+                    </div>
+                  </TableCell>
+                </TableRow>
               ))
             )}
           </TableBody>
         </Table>
       </div>
 
-      {selectedCustomerKey && (
+      {selectedRecords && (
         <EditBillingDialog
           isOpen={editBillingOpen}
           onClose={() => {
             setEditBillingOpen(false)
-            setSelectedCustomerKey(null)
+            setSelectedRecords(null)
           }}
-          data={aggregatedData.find((r) => r.customerKey === selectedCustomerKey)?.records || []}
-          groupLabel={aggregatedData.find((r) => r.customerKey === selectedCustomerKey)?.customerName || "Customer"}
+          data={selectedRecords}
+          groupLabel={selectedRecords[0]?.customer_name || "Customer"}
         />
+      )}
+
+      {previewRecord && (
+        <Dialog open={!!previewRecord} onOpenChange={() => setPreviewRecord(null)}>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-lg">
+                <ClipboardList className="h-5 w-5 text-blue-600" />
+                Unbilled Stock Preview
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="grid md:grid-cols-3 gap-3">
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="text-xs text-slate-500">Customer</div>
+                  <div className="font-semibold text-slate-900 flex items-center gap-2">
+                    <User className="h-4 w-4 text-blue-600" />
+                    {previewRecord.customer_name || "Walk-in"}
+                  </div>
+                  <div className="text-xs text-slate-500">{previewRecord.customer_mobile || "—"}</div>
+                </div>
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="text-xs text-slate-500">Date</div>
+                  <div className="font-semibold text-slate-900 flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-slate-600" />
+                    {format(new Date(previewRecord.received_date), "MMM dd, yyyy")}
+                  </div>
+                  <div className="text-xs text-slate-500">Ref: {previewRecord.reference_number || "—"}</div>
+                </div>
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="text-xs text-slate-500">Payment</div>
+                  <div className="font-semibold text-blue-700 flex items-center gap-2">
+                    <Wallet className="h-4 w-4" />
+                    {formatINR(previewRecord.amount_paid || 0)}
+                  </div>
+                  <div className="text-xs text-slate-500">Mode: {previewRecord.payment_mode || "—"}</div>
+                  <div className={`text-xs ${previewRecord.due_amount && previewRecord.due_amount > 0 ? "text-orange-700" : "text-green-700"}`}>
+                    Due: {formatINR(previewRecord.due_amount || 0)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="border rounded-lg overflow-hidden">
+                <div className="bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 flex items-center gap-2">
+                  <Package className="h-4 w-4 text-slate-600" />
+                  Products
+                </div>
+                <div className="p-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <div>
+                      <div className="font-semibold text-slate-900">{previewRecord.products?.name || "Item"}</div>
+                      <div className="text-xs text-slate-500">{previewRecord.products?.category || "—"}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-semibold">Qty: {previewRecord.quantity} {previewRecord.products?.unit || ""}</div>
+                      <div className="text-xs text-slate-500">Unit: {formatINR(previewRecord.cost_price)}</div>
+                    </div>
+                  </div>
+                  <div className="mt-2 text-sm flex justify-between">
+                    <span className="text-slate-600">Total Value</span>
+                    <span className="font-semibold text-blue-700">{formatINR(previewRecord.total_value)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setPreviewRecord(null)}>
+                  Close
+                </Button>
+              </DialogFooter>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   )

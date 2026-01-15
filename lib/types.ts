@@ -45,6 +45,7 @@ export interface UnbilledStock {
   due_amount?: number
   pv_total?: number
   pv_value?: number
+  reference_number?: string | null
   payment_mode?: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "other" | null
   settlement_status?: "pending" | "partial_settled" | "fully_settled" | "closed"
   settlement_date?: string | null

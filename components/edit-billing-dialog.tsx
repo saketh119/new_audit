@@ -159,12 +159,15 @@ export function EditBillingDialog({ isOpen, onClose, data, groupLabel }: EditBil
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Billing - {groupLabel}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
+            <div className="p-4 rounded-lg border-2 border-amber-300 bg-amber-50 text-amber-900 text-sm leading-relaxed">
+              <strong>Partial Billing Guide:</strong> Select the products being <span className="underline">returned</span> only. All unselected items will be treated as <strong>billed</strong>. Adjust "Cancel Qty" for partial returns of a product.
+            </div>
             {/* Billing Mode Selection */}
             <Card>
               <CardContent className="pt-6">

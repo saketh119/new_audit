@@ -329,7 +329,7 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
         </CardHeader>
         <CardContent className="space-y-5">
           {selectedCustomer ? (
-            <div className="flex items-center justify-between p-5 bg-gradient-to-r from-blue-50 to-blue-100 border-2 border-blue-200 rounded-xl shadow-sm">
+            <div className="flex items-center justify-between p-5 bg-linear-to-r from-blue-50 to-blue-100 border-2 border-blue-200 rounded-xl shadow-sm">
               <div className="space-y-1">
                 <div className="font-semibold text-lg text-blue-900">{selectedCustomer.name}</div>
                 <div className="text-sm text-blue-700 flex items-center gap-1">
@@ -611,7 +611,7 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
             <div className="text-sm text-slate-600 mb-1">Total PV</div>
             <div className="text-2xl font-bold text-slate-900">{totals.totalPV.toFixed(2)}</div>
           </div>
-          <div className="bg-white p-4 rounded-lg border-2 border-blue-200 shadow-sm bg-blue-50">
+          <div className="bg-blue-50 p-4 rounded-lg border-2 border-blue-200 shadow-sm">
             <div className="text-sm text-blue-700 mb-1">Total Value</div>
             <div className="text-2xl font-bold text-blue-600">{formatINR(totals.totalValue)}</div>
           </div>
@@ -715,6 +715,30 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
       )}
 
       {/* ============================================================ */}
+      {/* REFERENCE NUMBER PREVIEW SECTION */}
+      {/* ============================================================ */}
+      {productLineItems.length > 0 && selectedCustomer && (
+        <Card className="border-l-4 border-l-blue-400 bg-blue-50">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2 text-blue-900">
+              <CheckCircle2 className="h-5 w-5 text-blue-600" />
+              Record Reference Number
+            </CardTitle>
+            <CardDescription className="text-blue-700">Auto-generated unique identifier for this entry</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-white p-4 rounded-lg border-2 border-blue-200">
+              <p className="text-sm text-slate-600 mb-2">Your record will be saved with a unique reference number:</p>
+              <div className="text-2xl font-mono font-bold text-blue-600">UBS-YYYYMMDD-XXXXXX</div>
+              <p className="text-xs text-slate-500 mt-3">
+                Format: UBS (Unbilled Stock) - Date - Sequence number. This reference can be used to track and manage this record.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ============================================================ */}
       {/* NOTES SECTION */}
       {/* ============================================================ */}
       <Card className="border-l-4 border-l-slate-400">
@@ -744,7 +768,6 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
         <Button
           type="submit"
           disabled={isLoading || !selectedCustomer || productLineItems.length === 0}
-          className="min-w-[150px]"
         >
           {isLoading ? "Saving..." : "Save Entry"}
         </Button>

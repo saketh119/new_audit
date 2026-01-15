@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
@@ -13,14 +13,38 @@ export function ProductForm() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [categories, setCategories] = useState<string[]>([])
+  const [packSizes, setPackSizes] = useState<string[]>([])
+  const [loadingMetadata, setLoadingMetadata] = useState(true)
   const [formData, setFormData] = useState({
     name: "",
     category: "",
+    categoryCustom: "",
     unit: "",
+    unitCustom: "",
     product_code: "",
     pv: "",
     distributor_price: "",
   })
+
+  useEffect(() => {
+    const fetchMetadata = async () => {
+      try {
+        const response = await fetch("/api/products/metadata")
+        if (response.ok) {
+          const result = await response.json()
+          setCategories(result.data.categories || [])
+          setPackSizes(result.data.packSizes || [])
+        }
+      } catch (err) {
+        console.error("Error loading metadata:", err)
+      } finally {
+        setLoadingMetadata(false)
+      }
+    }
+
+    fetchMetadata()
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,6 +52,17 @@ export function ProductForm() {
     setError(null)
 
     try {
+      // Determine final category and unit values
+      const finalCategory = formData.category === "others" ? formData.categoryCustom : formData.category
+      const finalUnit = formData.unit === "others" ? formData.unitCustom : formData.unit
+
+      if (!finalCategory) {
+        throw new Error("Please select or enter a category")
+      }
+      if (!finalUnit) {
+        throw new Error("Please select or enter a pack size")
+      }
+
       // Check if product code already exists
       const { data: existingProduct } = await supabase
         .from("products")
@@ -42,8 +77,8 @@ export function ProductForm() {
       const { error: insertError } = await supabase.from("products").insert({
         product_code: formData.product_code, // Required & Unique
         name: formData.name,
-        category: formData.category || null,
-        unit: formData.unit,
+        category: finalCategory || null,
+        unit: finalUnit,
         current_stock: 0,
         min_stock_level: 0,
         cost_price: 0,
@@ -80,7 +115,7 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="name">Product Description *</Label>
+          <Label htmlFor="name">Product Name *</Label>
           <Input
             id="name"
             type="text"
@@ -93,25 +128,58 @@ export function ProductForm() {
 
         <div className="space-y-2">
           <Label htmlFor="category">Category</Label>
-          <Input
+          <select
             id="category"
-            type="text"
             value={formData.category}
-            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            placeholder="Health Supplements, Personal Care, etc."
-          />
+            onChange={(e) => setFormData({ ...formData, category: e.target.value, categoryCustom: "" })}
+            className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-950 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <option value="">Select a category...</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+            <option value="others">+ Others (Enter custom)</option>
+          </select>
+          {formData.category === "others" && (
+            <Input
+              type="text"
+              placeholder="Enter category name"
+              value={formData.categoryCustom}
+              onChange={(e) => setFormData({ ...formData, categoryCustom: e.target.value })}
+              className="mt-2"
+            />
+          )}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="unit">Pack Size *</Label>
-          <Input
+          <select
             id="unit"
-            type="text"
             required
             value={formData.unit}
-            onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-            placeholder="bottle, kg, tube, box"
-          />
+            onChange={(e) => setFormData({ ...formData, unit: e.target.value, unitCustom: "" })}
+            className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-950 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <option value="">Select a pack size...</option>
+            {packSizes.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+            <option value="others">+ Others (Enter custom)</option>
+          </select>
+          {formData.unit === "others" && (
+            <Input
+              type="text"
+              required
+              placeholder="e.g., bottle, kg, tube, box"
+              value={formData.unitCustom}
+              onChange={(e) => setFormData({ ...formData, unitCustom: e.target.value })}
+              className="mt-2"
+            />
+          )}
         </div>
 
         <div className="space-y-2">
