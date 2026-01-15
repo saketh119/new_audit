@@ -13,7 +13,7 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    // Fetch partial payments from unbilled_stock
+    // Fetch partial payments from unbilled_stock (only with incomplete payments - due_amount > 0)
     const { data: unbilledPayments, error: unbilledError } = await supabase
       .from("unbilled_stock")
       .select(`
@@ -26,9 +26,10 @@ export async function GET() {
         total_value,
         store_name,
         created_at,
-        status
+        status,
+        settlement_status
       `)
-      .gt("amount_paid", 0)
+      .gt("due_amount", 0)
       .order("created_at", { ascending: false })
 
     if (unbilledError && unbilledError.code !== "PGRST116") {

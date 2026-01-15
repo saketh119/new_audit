@@ -49,7 +49,12 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
   // Payment State
   const [paymentOption, setPaymentOption] = useState<"no_payment" | "advance" | "full">("no_payment")
   const [amountReceived, setAmountReceived] = useState("")
-  const [paymentMode, setPaymentMode] = useState<"cash" | "upi" | "card" | "cheque" | "bank_transfer" | "other">("cash")
+  const [paymentMode, setPaymentMode] = useState<"cash" | "upi" | "card" | "cheque" | "bank_transfer" | "cash+upi" | "other">("cash")
+  
+  // Staff Selection State
+  const [selectedStaff, setSelectedStaff] = useState<{id: string; name: string} | null>(null)
+  const [staffList, setStaffList] = useState<{id: string; name: string}[]>([])
+  const [staffLoading, setStaffLoading] = useState(false)
   
   // Form Metadata
   const [storeName, setStoreName] = useState("")
@@ -86,9 +91,31 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
     if (paymentOption === "no_payment") {
       setAmountReceived("0")
     } else if (paymentOption === "full") {
-      setAmountReceived(totals.totalValue.toFixed(2))
+      setAmountReceived(Math.round(totals.totalValue).toString())
     }
   }, [paymentOption, totals.totalValue])
+
+  // Fetch staff list on component mount
+  useEffect(() => {
+    const fetchStaff = async () => {
+      try {
+        setStaffLoading(true)
+        const { data, error } = await supabase
+          .from("staff")
+          .select("id, name")
+          .order("name")
+        
+        if (error) throw error
+        setStaffList(data || [])
+      } catch (err: any) {
+        console.error("Failed to fetch staff:", err)
+      } finally {
+        setStaffLoading(false)
+      }
+    }
+
+    fetchStaff()
+  }, [])
 
   // ============================================================
   // CUSTOMER MANAGEMENT
@@ -265,6 +292,7 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
           audit_auto_included: true,
           status: "pending",
           notes: notes.trim() || null,
+          staff_id: selectedStaff?.id || null,
           created_by: userId
         }
       })
@@ -467,6 +495,24 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
               />
             </div>
             <div>
+              <Label htmlFor="staffSelect" className="text-sm font-semibold">Staff Member (Optional)</Label>
+              <Select value={selectedStaff?.id || ""} onValueChange={(staffId) => {
+                const staff = staffList.find(s => s.id === staffId)
+                setSelectedStaff(staff || null)
+              }}>
+                <SelectTrigger id="staffSelect" className="mt-1.5 h-11">
+                  <SelectValue placeholder={staffLoading ? "Loading staff..." : "Select staff member"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {staffList.map(staff => (
+                    <SelectItem key={staff.id} value={staff.id}>
+                      {staff.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
               <Label htmlFor="receivedDate" className="text-sm font-semibold">Date *</Label>
               <Input
                 id="receivedDate"
@@ -555,15 +601,45 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
                         <div className="text-xs text-slate-500">{item.product.product_code}</div>
                       </td>
                       <td className="p-3">
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={item.quantity}
-                          onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
-                          className="w-24"
-                          required
-                        />
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const qty = Math.max(0, parseInt(item.quantity) - 1)
+                              handleUpdateQuantity(item.id, qty.toString())
+                            }}
+                            className="h-8 w-8 p-0"
+                          >
+                            −
+                          </Button>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={item.quantity}
+                            onChange={(e) => {
+                              const val = e.target.value
+                              const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
+                              handleUpdateQuantity(item.id, parsed)
+                            }}
+                            className="w-16 text-center"
+                            required
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const qty = parseInt(item.quantity) + 1
+                              handleUpdateQuantity(item.id, qty.toString())
+                            }}
+                            className="h-8 w-8 p-0"
+                          >
+                            +
+                          </Button>
+                        </div>
                       </td>
                       <td className="p-3 text-sm">{formatINR(item.dp)}</td>
                       <td className="p-3 text-sm">{item.pv}</td>
@@ -654,10 +730,15 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
                       id="amountReceived"
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="1"
                       value={amountReceived}
-                      onChange={(e) => setAmountReceived(e.target.value)}
-                      placeholder="0.00"
+                      onChange={(e) => {
+                        const val = e.target.value
+                        // Parse as integer, remove leading zeros
+                        const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
+                        setAmountReceived(parsed)
+                      }}
+                      placeholder="0"
                       disabled={paymentOption === "full"}
                       className="mt-1.5 h-11"
                     />
@@ -671,6 +752,7 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
                       <SelectContent>
                         <SelectItem value="cash">Cash</SelectItem>
                         <SelectItem value="upi">UPI</SelectItem>
+                        <SelectItem value="cash+upi">Cash + UPI</SelectItem>
                         <SelectItem value="card">Card</SelectItem>
                         <SelectItem value="cheque">Cheque</SelectItem>
                         <SelectItem value="bank_transfer">Bank Transfer</SelectItem>

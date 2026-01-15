@@ -27,7 +27,6 @@ interface LineItem {
   id: string
   product: Product
   quantity: string
-  reason: string
 }
 
 interface StaffUsageEnhancedFormProps {
@@ -40,9 +39,9 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-  const [searchStaff, setSearchStaff] = useState("")
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
+  const [staffLoading, setStaffLoading] = useState(true)
   const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [productSearchOpen, setProductSearchOpen] = useState(false)
   const [productSearchValue, setProductSearchValue] = useState("")
@@ -54,61 +53,76 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
     designation: "",
     usage_date: new Date().toISOString().split("T")[0],
     recovery_method: "salary_deduction", // salary_deduction, billed, approved_consumption
+    reason: "", // Single reason for all products
+    advance_amount: "",
     notes: "",
   })
 
-  // Search staff members from staff table
-  const handleStaffSearch = async () => {
-    if (!searchStaff.trim()) return
+  // Load all active staff members on mount
+  useEffect(() => {
+    const loadStaff = async () => {
+      try {
+        setStaffLoading(true)
+        // Fetch from staff table
+        const { data, error } = await supabase
+          .from("staff")
+          .select("id, name, employee_code, phone_number, designation, is_active")
+          .eq("is_active", true)
+          .order("name")
 
-    try {
-      // Fetch from staff table (created in salary management)
-      const { data, error } = await supabase
-        .from("staff")
-        .select("*, staff_usage(quantity_used, unit_price, usage_date)")
-        .eq("is_active", true)
-        .ilike("name", `%${searchStaff}%`)
-        .limit(10)
-
-      if (error) {
-        console.error("Staff search error:", error)
-        return
-      }
-
-      // Calculate total usage for each staff member
-      const currentMonth = new Date().getMonth()
-      const currentYear = new Date().getFullYear()
-
-      const staffWithTotals = data?.map((staff: any) => {
-        const totalUsage = staff.staff_usage?.reduce(
-          (sum: number, item: any) => sum + ((item.quantity_used || 0) * (item.unit_price || 0)),
-          0
-        ) || 0
-
-        const monthlyUsage = staff.staff_usage?.filter((item: any) => {
-          const itemDate = new Date(item.usage_date)
-          return itemDate.getMonth() === currentMonth && itemDate.getFullYear() === currentYear
-        }).reduce(
-          (sum: number, item: any) => sum + ((item.quantity_used || 0) * (item.unit_price || 0)),
-          0
-        ) || 0
-
-        return {
-          id: staff.id,
-          name: staff.name,
-          employee_code: staff.employee_code || "",
-          phone_number: staff.phone_number || "",
-          designation: staff.designation || "Staff",
-          total_usage_value: totalUsage,
-          monthly_usage_value: monthlyUsage,
+        if (error) {
+          console.error("Staff load error:", error)
+          setStaffMembers([])
+          return
         }
-      }) || []
 
-      setStaffMembers(staffWithTotals)
-    } catch (err) {
-      console.error("Staff search error:", err)
+        // Get staff usage data separately
+        const staffIds = data?.map((s: any) => s.id) || []
+        const { data: usageData } = await supabase
+          .from("staff_usage")
+          .select("staff_id, quantity_used, unit_price, usage_date")
+          .in("staff_id", staffIds)
+
+        const currentMonth = new Date().getMonth()
+        const currentYear = new Date().getFullYear()
+
+        const staffWithTotals = data?.map((staff: any) => {
+          const staffUsage = usageData?.filter((u: any) => u.staff_id === staff.id) || []
+          
+          const totalUsage = staffUsage.reduce(
+            (sum: number, item: any) => sum + ((item.quantity_used || 0) * (item.unit_price || 0)),
+            0
+          )
+
+          const monthlyUsage = staffUsage.filter((item: any) => {
+            const itemDate = new Date(item.usage_date)
+            return itemDate.getMonth() === currentMonth && itemDate.getFullYear() === currentYear
+          }).reduce(
+            (sum: number, item: any) => sum + ((item.quantity_used || 0) * (item.unit_price || 0)),
+            0
+          )
+
+          return {
+            id: staff.id,
+            name: staff.name,
+            employee_code: staff.employee_code || "",
+            phone_number: staff.phone_number || "",
+            designation: staff.designation || "Staff",
+            total_usage_value: totalUsage,
+            monthly_usage_value: monthlyUsage,
+          }
+        }) || []
+
+        setStaffMembers(staffWithTotals)
+      } catch (err) {
+        console.error("Staff load error:", err)
+      } finally {
+        setStaffLoading(false)
+      }
     }
-  }
+
+    loadStaff()
+  }, [])
 
   // Select staff member
   const handleSelectStaff = (staff: StaffMember) => {
@@ -133,8 +147,7 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
   const newItem: LineItem = {
     id: Math.random().toString(36).substr(2, 9),
     product,
-    quantity: "",
-    reason: ""
+    quantity: "1"
   }
   setLineItems([...lineItems, newItem])
   setProductSearchValue("")
@@ -145,9 +158,22 @@ const handleRemoveItem = (id: string) => {
   setLineItems(lineItems.filter(item => item.id !== id))
 }
 
-const handleUpdateItem = (id: string, field: 'quantity' | 'reason', value: string) => {
+const handleUpdateItem = (id: string, value: string) => {
+  const parsed = value ? Math.max(1, Math.floor(parseFloat(value))).toString() : "1"
   setLineItems(lineItems.map(item => 
-    item.id === id ? { ...item, [field]: value } : item
+    item.id === id ? { ...item, quantity: parsed } : item
+  ))
+}
+
+const handleIncrementQty = (id: string) => {
+  setLineItems(lineItems.map(item => 
+    item.id === id ? { ...item, quantity: (parseInt(item.quantity || "1") + 1).toString() } : item
+  ))
+}
+
+const handleDecrementQty = (id: string) => {
+  setLineItems(lineItems.map(item => 
+    item.id === id ? { ...item, quantity: Math.max(1, parseInt(item.quantity || "1") - 1).toString() } : item
   ))
 }
 
@@ -157,6 +183,20 @@ const calculateGrandTotal = () => {
     const dp = item.product.distributor_price || 0
     return sum + (qty * dp)
   }, 0)
+}
+
+const calculateTotalPV = () => {
+  return lineItems.reduce((sum, item) => {
+    const qty = parseFloat(item.quantity) || 0
+    const pv = item.product.pv || 0
+    return sum + (qty * pv)
+  }, 0)
+}
+
+const generateReferenceCode = () => {
+  const date = new Date().toISOString().split('T')[0].replace(/-/g, '')
+  const random = Math.random().toString(36).substring(2, 8).toUpperCase()
+  return `SU-${date}-${random}`
 }
 
   const filteredProducts = products.filter(
@@ -186,29 +226,46 @@ const calculateGrandTotal = () => {
       return
     }
 
-    // Validate all line items have quantity and reason
-    const invalidItems = lineItems.filter(item => !item.quantity || !item.reason)
+    // Validate all line items have quantity
+    const invalidItems = lineItems.filter(item => !item.quantity || parseInt(item.quantity) <= 0)
     if (invalidItems.length > 0) {
-      setError("Please fill quantity and reason for all products")
+      setError("Please ensure all products have valid quantities")
+      setIsLoading(false)
+      return
+    }
+
+    // Validate reason is provided
+    if (!formData.reason) {
+      setError("Please select a reason for staff usage")
       setIsLoading(false)
       return
     }
 
     try {
-      // Insert multiple staff usage entries
+      const referenceCode = generateReferenceCode()
+      const advAmount = parseFloat(formData.advance_amount) || 0
+      const totalAmount = calculateGrandTotal()
+      const totalPV = calculateTotalPV()
+
+      // Insert multiple staff usage entries with same reference code
       const insertData = lineItems.map(item => ({
+        reference_code: referenceCode,
         staff_id: formData.staff_id || null,
         staff_name: formData.staff_name,
         employee_code: formData.employee_code || null,
         phone_number: formData.phone_number || null,
         designation: formData.designation || null,
         product_id: item.product.id,
-        quantity_used: parseFloat(item.quantity),
+        quantity_used: parseInt(item.quantity),
         unit_price: item.product.distributor_price || 0,
-        total_value: parseFloat(item.quantity) * (item.product.distributor_price || 0),
-        reason: item.reason,
+        total_value: parseInt(item.quantity) * (item.product.distributor_price || 0),
+        pv_value: parseInt(item.quantity) * (item.product.pv || 0),
+        reason: formData.reason,
         recovery_method: formData.recovery_method,
         usage_date: formData.usage_date,
+        advance_amount: advAmount,
+        total_bill_amount: totalAmount,
+        total_pv: totalPV,
         notes: formData.notes || null,
         status: "pending"
       }))
@@ -253,7 +310,7 @@ const calculateGrandTotal = () => {
       </CardHeader>
 
       <CardContent className="space-y-6 pt-6">
-        {/* Staff Search Section */}
+        {/* Staff Selection Section */}
         <div className="space-y-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
           <Label className="text-base font-semibold flex items-center gap-2">
             <Users className="h-4 w-4" />
@@ -262,31 +319,38 @@ const calculateGrandTotal = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="search_staff">Search Staff</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="search_staff"
-                  placeholder="Enter staff name..."
-                  value={searchStaff}
-                  onChange={(e) => setSearchStaff(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleStaffSearch()}
-                />
-                <Button type="button" onClick={handleStaffSearch} size="icon">
-                  <Search className="h-4 w-4" />
-                </Button>
-              </div>
+              <Label htmlFor="staff_select">
+                Select Staff <span className="text-red-600">*</span>
+              </Label>
+              <Select
+                value={selectedStaff?.id || ""}
+                onValueChange={(staffId) => {
+                  const staff = staffMembers.find(s => s.id === staffId)
+                  if (staff) handleSelectStaff(staff)
+                }}
+                disabled={staffLoading}
+              >
+                <SelectTrigger id="staff_select">
+                  <SelectValue placeholder={staffLoading ? "Loading staff..." : "Select staff member"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {staffMembers.map((staff) => (
+                    <SelectItem key={staff.id} value={staff.id}>
+                      {staff.name} ({staff.employee_code || 'N/A'})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="staff_name">
-                Staff Name <span className="text-red-600">*</span>
-              </Label>
+              <Label htmlFor="staff_name">Staff Name</Label>
               <Input
                 id="staff_name"
                 value={formData.staff_name}
-                onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
-                placeholder="Staff name"
-                className={selectedStaff ? "bg-purple-50" : ""}
+                disabled
+                placeholder="Auto-filled"
+                className="bg-slate-100"
               />
             </div>
 
@@ -295,9 +359,9 @@ const calculateGrandTotal = () => {
               <Input
                 id="employee_code"
                 value={formData.employee_code}
-                onChange={(e) => setFormData({ ...formData, employee_code: e.target.value })}
-                placeholder="Employee code"
-                className={selectedStaff ? "bg-purple-50" : ""}
+                disabled
+                placeholder="Auto-filled"
+                className="bg-slate-100"
               />
             </div>
 
@@ -307,50 +371,12 @@ const calculateGrandTotal = () => {
                 id="phone_number"
                 type="tel"
                 value={formData.phone_number}
-                onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
-                placeholder="Phone number"
-                className={selectedStaff ? "bg-purple-50" : ""}
+                disabled
+                placeholder="Auto-filled"
+                className="bg-slate-100"
               />
             </div>
           </div>
-
-          {/* Staff Search Results */}
-          {staffMembers.length > 0 && (
-            <div className="space-y-2">
-              <Label className="text-sm text-slate-600">👇 Click to select staff:</Label>
-              <div className="grid gap-2 max-h-40 overflow-y-auto">
-                {staffMembers.map((staff) => (
-                  <div
-                    key={staff.id}
-                    onClick={() => handleSelectStaff(staff)}
-                    className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                      selectedStaff?.id === staff.id
-                        ? "bg-purple-100 border-purple-500"
-                        : "bg-white hover:bg-slate-50 border-slate-200"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">{staff.name}</p>
-                        <p className="text-sm text-slate-600">
-                          {staff.employee_code} • {staff.designation}
-                        </p>
-                        <p className="text-xs text-slate-500">{staff.phone_number}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-medium">
-                          This Month: {formatINR(staff.monthly_usage_value)}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          Total: {formatINR(staff.total_usage_value)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Selected Staff Info */}
           {selectedStaff && (
@@ -458,7 +484,6 @@ const calculateGrandTotal = () => {
                       <th className="text-left p-3 text-sm font-semibold">PV</th>
                       <th className="text-left p-3 text-sm font-semibold">DP</th>
                       <th className="text-left p-3 text-sm font-semibold">Quantity</th>
-                      <th className="text-left p-3 text-sm font-semibold">Reason</th>
                       <th className="text-left p-3 text-sm font-semibold">Total</th>
                       <th className="text-left p-3 text-sm font-semibold">Action</th>
                     </tr>
@@ -476,33 +501,35 @@ const calculateGrandTotal = () => {
                           <td className="p-3 text-sm">₹{item.product.pv || 0}</td>
                           <td className="p-3 text-sm">₹{dp}</td>
                           <td className="p-3">
-                            <Input
-                              type="number"
-                              step="0.01"
-                              value={item.quantity}
-                              onChange={(e) => handleUpdateItem(item.id, 'quantity', e.target.value)}
-                              placeholder="0.00"
-                              className="w-24"
-                            />
-                          </td>
-                          <td className="p-3">
-                            <Select 
-                              value={item.reason} 
-                              onValueChange={(value) => handleUpdateItem(item.id, 'reason', value)}
-                            >
-                              <SelectTrigger className="w-40">
-                                <SelectValue placeholder="Select" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="personal_use">Personal Use</SelectItem>
-                                <SelectItem value="family_consumption">Family</SelectItem>
-                                <SelectItem value="testing">Testing</SelectItem>
-                                <SelectItem value="demonstration">Demo</SelectItem>
-                                <SelectItem value="gift">Gift</SelectItem>
-                                <SelectItem value="damaged_handling">Damaged</SelectItem>
-                                <SelectItem value="other">Other</SelectItem>
-                              </SelectContent>
-                            </Select>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleDecrementQty(item.id)}
+                                className="h-8 w-8 p-0"
+                              >
+                                −
+                              </Button>
+                              <Input
+                                type="number"
+                                step="1"
+                                min="1"
+                                value={item.quantity}
+                                onChange={(e) => handleUpdateItem(item.id, e.target.value)}
+                                placeholder="1"
+                                className="w-16 text-center"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleIncrementQty(item.id)}
+                                className="h-8 w-8 p-0"
+                              >
+                                +
+                              </Button>
+                            </div>
                           </td>
                           <td className="p-3 text-sm font-semibold">₹{total.toFixed(2)}</td>
                           <td className="p-3">
@@ -519,7 +546,7 @@ const calculateGrandTotal = () => {
                       )
                     })}
                     <tr className="bg-slate-50 font-bold">
-                      <td colSpan={6} className="p-3 text-right">Grand Total:</td>
+                      <td colSpan={5} className="p-3 text-right">Grand Total:</td>
                       <td className="p-3">₹{calculateGrandTotal().toFixed(2)}</td>
                       <td></td>
                     </tr>
@@ -530,36 +557,94 @@ const calculateGrandTotal = () => {
           )}
         </div>
 
-        {/* Recovery Method & Date */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="recovery_method">Recovery Method</Label>
-            <Select
-              value={formData.recovery_method}
-              onValueChange={(value) => setFormData({ ...formData, recovery_method: value })}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="salary_deduction">Salary Deduction</SelectItem>
-                <SelectItem value="billed">Will Be Billed</SelectItem>
-                <SelectItem value="approved_consumption">Approved Consumption (Free)</SelectItem>
-              </SelectContent>
-            </Select>
+        {/* Reason, Recovery Method & Financial Details */}
+        <div className="space-y-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+          <Label className="text-base font-semibold">Usage Details & Financial Information</Label>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="reason">
+                Reason for Usage <span className="text-red-600">*</span>
+              </Label>
+              <Select
+                value={formData.reason}
+                onValueChange={(value) => setFormData({ ...formData, reason: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select reason" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="personal_use">Personal use</SelectItem>
+                  <SelectItem value="damaged">Damaged</SelectItem>
+                  <SelectItem value="expired">Expired</SelectItem>
+                  <SelectItem value="store_used">FOR STORE USED</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="recovery_method">Recovery Method</Label>
+              <Select
+                value={formData.recovery_method}
+                onValueChange={(value) => setFormData({ ...formData, recovery_method: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="salary_deduction">Salary Deduction</SelectItem>
+                  <SelectItem value="billed">Will Be Billed</SelectItem>
+                  <SelectItem value="approved_consumption">Approved Consumption (Free)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="usage_date" className="flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                Usage Date <span className="text-red-600">*</span>
+              </Label>
+              <Input
+                id="usage_date"
+                type="date"
+                value={formData.usage_date}
+                onChange={(e) => setFormData({ ...formData, usage_date: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="advance_amount">Advance Amount Paid</Label>
+              <Input
+                id="advance_amount"
+                type="number"
+                step="1"
+                min="0"
+                value={formData.advance_amount}
+                onChange={(e) => {
+                  const val = e.target.value
+                  const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
+                  setFormData({ ...formData, advance_amount: parsed })
+                }}
+                placeholder="0"
+              />
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="usage_date" className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              Usage Date <span className="text-red-600">*</span>
-            </Label>
-            <Input
-              id="usage_date"
-              type="date"
-              value={formData.usage_date}
-              onChange={(e) => setFormData({ ...formData, usage_date: e.target.value })}
-            />
+          <div className="grid grid-cols-3 gap-4 p-4 bg-white rounded-lg border">
+            <div>
+              <p className="text-sm text-slate-600">Total Bill Amount</p>
+              <p className="text-xl font-bold text-blue-600">{formatINR(calculateGrandTotal())}</p>
+            </div>
+            <div>
+              <p className="text-sm text-slate-600">Total PV</p>
+              <p className="text-xl font-bold text-green-600">{calculateTotalPV().toFixed(2)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-slate-600">Due Amount</p>
+              <p className="text-xl font-bold text-orange-600">
+                {formatINR(Math.max(0, calculateGrandTotal() - (parseFloat(formData.advance_amount) || 0)))}
+              </p>
+            </div>
           </div>
 
           <div className="space-y-2">

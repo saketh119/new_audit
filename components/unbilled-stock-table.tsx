@@ -13,6 +13,8 @@ import { format } from "date-fns"
 import { supabase } from "@/lib/supabase/client"
 import { formatINR } from "@/lib/currency"
 import { EditBillingDialog } from "@/components/edit-billing-dialog"
+import { InvoiceNumberDialog } from "@/components/invoice-number-dialog"
+import { BilledRecordViewDialog } from "@/components/billed-record-view-dialog"
 
 interface UnbilledStockTableProps {
   data: (UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } })[]
@@ -23,9 +25,25 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [selectedMonth, setSelectedMonth] = useState<string>("")  // YYYY-MM format
   const [editBillingOpen, setEditBillingOpen] = useState(false)
   const [selectedRecords, setSelectedRecords] = useState<(UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } })[] | null>(null)
   const [previewRecord, setPreviewRecord] = useState<(UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } }) | null>(null)
+  const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false)
+  const [recordToBill, setRecordToBill] = useState<(UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } }) | null>(null)
+  const [billedRecordView, setBilledRecordView] = useState<(UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } }) | null>(null)
+
+  // Calculate pending count per month
+  const pendingCountByMonth = useMemo(() => {
+    const counts: { [key: string]: number } = {}
+    data.forEach(item => {
+      if (item.status === "pending") {
+        const monthKey = item.received_date.substring(0, 7)  // YYYY-MM
+        counts[monthKey] = (counts[monthKey] || 0) + 1
+      }
+    })
+    return counts
+  }, [data])
 
   const filtered = useMemo(() => {
     return data.filter((item) => {
@@ -36,9 +54,11 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
 
       const matchesStatus = statusFilter === "all" || item.status === statusFilter
 
-      return matchesSearch && matchesStatus
+      const matchesMonth = !selectedMonth || item.received_date.substring(0, 7) === selectedMonth
+
+      return matchesSearch && matchesStatus && matchesMonth
     })
-  }, [data, search, statusFilter])
+  }, [data, search, statusFilter, selectedMonth])
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -46,6 +66,8 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
         return "bg-yellow-100 text-yellow-800 border-yellow-300"
       case "billed":
         return "bg-green-100 text-green-800 border-green-300"
+      case "closed":
+        return "bg-blue-100 text-blue-800 border-blue-300"
       case "cancelled":
         return "bg-red-100 text-red-800 border-red-300"
       default:
@@ -53,8 +75,39 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
     }
   }
 
-  const handleStatusUpdate = async (recordId: string, status: "billed" | "cancelled") => {
-    if (!confirm(`Mark this record as ${status === "cancelled" ? "returned" : "billed"}?`)) return
+  const handleBillClick = (record: UnbilledStock & { products?: { id: string; name: string; category: string | null; unit: string } }) => {
+    setRecordToBill(record)
+    setInvoiceDialogOpen(true)
+  }
+
+  const handleMarkBilled = async (invoiceNumber: string) => {
+    if (!recordToBill) return
+
+    setLoading(recordToBill.id)
+    try {
+      const { error } = await supabase
+        .from("unbilled_stock")
+        .update({
+          status: "closed",
+          billing_reference: invoiceNumber,
+          settlement_status: "fully_settled",
+          settlement_date: new Date().toISOString(),
+        })
+        .eq("id", recordToBill.id)
+
+      if (error) throw error
+      router.refresh()
+    } catch (error) {
+      console.error("Error marking as billed:", error)
+      throw error
+    } finally {
+      setLoading(null)
+      setRecordToBill(null)
+    }
+  }
+
+  const handleStatusUpdate = async (recordId: string, status: "cancelled") => {
+    if (!confirm(`Mark this record as returned?`)) return
 
     setLoading(recordId)
     try {
@@ -80,7 +133,7 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
@@ -89,6 +142,27 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
           />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Calendar className="h-4 w-4 text-slate-500" />
+          <Input
+            type="month"
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            className="h-10 w-40"
+          />
+          {selectedMonth && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedMonth("")}
+              className="h-10 px-2"
+            >
+              Clear
+            </Button>
+          )}
         </div>
 
         <div className="flex gap-2">
@@ -104,7 +178,7 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
             onClick={() => setStatusFilter("pending")}
             className="min-w-25"
           >
-            Pending
+            Pending {pendingCountByMonth[selectedMonth] ? `(${pendingCountByMonth[selectedMonth]})` : ""}
           </Button>
           <Button
             variant={statusFilter === "billed" ? "default" : "outline"}
@@ -112,6 +186,13 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
             className="min-w-25"
           >
             Billed
+          </Button>
+          <Button
+            variant={statusFilter === "closed" ? "default" : "outline"}
+            onClick={() => setStatusFilter("closed")}
+            className="min-w-25"
+          >
+            Closed
           </Button>
           <Button
             variant={statusFilter === "cancelled" ? "default" : "outline"}
@@ -188,17 +269,17 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
                   </TableCell>
                   <TableCell className="sticky right-0 z-10 bg-white">
                     <div className="flex items-center justify-end gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setPreviewRecord(record)}
-                        className="h-8 w-8 p-0 hover:text-blue-600"
-                        title="Preview"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      {record.status === "pending" && (
+                      {record.status === "pending" ? (
                         <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setPreviewRecord(record)}
+                            className="h-8 w-8 p-0 hover:text-blue-600"
+                            title="Preview"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
                           <Button
                             size="sm"
                             variant="ghost"
@@ -212,7 +293,7 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => handleStatusUpdate(record.id, "billed")}
+                            onClick={() => handleBillClick(record)}
                             disabled={loading === record.id}
                             className="gap-1 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800 hover:border-green-300 h-8"
                           >
@@ -231,6 +312,17 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
                             <span className="hidden sm:inline">Returned</span>
                           </Button>
                         </>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setBilledRecordView(record)}
+                          className="h-8 px-2 hover:text-blue-600"
+                          title="View Details"
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          <span className="text-xs">View</span>
+                        </Button>
                       )}
                     </div>
                   </TableCell>
@@ -325,6 +417,30 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
             </div>
           </DialogContent>
         </Dialog>
+      )}
+
+      {/* Invoice Number Dialog */}
+      {recordToBill && (
+        <InvoiceNumberDialog
+          isOpen={invoiceDialogOpen}
+          onClose={() => {
+            setInvoiceDialogOpen(false)
+            setRecordToBill(null)
+          }}
+          onConfirm={handleMarkBilled}
+          recordId={recordToBill.id}
+          customerName={recordToBill.customer_name || "Walk-in Customer"}
+        />
+      )}
+
+      {/* Billed Record View Dialog */}
+      {billedRecordView && (
+        <BilledRecordViewDialog
+          isOpen={!!billedRecordView}
+          onClose={() => setBilledRecordView(null)}
+          record={billedRecordView}
+          onUpdate={() => router.refresh()}
+        />
       )}
     </div>
   )

@@ -34,6 +34,12 @@ export default async function StaffUsagePage() {
     )
     .order("created_at", { ascending: false })
 
+  // Calculate summary values
+  const totalValue = staffUsage?.reduce((sum, item) => sum + (item.total_value || 0), 0) || 0
+  const approvedValue = staffUsage?.filter(item => item.status === 'approved').reduce((sum, item) => sum + (item.total_value || 0), 0) || 0
+  const rejectedValue = staffUsage?.filter(item => item.status === 'rejected').reduce((sum, item) => sum + (item.total_value || 0), 0) || 0
+  const pendingValue = staffUsage?.filter(item => item.status === 'pending').reduce((sum, item) => sum + (item.total_value || 0), 0) || 0
+
   return (
     <div className="space-y-8">
       <div className="page-header">
@@ -49,6 +55,42 @@ export default async function StaffUsagePage() {
             </Link>
           </Button>
         </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardDescription>Total Staff Usage</CardDescription>
+            <CardTitle className="text-2xl font-bold text-slate-900">
+              ₹{totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-3">
+            <CardDescription>Approved Value</CardDescription>
+            <CardTitle className="text-2xl font-bold text-green-600">
+              ₹{approvedValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-3">
+            <CardDescription>Pending Value</CardDescription>
+            <CardTitle className="text-2xl font-bold text-yellow-600">
+              ₹{pendingValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-3">
+            <CardDescription>Rejected Value</CardDescription>
+            <CardTitle className="text-2xl font-bold text-red-600">
+              ₹{rejectedValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </CardTitle>
+          </CardHeader>
+        </Card>
       </div>
 
       <Card>

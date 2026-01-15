@@ -285,11 +285,15 @@ export function EditBillingDialog({ isOpen, onClose, data, groupLabel }: EditBil
                     <Input
                       id="amountPaid"
                       type="number"
-                      step="0.01"
+                      step="1"
                       min="0"
                       max={totalValue}
                       value={amountPaid}
-                      onChange={(e) => setAmountPaid(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
+                        setAmountPaid(parsed)
+                      }}
                       onWheel={handleWheelOnNumberInput}
                     />
                   </div>

@@ -295,9 +295,13 @@ export function UnbilledSettlementDialog({
                   type="number"
                   min="0"
                   max={selectedTotals.totalDue}
-                  step="0.01"
+                  step="1"
                   value={amountToSettle}
-                  onChange={(e) => setAmountToSettle(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
+                    setAmountToSettle(parsed)
+                  }}
                   placeholder={`Max: ${formatINR(selectedTotals.totalDue)}`}
                   required
                 />

@@ -36,7 +36,7 @@ export interface UnbilledStock {
   supplier: string | null
   received_date: string
   notes: string | null
-  status: "pending" | "billed" | "cancelled"
+  status: "pending" | "billed" | "closed" | "cancelled"
   customer_id?: string | null
   customer_name?: string | null
   customer_mobile?: string | null

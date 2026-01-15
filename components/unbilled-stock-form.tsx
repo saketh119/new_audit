@@ -642,20 +642,21 @@ export function UnbilledStockForm({ products, customers: initialCustomers, userI
               <Input
                 id="amountPaid"
                 type="number"
-                step="0.01"
+                step="1"
                 min="0"
                 max={totalAmount}
                 value={formData.amountPaid}
                 onChange={(e) => {
-                  const value = parseFloat(e.target.value) || 0
+                  const val = e.target.value
+                  const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : "0"
                   setFormData({
                     ...formData,
-                    amountPaid: e.target.value,
-                    dueAmount: Math.max(0, totalAmount - value).toString(),
+                    amountPaid: parsed,
+                    dueAmount: Math.max(0, totalAmount - parseInt(parsed)).toString(),
                   })
                 }}
                 onWheel={handleWheelOnNumberInput}
-                placeholder="0.00"
+                placeholder="0"
               />
             </div>
 

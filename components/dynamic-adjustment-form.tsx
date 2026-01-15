@@ -237,14 +237,40 @@ export function DynamicAdjustmentForm({ products, userId }: DynamicAdjustmentFor
               <Label htmlFor="quantity">
                 Adjustment Quantity <span className="text-red-600">*</span>
               </Label>
-              <Input
-                id="quantity"
-                type="number"
-                step="0.01"
-                value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                placeholder="0.00"
-              />
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFormData({ ...formData, quantity: Math.max(0, parseInt(formData.quantity || "0") - 1).toString() })}
+                  className="h-10 w-10 p-0"
+                >
+                  −
+                </Button>
+                <Input
+                  id="quantity"
+                  type="number"
+                  step="1"
+                  min="0"
+                  value={formData.quantity}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
+                    setFormData({ ...formData, quantity: parsed })
+                  }}
+                  placeholder="0"
+                  className="text-center"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFormData({ ...formData, quantity: (parseInt(formData.quantity || "0") + 1).toString() })}
+                  className="h-10 w-10 p-0"
+                >
+                  +
+                </Button>
+              </div>
             </div>
           </div>
 
