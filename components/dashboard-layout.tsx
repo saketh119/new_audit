@@ -152,6 +152,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SupabaseUser | null>(null)
   const [profile, setProfile] = useState<{ full_name?: string; role?: string } | null>(null)
   const [isClient, setIsClient] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   
   // Store open state for each dropdown - initialize with default, load from localStorage in useEffect
@@ -163,6 +164,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   // Mark as client-side and load localStorage state
   useEffect(() => {
     setIsClient(true)
+    setMounted(true)
     const saved = localStorage.getItem('sidebar-open-groups')
     if (saved) {
       try {
@@ -292,6 +294,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const toggleGroup = (groupName: string) => {
     setOpenGroups(prev => ({ ...prev, [groupName]: !prev[groupName] }))
   }
+
+  // Avoid SSR/CSR ID mismatches from Radix components by delaying render until mounted
+  if (!mounted) return null
 
   const isChildActive = (group: NavItem) => {
     return group.children?.some(child => child.href && (pathname === child.href || pathname.startsWith(child.href + '/')))
@@ -598,7 +603,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <SheetContent side="left" className="w-72 p-0">
             <div className="flex h-full flex-col">
               <div className="flex h-16 items-center gap-3 border-b px-6 bg-linear-to-r from-slate-900 via-cyan-900 to-slate-900 shadow-lg">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm">
                   <Shield className="h-5 w-5 text-white" />
                 </div>
                 <div>
@@ -619,9 +624,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </nav>
               <div className="border-t p-4 space-y-2 bg-slate-50/50">
                 {profile && (
-                  <div className="mb-3 px-3 py-3 bg-gradient-to-br from-slate-100 to-slate-50 rounded-xl border border-slate-200 shadow-sm">
+                  <div className="mb-3 px-3 py-3 bg-linear-to-br from-slate-100 to-slate-50 rounded-xl border border-slate-200 shadow-sm">
                     <div className="flex items-center gap-2.5">
-                      <div className="h-9 w-9 rounded-full bg-gradient-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
+                      <div className="h-9 w-9 rounded-full bg-linear-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
                         <User className="h-4 w-4 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -658,7 +663,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </SheetContent>
         </Sheet>
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-slate-800 to-cyan-900 shadow-md">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-slate-800 to-cyan-900 shadow-md">
             <Shield className="h-4 w-4 text-cyan-400" />
           </div>
           <span className="font-bold text-slate-800 text-base">Stock Audit Pro</span>
@@ -668,13 +673,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
         <aside className={cn(
-          "hidden flex-col border-r bg-gradient-to-b from-white to-slate-50/50 lg:flex shadow-lg transition-all duration-300 relative",
+          "hidden flex-col border-r bg-linear-to-b from-white to-slate-50/50 lg:flex shadow-lg transition-all duration-300 relative",
           sidebarCollapsed ? "w-20" : "w-72"
         )}>
-          <div className="flex h-16 items-center gap-3 border-b px-6 bg-gradient-to-r from-slate-900 via-cyan-900 to-slate-900 shadow-lg">
+          <div className="flex h-16 items-center gap-3 border-b px-6 bg-linear-to-r from-slate-900 via-cyan-900 to-slate-900 shadow-lg">
             {!sidebarCollapsed && (
               <>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm">
                   <Shield className="h-5 w-5 text-white" />
                 </div>
                 <div>
@@ -684,7 +689,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </>
             )}
             {sidebarCollapsed && (
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm mx-auto">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400 to-cyan-500 shadow-lg backdrop-blur-sm mx-auto">
                 <Shield className="h-5 w-5 text-white" />
               </div>
             )}
@@ -717,9 +722,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </nav>
           <div className={cn("border-t bg-slate-50/50 space-y-2 backdrop-blur-sm", sidebarCollapsed ? "p-2" : "p-4")}>
             {!sidebarCollapsed && profile && (
-              <div className="mb-3 px-3 py-3 bg-gradient-to-br from-slate-100 to-slate-50 rounded-xl border border-slate-200 shadow-sm">
+              <div className="mb-3 px-3 py-3 bg-linear-to-br from-slate-100 to-slate-50 rounded-xl border border-slate-200 shadow-sm">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-full bg-gradient-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
+                  <div className="h-9 w-9 rounded-full bg-linear-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
                     <User className="h-4 w-4 text-white" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -736,7 +741,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="flex items-center justify-center mb-2">
-                      <div className="h-10 w-10 rounded-full bg-gradient-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
+                      <div className="h-10 w-10 rounded-full bg-linear-to-br from-slate-700 to-cyan-800 flex items-center justify-center shadow-md ring-2 ring-cyan-100">
                         <User className="h-4 w-4 text-white" />
                       </div>
                     </div>
@@ -807,7 +812,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
         {/* Main Content */}
         <main className="flex-1 overflow-auto">
-          <div className="container mx-auto p-6 md:p-8 lg:p-10 max-w-[1600px]">{children}</div>
+          <div className="container mx-auto p-6 md:p-8 lg:p-10 max-w-400">{children}</div>
         </main>
       </div>
     </div>

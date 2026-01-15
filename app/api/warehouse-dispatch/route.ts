@@ -39,6 +39,16 @@ export async function POST(req: Request) {
 
     console.log('Creating dispatch for warehouse:', warehouse_name.trim())
 
+    // Parse and validate amount_paid
+    let parsedAmountPaid = 0
+    if (amount_paid !== undefined && amount_paid !== null && amount_paid !== '') {
+      const parsed = parseFloat(String(amount_paid))
+      if (isNaN(parsed)) {
+        return NextResponse.json({ error: "Amount paid must be a valid number" }, { status: 400 })
+      }
+      parsedAmountPaid = Math.max(0, parsed) // Ensure non-negative
+    }
+
     const dispatchInsert = await supabase
       .from("warehouse_dispatch")
       .insert({
@@ -46,7 +56,7 @@ export async function POST(req: Request) {
         customer_id: customer_id || null,
         dispatch_date: dispatch_date || new Date().toISOString().slice(0,10),
         notes: notes || null,
-        amount_paid: Number(amount_paid || 0),
+        amount_paid: parsedAmountPaid,
         status: "open",
         all_returned: false,
         created_by: user.id,

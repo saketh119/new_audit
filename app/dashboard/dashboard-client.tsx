@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
+import { PartialPaymentsDashboard } from "@/components/partial-payments-dashboard"
 import {
   Tooltip,
   TooltipContent,
@@ -567,6 +568,9 @@ export function DashboardClient({ initialHealth, userName }: DashboardClientProp
           </Card>
         </Link>
       </div>
+
+      {/* Advance & Partial Payments Dashboard - At the end */}
+      <PartialPaymentsDashboard />
     </div>
   )
 }
