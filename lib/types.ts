@@ -46,7 +46,7 @@ export interface UnbilledStock {
   pv_total?: number
   pv_value?: number
   reference_number?: string | null
-  payment_mode?: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "other" | null
+  payment_mode?: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "cash+upi" | "other" | null
   settlement_status?: "pending" | "partial_settled" | "fully_settled" | "closed"
   settlement_date?: string | null
   settlement_notes?: string | null
@@ -67,7 +67,7 @@ export interface UnbilledSettlementHistory {
   settlement_type: "full_billed" | "partial_billed" | "payment_received" | "cancelled"
   amount_settled: number
   quantity_settled?: number | null
-  payment_mode?: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "other" | null
+  payment_mode?: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "cash+upi" | "other" | null
   payment_reference?: string | null
   billing_reference?: string | null
   notes?: string | null
