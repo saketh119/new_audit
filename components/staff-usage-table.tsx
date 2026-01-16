@@ -7,10 +7,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
-import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package } from "lucide-react"
+import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2, DollarSign } from "lucide-react"
 import { format } from "date-fns"
 import { supabase } from "@/lib/supabase/client"
 import { formatINR } from "@/lib/currency"
+import { StaffUsageReturnModal } from "./staff-usage-return-modal"
+import { StaffUsagePaymentModal } from "./staff-usage-payment-modal"
+import { StaffUsageDetailsModal } from "./staff-usage-details-modal"
+import { StaffUsageBillingModal } from "./staff-usage-billing-modal"
 
 interface StaffUsageTableProps {
   data: (StaffUsage & { products?: { id: string; name: string; category: string | null; unit: string } })[]
@@ -24,6 +28,12 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
   const [loading, setLoading] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
+  
+  // Modal states
+  const [returnModal, setReturnModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
+  const [paymentModal, setPaymentModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
+  const [detailsModal, setDetailsModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
+  const [billingModal, setBillingModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
 
   const filtered = data.filter((item) => {
     const matchesSearch =
@@ -120,28 +130,28 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
           <Button
             variant={statusFilter === "all" ? "default" : "outline"}
             onClick={() => setStatusFilter("all")}
-            className="min-w-[80px]"
+            className="min-w-20"
           >
             All
           </Button>
           <Button
             variant={statusFilter === "pending" ? "default" : "outline"}
             onClick={() => setStatusFilter("pending")}
-            className="min-w-[100px]"
+            className="min-w-25"
           >
             Pending
           </Button>
           <Button
             variant={statusFilter === "approved" ? "default" : "outline"}
             onClick={() => setStatusFilter("approved")}
-            className="min-w-[100px]"
+            className="min-w-25"
           >
             Approved
           </Button>
           <Button
             variant={statusFilter === "rejected" ? "default" : "outline"}
             onClick={() => setStatusFilter("rejected")}
-            className="min-w-[100px]"
+            className="min-w-25"
           >
             Rejected
           </Button>
@@ -159,13 +169,14 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
               <TableHead>Reason</TableHead>
               <TableHead>Usage Date</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Billing</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                <TableCell colSpan={9} className="text-center py-8 text-slate-500">
                   No staff usage records found
                 </TableCell>
               </TableRow>
@@ -227,16 +238,62 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center justify-end gap-2">
+                      {(item as any).salary_deduction_status === "billed" && (item as any).invoice_number ? (
+                        <Badge className="bg-blue-100 text-blue-800 text-xs">
+                          Billed: {(item as any).invoice_number}
+                        </Badge>
+                      ) : (item as any).salary_deduction_status === "deducted" ? (
+                        <Badge className="bg-green-100 text-green-800 text-xs">
+                          Salary Deduction
+                        </Badge>
+                      ) : item.status === "approved" ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setBillingModal({ isOpen: true, staffUsageId: item.id })}
+                          className="h-7 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
+                        >
+                          Mark Billed
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-1">
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => setExpandedRow(expandedRow === item.id ? null : item.id)}
+                          onClick={() => setDetailsModal({ isOpen: true, staffUsageId: item.id })}
                           className="h-8 w-8 p-0"
                           title="View Details"
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
+                        {item.status === "approved" && (item as any).return_status !== "full_return" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setReturnModal({ isOpen: true, staffUsageId: item.id })}
+                            className="gap-1 h-8 text-xs border-orange-200 text-orange-700 hover:bg-orange-50"
+                            title="Record return"
+                          >
+                            <Undo2 className="h-3 w-3" />
+                            Return
+                          </Button>
+                        )}
+                        {(item as any).remaining_due > 0 && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setPaymentModal({ isOpen: true, staffUsageId: item.id })}
+                            className="gap-1 h-8 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                            title="Record payment"
+                          >
+                            <DollarSign className="h-3 w-3" />
+                            Pay
+                          </Button>
+                        )}
                         {canApprove && item.status === "pending" && (
                           <>
                             <Button
@@ -244,20 +301,18 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
                               variant="outline"
                               onClick={() => handleApproval(item.id, "approved")}
                               disabled={loading === item.id}
-                              className="gap-2 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800 hover:border-green-300"
+                              className="gap-1 h-8 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800 hover:border-green-300"
                             >
                               <Check className="h-4 w-4" />
-                              Approve
                             </Button>
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={() => handleApproval(item.id, "rejected")}
                               disabled={loading === item.id}
-                              className="gap-2 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800 hover:border-red-300"
+                              className="gap-1 h-8 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800 hover:border-red-300"
                             >
                               <X className="h-4 w-4" />
-                              Reject
                             </Button>
                           </>
                         )}
@@ -305,6 +360,55 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
           </TableBody>
         </Table>
       </div>
+
+      {/* Modals */}
+      {returnModal.isOpen && returnModal.staffUsageId && (
+        <StaffUsageReturnModal
+          staffUsageId={returnModal.staffUsageId}
+          isOpen={returnModal.isOpen}
+          onClose={() => setReturnModal({ isOpen: false, staffUsageId: null })}
+          staffUsageData={filtered.find((item) => item.id === returnModal.staffUsageId) as any}
+          onSuccess={() => {
+            setReturnModal({ isOpen: false, staffUsageId: null })
+            router.refresh()
+          }}
+        />
+      )}
+
+      {paymentModal.isOpen && paymentModal.staffUsageId && (
+        <StaffUsagePaymentModal
+          staffUsageId={paymentModal.staffUsageId}
+          isOpen={paymentModal.isOpen}
+          onClose={() => setPaymentModal({ isOpen: false, staffUsageId: null })}
+          staffUsageData={filtered.find((item) => item.id === paymentModal.staffUsageId) as any}
+          onSuccess={() => {
+            setPaymentModal({ isOpen: false, staffUsageId: null })
+            router.refresh()
+          }}
+        />
+      )}
+
+      {detailsModal.isOpen && detailsModal.staffUsageId && (
+        <StaffUsageDetailsModal
+          staffUsageId={detailsModal.staffUsageId}
+          isOpen={detailsModal.isOpen}
+          onClose={() => setDetailsModal({ isOpen: false, staffUsageId: null })}
+          staffUsageData={filtered.find((item) => item.id === detailsModal.staffUsageId) as any}
+        />
+      )}
+
+      {billingModal.isOpen && billingModal.staffUsageId && (
+        <StaffUsageBillingModal
+          staffUsageId={billingModal.staffUsageId}
+          isOpen={billingModal.isOpen}
+          onClose={() => setBillingModal({ isOpen: false, staffUsageId: null })}
+          staffUsageData={filtered.find((item) => item.id === billingModal.staffUsageId) as any}
+          onSuccess={() => {
+            setBillingModal({ isOpen: false, staffUsageId: null })
+            router.refresh()
+          }}
+        />
+      )}
     </div>
   )
 }

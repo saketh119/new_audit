@@ -738,6 +738,7 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
                         const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
                         setAmountReceived(parsed)
                       }}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="0"
                       disabled={paymentOption === "full"}
                       className="mt-1.5 h-11"

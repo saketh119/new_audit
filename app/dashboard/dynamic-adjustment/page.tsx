@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Plus, RefreshCw, TrendingUp, TrendingDown } from "lucide-react"
 import Link from "next/link"
 import { formatINR } from "@/lib/currency"
-import { Badge } from "@/components/ui/badge"
+import { DynamicAdjustmentsTable } from "@/components/dynamic-adjustments-table"
 
 export const revalidate = 30
 
@@ -116,71 +116,7 @@ export default async function DynamicAdjustmentPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="enterprise-table w-full">
-                <thead className="bg-slate-50 border-b">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Date</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Invoice #</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Product</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Type</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Quantity</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Value</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Reference</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {adjustments.map((adj: any) => (
-                    <tr key={adj.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 text-sm">
-                        {new Date(adj.adjustment_date).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 text-sm font-medium text-blue-900">
-                        {adj.invoice_number}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div>
-                          <p className="text-sm font-medium text-slate-900">{adj.products?.name}</p>
-                          <p className="text-xs text-slate-500">{adj.products?.product_code}</p>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        {adj.adjustment_type === "increase" ? (
-                          <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            Increase
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
-                            <TrendingDown className="h-3 w-3 mr-1" />
-                            Decrease
-                          </Badge>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-sm font-normal">
-                        {adj.adjustment_type === "increase" ? "+" : "-"}
-                        {adj.quantity_adjusted} {adj.products?.unit}
-                      </td>
-                      <td className="px-4 py-3 text-sm font-medium">
-                        <span className={adj.adjustment_type === "increase" ? "text-emerald-600" : "text-red-600"}>
-                          {adj.adjustment_type === "increase" ? "+" : "-"}
-                          {formatINR(adj.adjustment_value)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-500">
-                        {adj.reference_type?.replace(/_/g, " ") || "N/A"}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                          {adj.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DynamicAdjustmentsTable adjustments={adjustments} />
           )}
         </CardContent>
       </Card>

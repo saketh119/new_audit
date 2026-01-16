@@ -84,6 +84,8 @@ export interface StaffUsage {
   staff_name?: string | null
   staff_mobile?: string | null
   salary_deduction_status?: "pending" | "deducted" | "billed"
+  invoice_number?: string | null
+  billed_at?: string | null
   usage_date: string
   purpose: string | null
   approved_by: string | null
@@ -91,6 +93,21 @@ export interface StaffUsage {
   created_at: string
   updated_at: string
   products?: Product
+  unit_price?: number
+  total_value?: number
+  total_bill_amount?: number
+  advance_amount?: number
+  return_status?: "no_return" | "partial_return" | "full_return"
+  returned_items?: any
+  total_return_value?: number
+  return_date?: string
+  return_notes?: string
+  payment_status?: "pending" | "partial" | "completed"
+  payment_history?: any
+  total_paid_amount?: number
+  last_payment_date?: string
+  remaining_due?: number
+  final_bill_amount?: number
 }
 
 export interface WarehouseDue {
@@ -543,6 +560,24 @@ export interface AdvanceRepayment {
   repayment_date: string
   amount: number // Amount in INR (₹)
   created_at: string
+}
+
+export interface StaffUsageDeduction {
+  id: string
+  staff_id: string
+  staff_usage_id: string
+  deduction_amount: number // Amount in INR (₹)
+  deduction_date: string
+  status: 'pending' | 'settled' | 'cancelled'
+  settled_in_salary_transaction_id: string | null
+  settled_date: string | null
+  settled_by: string | null
+  settlement_notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  staff?: Staff
+  staff_usage?: StaffUsage
 }
 
 // ============================================

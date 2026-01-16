@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase/client"
-import type { Staff, SalaryAdvance } from "@/lib/types"
+import type { Staff, SalaryAdvance, StaffUsageDeduction } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -26,6 +26,8 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
   const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null)
   const [pendingAdvances, setPendingAdvances] = useState<SalaryAdvance[]>([])
   const [selectedAdvances, setSelectedAdvances] = useState<string[]>([])
+  const [pendingDeductions, setPendingDeductions] = useState<StaffUsageDeduction[]>([])
+  const [selectedDeductions, setSelectedDeductions] = useState<string[]>([])
   
   const currentDate = new Date()
   const currentMonth = currentDate.getMonth() + 1
@@ -46,17 +48,19 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
     remarks: "",
   })
 
-  // Load staff and get pending advances
+  // Load staff and get pending advances and deductions
   useEffect(() => {
     if (formData.staff_id) {
       const staff = staffList.find((s) => s.id === formData.staff_id)
       setSelectedStaff(staff || null)
       
-      // Load pending advances
+      // Load pending advances and deductions
       loadPendingAdvances(formData.staff_id)
+      loadPendingDeductions(formData.staff_id)
     } else {
       setSelectedStaff(null)
       setPendingAdvances([])
+      setPendingDeductions([])
     }
   }, [formData.staff_id])
 
@@ -76,6 +80,34 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
     }
   }
 
+  const loadPendingDeductions = async (staffId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("staff_usage_deductions")
+        .select(`
+          *,
+          staff_usage:staff_usage_id (
+            id,
+            staff_name,
+            usage_date,
+            purpose,
+            products:product_id (name)
+          )
+        `)
+        .eq("staff_id", staffId)
+        .eq("status", "pending")
+        .order("deduction_date", { ascending: true })
+
+      if (error) throw error
+      setPendingDeductions(data || [])
+      
+      // Auto-select all pending deductions by default
+      setSelectedDeductions(data?.map((d: any) => d.id) || [])
+    } catch (err) {
+      console.error("Failed to load deductions:", err)
+    }
+  }
+
   const staffList = staff.filter((s) => s.is_active)
 
   // Calculate salary components
@@ -86,6 +118,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
         presentDays: 0,
         grossSalary: 0,
         advanceDeduction: 0,
+        staffUsageDeduction: 0,
         otherDeductions: 0,
         totalDeductions: 0,
         overtimeAmount: 0,
@@ -111,8 +144,14 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
       return sum + (advance?.monthly_deduction || 0)
     }, 0)
 
+    // Calculate staff usage deduction from selected deductions
+    const staffUsageDeduction = selectedDeductions.reduce((sum, dedId) => {
+      const deduction = pendingDeductions.find((d) => d.id === dedId)
+      return sum + (deduction?.deduction_amount || 0)
+    }, 0)
+
     const otherDeductions = parseFloat(formData.other_deductions) || 0
-    const totalDeductions = advanceDeduction + otherDeductions
+    const totalDeductions = advanceDeduction + staffUsageDeduction + otherDeductions
 
     const overtimeAmount = parseFloat(formData.overtime_amount) || 0
     const bonusAmount = parseFloat(formData.bonus_amount) || 0
@@ -125,6 +164,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
       presentDays,
       grossSalary,
       advanceDeduction,
+      staffUsageDeduction,
       otherDeductions,
       totalDeductions,
       overtimeAmount,
@@ -133,7 +173,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
       netSalary,
       perDaySalary,
     }
-  }, [selectedStaff, formData, selectedAdvances, pendingAdvances])
+  }, [selectedStaff, formData, selectedAdvances, pendingAdvances, selectedDeductions, pendingDeductions])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -208,6 +248,21 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
               })
               .eq("id", advId)
           }
+        }
+      }
+
+      // Update staff usage deductions to settled status
+      if (selectedDeductions.length > 0 && transaction) {
+        for (const dedId of selectedDeductions) {
+          await supabase
+            .from("staff_usage_deductions")
+            .update({
+              status: "settled",
+              settled_in_salary_transaction_id: transaction.id,
+              settled_date: formData.payment_date,
+              settled_by: userId,
+            })
+            .eq("id", dedId)
         }
       }
 
@@ -416,6 +471,51 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
             </Card>
           )}
 
+          {/* Previous Deductions (Staff Usage) */}
+          {pendingDeductions.length > 0 && (
+            <Card className="border-l-4 border-l-red-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-red-600" />
+                  Previous Deductions ({pendingDeductions.length})
+                </CardTitle>
+                <CardDescription>Staff usage deductions to be settled from this salary</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {pendingDeductions.map((deduction: any) => (
+                  <div key={deduction.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id={`deduction-${deduction.id}`}
+                        checked={selectedDeductions.includes(deduction.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedDeductions([...selectedDeductions, deduction.id])
+                          } else {
+                            setSelectedDeductions(selectedDeductions.filter((id) => id !== deduction.id))
+                          }
+                        }}
+                        className="h-4 w-4"
+                      />
+                      <label htmlFor={`deduction-${deduction.id}`} className="cursor-pointer">
+                        <div className="text-sm">
+                          <div className="font-medium">
+                            {deduction.staff_usage?.products?.name || "Product"} - {formatINR(deduction.deduction_amount)}
+                          </div>
+                          <div className="text-xs text-red-700">
+                            Date: {new Date(deduction.deduction_date).toLocaleDateString()} | Purpose: {deduction.staff_usage?.purpose || "-"}
+                          </div>
+                        </div>
+                      </label>
+                    </div>
+                    <Badge variant="destructive">{deduction.status}</Badge>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
           {/* Additions & Deductions */}
           <Card className="border-l-4 border-l-green-500">
             <CardHeader className="pb-3">
@@ -490,6 +590,10 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
                 <div className="flex justify-between text-sm">
                   <span className="text-red-600">- Advance Deduction:</span>
                   <span className="font-semibold text-red-600">{formatINR(calculations.advanceDeduction)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-red-600">- Staff Usage Deduction:</span>
+                  <span className="font-semibold text-red-600">{formatINR(calculations.staffUsageDeduction)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-red-600">- Other Deductions:</span>

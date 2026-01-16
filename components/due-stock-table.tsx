@@ -14,7 +14,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
-import { CheckCircle, Clock, AlertCircle } from "lucide-react"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { CheckCircle, Clock, AlertCircle, Truck, CheckCheck } from "lucide-react"
 import { toast } from "sonner"
 
 interface DueStockItem {
@@ -33,6 +41,8 @@ interface DueStockItem {
   delivery_notes: string
   reason: string
   batch_reference?: string
+  dispatch_status?: string | null
+  dispatch_date?: string | null
   created_at: string
   customers: {
     id: string
@@ -58,6 +68,14 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
   const [filterReason, setFilterReason] = useState("all")
   const [sortBy, setSortBy] = useState("due_date") // due_date, customer, amount
   const [markingAsDelivered, setMarkingAsDelivered] = useState<string | null>(null)
+  
+  // Dispatch dialog state
+  const [dispatchDialog, setDispatchDialog] = useState<{ isOpen: boolean; itemId: string | null; customerName: string }>({
+    isOpen: false,
+    itemId: null,
+    customerName: "",
+  })
+  const [isDispatchLoading, setIsDispatchLoading] = useState(false)
 
   // Drag to scroll state
   const [isDragging, setIsDragging] = useState(false)
@@ -154,6 +172,47 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
       toast.error(error.message || "Failed to mark as delivered")
     } finally {
       setMarkingAsDelivered(null)
+    }
+  }
+
+  const handleMarkAsDispatched = async (itemId: string, customerName: string) => {
+    setIsDispatchLoading(true)
+    try {
+      const response = await fetch(`/api/customers/due-stock/${itemId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dispatch_status: "dispatched",
+          dispatch_date: new Date().toISOString(),
+        }),
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error)
+      }
+
+      // Update local state - add dispatch_date field
+      setItems(
+        items.map((item) =>
+          item.id === itemId
+            ? {
+                ...item,
+                dispatch_status: "dispatched",
+                dispatch_date: new Date().toISOString().split("T")[0],
+              }
+            : item
+        )
+      )
+
+      toast.success(`Marked as dispatched for ${customerName}`)
+      setDispatchDialog({ isOpen: false, itemId: null, customerName: "" })
+      router.refresh()
+    } catch (error: any) {
+      toast.error(error.message || "Failed to mark as dispatched")
+    } finally {
+      setIsDispatchLoading(false)
     }
   }
 
@@ -370,18 +429,42 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
                     </td>
                     <td className="px-4 py-3 border-r border-slate-200">{getStatusBadge(item)}</td>
                     <td className="px-4 py-3 text-right">
-                      {!item.is_delivered && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            handleMarkAsDelivered(item.id, item.customers.name)
-                          }
-                          disabled={markingAsDelivered === item.id}
-                        >
-                          {markingAsDelivered === item.id ? "Marking..." : "Mark Delivered"}
-                        </Button>
-                      )}
+                      <div className="flex gap-2 justify-end flex-wrap">
+                        {!item.is_delivered && !item.dispatch_status && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs gap-1"
+                            onClick={() =>
+                              setDispatchDialog({
+                                isOpen: true,
+                                itemId: item.id,
+                                customerName: item.customers.name,
+                              })
+                            }
+                          >
+                            <Truck className="h-3 w-3" />
+                            Dispatch
+                          </Button>
+                        )}
+                        {item.dispatch_status === "dispatched" && !item.is_delivered && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs gap-1 text-green-600"
+                            onClick={() =>
+                              handleMarkAsDelivered(item.id, item.customers.name)
+                            }
+                            disabled={markingAsDelivered === item.id}
+                          >
+                            <CheckCheck className="h-3 w-3" />
+                            {markingAsDelivered === item.id ? "Confirming..." : "Confirm Delivered"}
+                          </Button>
+                        )}
+                        {item.is_delivered && (
+                          <Badge className="bg-green-100 text-green-800 text-xs">Delivered</Badge>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -398,6 +481,47 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
         </p>
         <p className="text-xs text-slate-500 mt-1">💡 Drag the table left/right or scroll to see all columns (Paid, Due amounts)</p>
       </div>
+
+      {/* Dispatch Confirmation Dialog */}
+      <Dialog open={dispatchDialog.isOpen} onOpenChange={(open) => setDispatchDialog({ ...dispatchDialog, isOpen: open })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Truck className="h-5 w-5 text-orange-600" />
+              Mark as Dispatched
+            </DialogTitle>
+            <DialogDescription>
+              Confirm dispatching this order for {dispatchDialog.customerName}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-4 space-y-3 bg-orange-50 rounded-lg p-3">
+            <p className="text-sm text-slate-600">
+              This will update the status to <span className="font-semibold text-orange-700">Dispatched</span> and you can then confirm delivery once it arrives at the customer location.
+            </p>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDispatchDialog({ isOpen: false, itemId: null, customerName: "" })}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                if (dispatchDialog.itemId) {
+                  handleMarkAsDispatched(dispatchDialog.itemId, dispatchDialog.customerName)
+                }
+              }}
+              disabled={isDispatchLoading}
+              className="bg-orange-600 hover:bg-orange-700"
+            >
+              {isDispatchLoading ? "Marking..." : "Mark as Dispatched"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -399,6 +399,7 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
                 placeholder="0.00"
                 value={formData.paid_amount}
                 onChange={(e) => setFormData({ ...formData, paid_amount: e.target.value })}
+                onWheel={(e) => e.currentTarget.blur()}
               />
               <p className="text-xs text-slate-500">Due amount updates automatically from total.</p>
             </div>

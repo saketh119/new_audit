@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Search, Edit, CheckCircle, X } from "lucide-react"
+import { Search, Edit, CheckCircle, X, Calendar } from "lucide-react"
 import type { WarehouseDispatch, WarehouseDispatchItem } from "@/lib/types"
 import { format } from "date-fns"
 import { toast } from "sonner"
@@ -27,6 +27,8 @@ interface Props {
 export function WarehouseDispatchTable({ data }: Props) {
   const router = useRouter()
   const [search, setSearch] = useState("")
+  const [dateRangeStart, setDateRangeStart] = useState("")
+  const [dateRangeEnd, setDateRangeEnd] = useState("")
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [editingDispatch, setEditingDispatch] = useState<string | null>(null)
   const [editReturns, setEditReturns] = useState<Record<string, number>>({})
@@ -34,13 +36,32 @@ export function WarehouseDispatchTable({ data }: Props) {
   const filtered = useMemo(() => {
     const term = search.toLowerCase()
     return data.filter((row) => {
+      // Search filter
       const matchHeader = (row.warehouse_name || "").toLowerCase().includes(term)
       const matchItem = (row.warehouse_dispatch_items || []).some((i) =>
         (i.products?.name || "").toLowerCase().includes(term) || (i.products?.product_code || "").toLowerCase().includes(term)
       )
-      return matchHeader || matchItem
+      const matchesSearch = matchHeader || matchItem
+
+      // Date range filter
+      let matchesDateRange = true
+      if (dateRangeStart || dateRangeEnd) {
+        const dispatchDate = row.dispatch_date ? new Date(row.dispatch_date).getTime() : null
+        if (dispatchDate) {
+          if (dateRangeStart) {
+            const startDate = new Date(dateRangeStart).getTime()
+            if (dispatchDate < startDate) matchesDateRange = false
+          }
+          if (dateRangeEnd) {
+            const endDate = new Date(dateRangeEnd).getTime()
+            if (dispatchDate > endDate + 86400000) matchesDateRange = false
+          }
+        }
+      }
+
+      return matchesSearch && matchesDateRange
     })
-  }, [data, search])
+  }, [data, search, dateRangeStart, dateRangeEnd])
 
   const openEditReturns = (dispatch: any) => {
     setEditingDispatch(dispatch.id)
@@ -141,10 +162,66 @@ export function WarehouseDispatchTable({ data }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <Input className="pl-10" placeholder="Search warehouse or product..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="flex flex-col gap-4 md:flex-row md:items-end">
+        <div className="flex-1 space-y-2">
+          <Label className="text-sm font-medium text-slate-600">Search</Label>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input 
+              className="pl-10 h-10" 
+              placeholder="Search warehouse or product..." 
+              value={search} 
+              onChange={(e) => setSearch(e.target.value)} 
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-sm font-medium text-slate-600">From Date</Label>
+          <Input
+            type="date"
+            value={dateRangeStart}
+            onChange={(e) => setDateRangeStart(e.target.value)}
+            className="h-10"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-sm font-medium text-slate-600">To Date</Label>
+          <Input
+            type="date"
+            value={dateRangeEnd}
+            onChange={(e) => setDateRangeEnd(e.target.value)}
+            className="h-10"
+          />
+        </div>
+
+        {(dateRangeStart || dateRangeEnd) && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setDateRangeStart("")
+              setDateRangeEnd("")
+            }}
+            className="h-10"
+          >
+            <X className="h-4 w-4 mr-1" />
+            Clear Dates
+          </Button>
+        )}
       </div>
+
+      {(dateRangeStart || dateRangeEnd) && (
+        <div className="text-sm text-slate-600 flex items-center gap-1">
+          <Calendar className="h-4 w-4" />
+          {dateRangeStart && `From ${new Date(dateRangeStart).toLocaleDateString()}`}
+          {dateRangeStart && dateRangeEnd && " to "}
+          {dateRangeEnd && `${new Date(dateRangeEnd).toLocaleDateString()}`}
+          {" • "}
+          Showing {filtered.length} of {data.length} records
+        </div>
+      )}
 
       <div className="rounded-md border">
         <Table>
