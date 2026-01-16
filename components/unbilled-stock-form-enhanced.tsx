@@ -45,6 +45,7 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
   const [productLineItems, setProductLineItems] = useState<ProductLineItem[]>([])
   const [productSearchQuery, setProductSearchQuery] = useState("")
   const [showProductSearch, setShowProductSearch] = useState(false)
+  const [productHighlightedIndex, setProductHighlightedIndex] = useState(0)
 
   // Payment State
   const [paymentOption, setPaymentOption] = useState<"no_payment" | "advance" | "full">("no_payment")
@@ -547,8 +548,36 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
               onChange={(e) => {
                 setProductSearchQuery(e.target.value)
                 setShowProductSearch(true)
+                setProductHighlightedIndex(0)
               }}
               onFocus={() => setShowProductSearch(true)}
+              onKeyDown={(e) => {
+                if (!filteredProducts.length) return
+
+                switch (e.key) {
+                  case "ArrowDown":
+                    e.preventDefault()
+                    setProductHighlightedIndex((prev) =>
+                      prev < filteredProducts.length - 1 ? prev + 1 : prev
+                    )
+                    break
+                  case "ArrowUp":
+                    e.preventDefault()
+                    setProductHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                    break
+                  case "Enter":
+                    e.preventDefault()
+                    if (filteredProducts[productHighlightedIndex]) {
+                      handleAddProduct(filteredProducts[productHighlightedIndex])
+                    }
+                    break
+                  case "Escape":
+                    setShowProductSearch(false)
+                    setProductSearchQuery("")
+                    setProductHighlightedIndex(0)
+                    break
+                }
+              }}
               className="pl-10"
             />
 
@@ -559,12 +588,16 @@ export function UnbilledStockFormEnhanced({ products, customers: initialCustomer
                     No products found
                   </div>
                 ) : (
-                  filteredProducts.map(product => (
+                  filteredProducts.map((product, index) => (
                     <button
                       key={product.id}
                       type="button"
                       onClick={() => handleAddProduct(product)}
-                      className="w-full text-left p-3 hover:bg-green-50 border-b last:border-b-0"
+                      className={`w-full text-left p-3 border-b last:border-b-0 ${
+                        index === productHighlightedIndex
+                          ? "bg-green-100 hover:bg-green-100"
+                          : "hover:bg-green-50"
+                      }`}
                     >
                       <div className="font-medium">{product.name}</div>
                       <div className="text-sm text-slate-500 flex gap-3 mt-1">

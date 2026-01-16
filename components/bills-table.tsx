@@ -50,9 +50,10 @@ export function BillsTable({ data }: BillsTableProps) {
         />
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
+      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+        <div style={{ minWidth: '1800px' }}>
+          <Table className="overflow-visible">
+            <TableHeader>
             <TableRow>
               <TableHead>Bill Number</TableHead>
               <TableHead>Supplier</TableHead>
@@ -110,6 +111,7 @@ export function BillsTable({ data }: BillsTableProps) {
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
     </div>
   )

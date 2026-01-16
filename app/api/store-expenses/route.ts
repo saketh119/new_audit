@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     const expenseData = {
       expense_date: body.expense_date || new Date().toISOString().split('T')[0],
       category: body.category,
-      amount: parseFloat(body.amount),
+      amount: parseInt(body.amount),
       description: body.description || null,
       payment_method: body.payment_method || null,
       vendor_name: body.vendor_name || null,
@@ -103,6 +103,27 @@ export async function POST(request: Request) {
     if (error) {
       console.error("Error creating store expense:", error)
       return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    // Check and mark advance payment as used
+    const expenseMonth = expenseData.expense_date.slice(0, 7) // YYYY-MM
+    const { data: advance } = await supabase
+      .from("store_expense_advances")
+      .select("id")
+      .eq("category", body.category)
+      .eq("for_month", expenseMonth)
+      .eq("used", false)
+      .single()
+
+    if (advance) {
+      await supabase
+        .from("store_expense_advances")
+        .update({ 
+          used: true,
+          used_for_expense_id: data.id,
+          used_date: new Date().toISOString()
+        })
+        .eq("id", advance.id)
     }
 
     return NextResponse.json(data, { status: 201 })

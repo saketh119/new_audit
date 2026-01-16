@@ -159,8 +159,10 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
       </div>
 
       <div className="rounded-md border">
-        <Table>
-          <TableHeader>
+        <div className="max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+          <div style={{ minWidth: '1800px' }}>
+            <Table className="overflow-visible">
+            <TableHeader>
             <TableRow className="bg-slate-50">
               <TableHead>Staff Details</TableHead>
               <TableHead>Product</TableHead>
@@ -359,6 +361,8 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
             )}
           </TableBody>
         </Table>
+          </div>
+        </div>
       </div>
 
       {/* Modals */}

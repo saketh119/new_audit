@@ -24,6 +24,7 @@ export function StaffUsageForm({ products, userId }: StaffUsageFormProps) {
   const [success, setSuccess] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchValue, setSearchValue] = useState("")
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [formData, setFormData] = useState({
     product_id: "",
@@ -93,8 +94,38 @@ export function StaffUsageForm({ products, userId }: StaffUsageFormProps) {
                 type="text"
                 placeholder="Search by name, code, or category..."
                 value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
+                onChange={(e) => {
+                  setSearchValue(e.target.value)
+                  setHighlightedIndex(0)
+                }}
                 onFocus={() => setSearchOpen(true)}
+                onKeyDown={(e) => {
+                  if (!filteredProducts.length) return
+
+                  switch (e.key) {
+                    case "ArrowDown":
+                      e.preventDefault()
+                      setHighlightedIndex((prev) =>
+                        prev < filteredProducts.length - 1 ? prev + 1 : prev
+                      )
+                      break
+                    case "ArrowUp":
+                      e.preventDefault()
+                      setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                      break
+                    case "Enter":
+                      e.preventDefault()
+                      if (filteredProducts[highlightedIndex]) {
+                        handleProductSelect(filteredProducts[highlightedIndex])
+                      }
+                      break
+                    case "Escape":
+                      setSearchOpen(false)
+                      setSearchValue("")
+                      setHighlightedIndex(0)
+                      break
+                  }
+                }}
                 className="pl-10"
               />
             </div>
@@ -107,12 +138,16 @@ export function StaffUsageForm({ products, userId }: StaffUsageFormProps) {
                   </div>
                 ) : (
                   <div className="p-2">
-                    {filteredProducts.map((product) => (
+                    {filteredProducts.map((product, index) => (
                       <button
                         key={product.id}
                         type="button"
                         onClick={() => handleProductSelect(product)}
-                        className="w-full text-left p-3 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0"
+                        className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${
+                          index === highlightedIndex
+                            ? "bg-blue-100 hover:bg-blue-100"
+                            : "hover:bg-blue-50"
+                        }`}
                       >
                         <div className="font-medium text-slate-900">{product.name}</div>
                         <div className="text-xs text-slate-500 flex gap-3 mt-1">

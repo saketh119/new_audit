@@ -3,8 +3,9 @@ import { createClient } from "@/lib/supabase/server"
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -35,10 +36,10 @@ export async function POST(
         return_date,
         return_notes,
         // Recalculate final_bill_amount
-        final_bill_amount: await calculateFinalBill(supabase, params.id, total_return_value),
-        remaining_due: await calculateRemainingDue(supabase, params.id, total_return_value),
+        final_bill_amount: await calculateFinalBill(supabase, id, total_return_value),
+        remaining_due: await calculateRemainingDue(supabase, id, total_return_value),
       })
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
 
     if (error) {
@@ -51,7 +52,7 @@ export async function POST(
 
     // Create return record in audit table
     await supabase.from("staff_usage_returns").insert({
-      staff_usage_id: params.id,
+      staff_usage_id: id,
       quantity_returned: returned_items.reduce(
         (sum: number, item: any) => sum + item.quantity_returned,
         0

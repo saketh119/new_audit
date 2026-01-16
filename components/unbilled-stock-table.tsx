@@ -204,9 +204,10 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
         </div>
       </div>
 
-      <div className="rounded-md border relative max-h-[65vh] overflow-auto">
-        <Table>
-          <TableHeader className="sticky top-0 z-20 bg-white">
+      <div className="rounded-md border relative max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+        <div style={{ minWidth: '1800px' }}>
+          <Table className="overflow-visible">
+            <TableHeader className="sticky top-0 z-20 bg-white">
             <TableRow className="bg-slate-50">
               <TableHead className="sticky left-0 z-20 bg-slate-50">Customer</TableHead>
               <TableHead>Date</TableHead>
@@ -331,6 +332,7 @@ export function UnbilledStockTable({ data }: UnbilledStockTableProps) {
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
 
       {selectedRecords && (

@@ -3,8 +3,9 @@ import { createClient } from "@/lib/supabase/server"
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -30,7 +31,7 @@ export async function POST(
     const { data: staffUsage, error: fetchError } = await supabase
       .from("staff_usage")
       .select("*, products(name)")
-      .eq("id", params.id)
+      .eq("id", id)
       .single()
 
     if (fetchError || !staffUsage) {
@@ -54,7 +55,7 @@ export async function POST(
     const { data: updated, error } = await supabase
       .from("staff_usage")
       .update(updateData)
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
 
     if (error) {
@@ -73,7 +74,7 @@ export async function POST(
         .from("staff_usage_deductions")
         .insert({
           staff_id: staffUsage.staff_id,
-          staff_usage_id: params.id,
+          staff_usage_id: id,
           deduction_amount: deductionAmount,
           deduction_date: new Date().toISOString().split('T')[0],
           status: "pending",

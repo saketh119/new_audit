@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { AlertCircle } from "lucide-react"
 
 interface StoreExpenseFormProps {
   onSuccess?: () => void
@@ -46,6 +47,10 @@ const PAYMENT_METHODS = [
 
 export function StoreExpenseForm({ onSuccess }: StoreExpenseFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [advancePayment, setAdvancePayment] = useState<{
+    amount: number
+    payment_date: string
+  } | null>(null)
   const [formData, setFormData] = useState({
     expense_date: new Date().toISOString().split("T")[0],
     category: "",
@@ -57,6 +62,44 @@ export function StoreExpenseForm({ onSuccess }: StoreExpenseFormProps) {
     notes: "",
   })
 
+  // Fetch advance payment when category and expense_date change
+  useEffect(() => {
+    const fetchAdvancePayment = async () => {
+      if (!formData.category || !formData.expense_date) {
+        setAdvancePayment(null)
+        return
+      }
+
+      try {
+        const expenseMonth = formData.expense_date.slice(0, 7) // YYYY-MM
+        const response = await fetch(
+          `/api/store-expenses/advance?category=${formData.category}&for_month=${expenseMonth}`
+        )
+        
+        if (response.ok) {
+          const data = await response.json()
+          if (data.advance) {
+            setAdvancePayment(data.advance)
+          } else {
+            setAdvancePayment(null)
+          }
+        } else {
+          setAdvancePayment(null)
+        }
+      } catch (error) {
+        console.error("Error fetching advance payment:", error)
+        setAdvancePayment(null)
+      }
+    }
+
+    fetchAdvancePayment()
+  }, [formData.category, formData.expense_date])
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, '') // Remove non-digits
+    setFormData({ ...formData, amount: value })
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
@@ -65,8 +108,9 @@ export function StoreExpenseForm({ onSuccess }: StoreExpenseFormProps) {
       return
     }
 
-    if (parseFloat(formData.amount) <= 0) {
-      alert("Amount must be greater than 0")
+    const amount = parseInt(formData.amount)
+    if (isNaN(amount) || amount <= 0) {
+      alert("Amount must be a positive number")
       return
     }
 
@@ -76,7 +120,10 @@ export function StoreExpenseForm({ onSuccess }: StoreExpenseFormProps) {
       const response = await fetch("/api/store-expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          amount: parseInt(formData.amount),
+        }),
       })
 
       if (!response.ok) {
@@ -149,15 +196,41 @@ export function StoreExpenseForm({ onSuccess }: StoreExpenseFormProps) {
               <Label htmlFor="amount">Amount (₹) *</Label>
               <Input
                 id="amount"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
                 value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                onChange={handleAmountChange}
+                onWheel={(e) => e.currentTarget.blur()}
                 required
               />
+              <p className="text-xs text-slate-500">Integer values only</p>
             </div>
+          </div>
+
+          {/* Advance Payment Card */}
+          {advancePayment && (
+            <Card className="bg-green-50 border-green-200">
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="h-5 w-5 text-green-600 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-green-800">Advance Payment Available</p>
+                    <p className="text-sm text-green-700 mt-1">
+                      ₹{advancePayment.amount.toLocaleString()} was paid in advance for this category on{' '}
+                      {new Date(advancePayment.payment_date).toLocaleDateString('en-IN', { 
+                        day: 'numeric', 
+                        month: 'long', 
+                        year: 'numeric' 
+                      })}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
             <div className="space-y-2">
               <Label htmlFor="payment_method">Payment Method</Label>

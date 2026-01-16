@@ -24,6 +24,7 @@ export function CustomerForm({ userId, existingCustomer }: CustomerFormProps) {
     mobile_number: existingCustomer?.mobile_number || "",
     credit_limit: existingCustomer?.credit_limit || "0",
     status: existingCustomer?.status || "active",
+    pv_type: existingCustomer?.pv_type || "",
     notes: existingCustomer?.notes || "",
   })
 
@@ -39,6 +40,13 @@ export function CustomerForm({ userId, existingCustomer }: CustomerFormProps) {
         return
       }
 
+      // Validate mobile number (10 digits)
+      if (!/^\d{10}$/.test(formData.mobile_number)) {
+        toast.error("Mobile number must be exactly 10 digits")
+        setIsLoading(false)
+        return
+      }
+
       const creditLimit = parseFloat(formData.credit_limit) || 0
 
       if (existingCustomer?.id) {
@@ -50,6 +58,7 @@ export function CustomerForm({ userId, existingCustomer }: CustomerFormProps) {
             mobile_number: formData.mobile_number,
             credit_limit: creditLimit,
             status: formData.status,
+            pv_type: formData.pv_type || null,
             notes: formData.notes,
           })
           .eq("id", existingCustomer.id)
@@ -63,6 +72,7 @@ export function CustomerForm({ userId, existingCustomer }: CustomerFormProps) {
           mobile_number: formData.mobile_number,
           credit_limit: creditLimit,
           status: formData.status,
+          pv_type: formData.pv_type || null,
           notes: formData.notes,
         })
 
@@ -107,12 +117,18 @@ export function CustomerForm({ userId, existingCustomer }: CustomerFormProps) {
               <Label htmlFor="mobile">Mobile Number *</Label>
               <Input
                 id="mobile"
+                type="tel"
+                inputMode="numeric"
                 placeholder="Enter 10-digit mobile number"
                 value={formData.mobile_number}
-                onChange={(e) => setFormData({ ...formData, mobile_number: e.target.value })}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, '').slice(0, 10)
+                  setFormData({ ...formData, mobile_number: value })
+                }}
                 maxLength={10}
                 required
               />
+              <p className="text-xs text-slate-500">10 digits only</p>
             </div>
 
             <div className="space-y-2">
@@ -143,6 +159,23 @@ export function CustomerForm({ userId, existingCustomer }: CustomerFormProps) {
                   <SelectItem value="active">Active</SelectItem>
                   <SelectItem value="inactive">Inactive</SelectItem>
                   <SelectItem value="blocked">Blocked</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="pv_type">Customer Type</Label>
+              <Select
+                value={formData.pv_type}
+                onValueChange={(value) => setFormData({ ...formData, pv_type: value })}
+              >
+                <SelectTrigger id="pv_type">
+                  <SelectValue placeholder="Select customer type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="100_PV">100 PV</SelectItem>
+                  <SelectItem value="60_PV">60 PV</SelectItem>
+                  <SelectItem value="GENERAL_DISTRIBUTOR">General Distributor</SelectItem>
                 </SelectContent>
               </Select>
             </div>

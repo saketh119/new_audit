@@ -68,6 +68,7 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
   // Product search
   const [productSearch, setProductSearch] = useState("")
   const [searchOpen, setSearchOpen] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
   
   // Product line items
   const [lineItems, setLineItems] = useState<ProductLineItem[]>([])
@@ -83,6 +84,8 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
     stock_checked_date: new Date().toISOString().split("T")[0],
     toi_number: "",
     courier_name: "",
+    received_with_other_stock: "no",
+    stock_received_invoice: "",
     mailed_date: "",
     proof_url: "",
     notes: "",
@@ -198,9 +201,11 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
           warehouse_name: formData.warehouse_name || null,
           dispatch_date: formData.dispatch_date,
           stock_received_date: formData.stock_received_date || null,
+          courier_name: formData.courier_name || null,
+          received_with_other_stock: formData.received_with_other_stock,
+          stock_received_invoice: formData.stock_received_invoice || null,
           stock_checked_date: formData.stock_checked_date || null,
           toi_number: formData.toi_number || null,
-          courier_name: formData.courier_name || null,
           mailed_date: formData.mailed_date || null,
           proof_url: formData.proof_url || null,
           total_quantity: totalQuantity,
@@ -250,6 +255,8 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
         stock_checked_date: new Date().toISOString().split("T")[0],
         toi_number: "",
         courier_name: "",
+        received_with_other_stock: "no",
+        stock_received_invoice: "",
         mailed_date: "",
         proof_url: "",
         notes: "",
@@ -420,6 +427,34 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
               />
             </div>
 
+            {/* Received With Other Stock */}
+            <div className="space-y-2">
+              <Label htmlFor="received_with_other_stock">Received Separately or With Other Stock</Label>
+              <Select
+                value={formData.received_with_other_stock}
+                onValueChange={(value) => setFormData({ ...formData, received_with_other_stock: value })}
+              >
+                <SelectTrigger id="received_with_other_stock">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="no">Received Separately</SelectItem>
+                  <SelectItem value="yes">Received With Other Stock</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Stock Received Invoice Number */}
+            <div className="space-y-2">
+              <Label htmlFor="stock_received_invoice">Stock Received Invoice Number</Label>
+              <Input
+                id="stock_received_invoice"
+                value={formData.stock_received_invoice}
+                onChange={(e) => setFormData({ ...formData, stock_received_invoice: e.target.value })}
+                placeholder="Invoice number of received stock"
+              />
+            </div>
+
             {/* Mailed Date */}
             <div className="space-y-2">
               <Label htmlFor="mailed_date">Issue Communicated Date</Label>
@@ -474,19 +509,51 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
               onChange={(e) => {
                 setProductSearch(e.target.value)
                 setSearchOpen(true)
+                setHighlightedIndex(0)
               }}
               onFocus={() => setSearchOpen(true)}
+              onKeyDown={(e) => {
+                if (!filteredProducts.length) return
+
+                switch (e.key) {
+                  case "ArrowDown":
+                    e.preventDefault()
+                    setHighlightedIndex((prev) =>
+                      prev < filteredProducts.length - 1 ? prev + 1 : prev
+                    )
+                    break
+                  case "ArrowUp":
+                    e.preventDefault()
+                    setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                    break
+                  case "Enter":
+                    e.preventDefault()
+                    if (filteredProducts[highlightedIndex]) {
+                      handleAddProduct(filteredProducts[highlightedIndex])
+                    }
+                    break
+                  case "Escape":
+                    setSearchOpen(false)
+                    setProductSearch("")
+                    setHighlightedIndex(0)
+                    break
+                }
+              }}
               className="pl-10"
             />
             
             {/* Search Results Dropdown */}
             {searchOpen && filteredProducts.length > 0 && (
               <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
-                {filteredProducts.slice(0, 10).map((product) => (
+                {filteredProducts.slice(0, 10).map((product, index) => (
                   <div
                     key={product.id}
                     onClick={() => handleAddProduct(product)}
-                    className="px-4 py-2 hover:bg-slate-50 cursor-pointer flex justify-between items-center"
+                    className={`px-4 py-2 cursor-pointer flex justify-between items-center border-b last:border-b-0 ${
+                      index === highlightedIndex
+                        ? "bg-blue-100 hover:bg-blue-100"
+                        : "hover:bg-slate-50"
+                    }`}
                   >
                     <div>
                       <div className="font-medium text-sm">{product.name}</div>
@@ -626,6 +693,8 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
               warehouse_name: "",
               dispatch_date: "",
               stock_received_date: "",
+              received_with_other_stock: "no",
+              stock_received_invoice: "",
               stock_checked_date: new Date().toISOString().split("T")[0],
               toi_number: "",
               courier_name: "",

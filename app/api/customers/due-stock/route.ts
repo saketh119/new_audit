@@ -83,6 +83,9 @@ export async function POST(request: NextRequest) {
       reason,
       delivery_notes,
       batch_reference,
+      upline_name,
+      upline_id,
+      recipient_name,
     } = body
 
     // Validate required fields
@@ -112,6 +115,9 @@ export async function POST(request: NextRequest) {
       return payment_status || "partial"
     })()
 
+    // Generate unique reference number
+    const referenceNumber = `DS-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
+
     // Create due stock record
     const { data: dueStock, error: insertError } = await supabase
       .from("customer_due_stock")
@@ -128,6 +134,11 @@ export async function POST(request: NextRequest) {
         reason,
         delivery_notes,
         batch_reference: batch_reference || null,
+        reference_number: referenceNumber,
+        upline_name: upline_name || null,
+        upline_id: upline_id || null,
+        recipient_name: recipient_name || null,
+        delivery_status: "pending",
         created_by: user.id,
       })
       .select()

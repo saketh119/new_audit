@@ -352,7 +352,7 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
       <div className="relative">
         <div 
           ref={tableContainerRef}
-          className={`overflow-x-auto rounded-lg border bg-white transition-colors ${isDragging ? 'bg-slate-50' : ''}`}
+          className={`max-h-[320px] overflow-x-scroll overflow-y-scroll w-full rounded-lg border bg-white transition-colors ${isDragging ? 'bg-slate-50' : ''}`}
           style={{
             scrollBehavior: 'smooth',
             WebkitOverflowScrolling: 'touch',
@@ -366,7 +366,8 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseLeave}
         >
-          <table className="w-full caption-bottom text-sm border-collapse">
+          <div style={{ minWidth: '1800px' }}>
+            <table className="w-full caption-bottom text-sm border-collapse overflow-visible">
             <thead className="border-b-2 border-slate-300 bg-slate-100 sticky top-0 z-10">
               <tr>
                 <th className="text-left font-semibold px-4 py-3 border-r border-slate-300">Status</th>
@@ -471,12 +472,9 @@ export function DueStockTable({ data }: { data: DueStockItem[] }) {
               )}
             </tbody>
           </table>
+          </div>
         </div>
-      </div>
-
-      {/* Summary */}
-      <div className="rounded-lg bg-slate-50 p-4">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-slate-500 mt-4">
           Showing {filteredAndSortedItems.length} of {items.length} records
         </p>
         <p className="text-xs text-slate-500 mt-1">💡 Drag the table left/right or scroll to see all columns (Paid, Due amounts)</p>

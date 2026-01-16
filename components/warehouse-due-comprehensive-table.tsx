@@ -249,13 +249,15 @@ export function WarehouseDueComprehensiveTable({ data, isManager = false }: Ware
 
       {/* Table */}
       {filteredData.length > 0 ? (
-        <div className="border rounded-lg overflow-hidden">
-          <Table>
-            <TableHeader>
+        <div className="border rounded-lg max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+          <div style={{ minWidth: '1800px' }}>
+            <Table className="overflow-visible">
+              <TableHeader>
               <TableRow className="bg-slate-50">
                 <TableHead>Entry #</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Warehouse / Courier</TableHead>
+                <TableHead>Received Invoice</TableHead>
                 <TableHead>Dispatch Date</TableHead>
                 <TableHead className="text-right">Qty</TableHead>
                 <TableHead className="text-right">Value</TableHead>
@@ -273,6 +275,12 @@ export function WarehouseDueComprehensiveTable({ data, isManager = false }: Ware
                     <div className="text-sm">{entry.warehouse_name || "—"}</div>
                     {entry.courier_name && (
                       <div className="text-xs text-slate-500">{entry.courier_name}</div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-sm">{(entry as any).stock_received_invoice || "—"}</div>
+                    {(entry as any).received_with_other_stock === "yes" && (
+                      <div className="text-xs text-amber-600">With other stock</div>
                     )}
                   </TableCell>
                   <TableCell>
@@ -329,13 +337,23 @@ export function WarehouseDueComprehensiveTable({ data, isManager = false }: Ware
                                 <div className="text-slate-500">TOI Number</div>
                                 <div className="font-medium">{entry.toi_number || "—"}</div>
                               </div>
+                              <div>
+                                <div className="text-slate-500">Received With Other Stock</div>
+                                <div className="font-medium">
+                                  {(entry as any).received_with_other_stock === "yes" ? "Yes, with other stock" : "No, received separately"}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="text-slate-500">Stock Received Invoice</div>
+                                <div className="font-medium">{(entry as any).stock_received_invoice || "—"}</div>
+                              </div>
                             </div>
 
                             {/* Products */}
                             {entry.warehouse_due_products && entry.warehouse_due_products.length > 0 && (
                               <div>
                                 <div className="text-sm font-medium mb-2">Products Affected</div>
-                                <Table>
+                                <Table className="overflow-visible">
                                   <TableHeader>
                                     <TableRow>
                                       <TableHead>Product</TableHead>
@@ -435,6 +453,7 @@ export function WarehouseDueComprehensiveTable({ data, isManager = false }: Ware
               ))}
             </TableBody>
           </Table>
+          </div>
         </div>
       ) : (
         <div className="text-center py-12 text-slate-500">

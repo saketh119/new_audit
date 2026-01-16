@@ -39,6 +39,7 @@ export function UnbilledStockForm({ products, customers: initialCustomers, userI
   const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [searchValue, setSearchValue] = useState("")
   const [searchOpen, setSearchOpen] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
 
   const [formData, setFormData] = useState({
     customerName: initialCustomers[0]?.name ?? "",
@@ -266,8 +267,36 @@ export function UnbilledStockForm({ products, customers: initialCustomers, userI
                 onChange={(e) => {
                   setSearchValue(e.target.value)
                   setSearchOpen(true)
+                  setHighlightedIndex(0)
                 }}
                 onFocus={() => setSearchOpen(true)}
+                onKeyDown={(e) => {
+                  if (!filteredProducts.length) return
+
+                  switch (e.key) {
+                    case "ArrowDown":
+                      e.preventDefault()
+                      setHighlightedIndex((prev) =>
+                        prev < filteredProducts.length - 1 ? prev + 1 : prev
+                      )
+                      break
+                    case "ArrowUp":
+                      e.preventDefault()
+                      setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                      break
+                    case "Enter":
+                      e.preventDefault()
+                      if (filteredProducts[highlightedIndex]) {
+                        handleAddProduct(filteredProducts[highlightedIndex])
+                      }
+                      break
+                    case "Escape":
+                      setSearchOpen(false)
+                      setSearchValue("")
+                      setHighlightedIndex(0)
+                      break
+                  }
+                }}
                 className="pl-10"
               />
             </div>
@@ -278,12 +307,16 @@ export function UnbilledStockForm({ products, customers: initialCustomers, userI
                   <div className="p-4 text-center text-sm text-slate-500">No products found</div>
                 ) : (
                   <div className="p-2">
-                    {filteredProducts.map((product) => (
+                    {filteredProducts.map((product, index) => (
                       <button
                         key={product.id}
                         type="button"
                         onClick={() => handleAddProduct(product)}
-                        className="w-full text-left p-3 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0"
+                        className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${
+                          index === highlightedIndex
+                            ? "bg-blue-100 hover:bg-blue-100"
+                            : "hover:bg-blue-50"
+                        }`}
                       >
                         <div className="font-medium text-slate-900">{product.name}</div>
                         <div className="text-xs text-slate-500 flex gap-3 mt-1">

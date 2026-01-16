@@ -37,6 +37,7 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
   const [notes, setNotes] = useState("")
   const [amountPaid, setAmountPaid] = useState("")
   const [search, setSearch] = useState("")
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [items, setItems] = useState<ItemDraft[]>([])
   const [isSaving, setIsSaving] = useState(false)
 
@@ -225,7 +226,42 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
             <Label>Add products (search by name or code)</Label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input className="pl-10" placeholder="Search product name or code" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input 
+                className="pl-10" 
+                placeholder="Search product name or code" 
+                value={search} 
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setHighlightedIndex(0)
+                }}
+                onKeyDown={(e) => {
+                  if (!filteredProducts.length) return
+
+                  switch (e.key) {
+                    case "ArrowDown":
+                      e.preventDefault()
+                      setHighlightedIndex((prev) =>
+                        prev < Math.min(filteredProducts.length - 1, 49) ? prev + 1 : prev
+                      )
+                      break
+                    case "ArrowUp":
+                      e.preventDefault()
+                      setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                      break
+                    case "Enter":
+                      e.preventDefault()
+                      const product = filteredProducts.slice(0, 50)[highlightedIndex]
+                      if (product) {
+                        addItem(product)
+                      }
+                      break
+                    case "Escape":
+                      setSearch("")
+                      setHighlightedIndex(0)
+                      break
+                  }
+                }}
+              />
             </div>
             <div className="max-h-56 overflow-auto rounded border p-2 space-y-1 bg-white">
               {filteredProducts.length === 0 ? (
@@ -235,11 +271,15 @@ export function WarehouseDispatchForm({ products }: WarehouseDispatchFormProps) 
                     : "Start typing to search for products"}
                 </p>
               ) : (
-                filteredProducts.slice(0, 50).map((p) => (
+                filteredProducts.slice(0, 50).map((p, index) => (
                   <button
                     key={p.id}
                     type="button"
-                    className="w-full text-left px-3 py-2 rounded hover:bg-slate-100 border-b last:border-b-0"
+                    className={`w-full text-left px-3 py-2 rounded border-b last:border-b-0 ${
+                      index === highlightedIndex
+                        ? "bg-blue-100 hover:bg-blue-100"
+                        : "hover:bg-slate-100"
+                    }`}
                     onClick={() => addItem(p)}
                   >
                     <div className="flex items-center justify-between">

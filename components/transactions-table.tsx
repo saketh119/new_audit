@@ -50,9 +50,10 @@ export function TransactionsTable({ data }: TransactionsTableProps) {
         />
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
+      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+        <div style={{ minWidth: '1800px' }}>
+          <Table className="overflow-visible">
+            <TableHeader>
             <TableRow>
               <TableHead>Date & Time</TableHead>
               <TableHead>Product</TableHead>
@@ -94,6 +95,7 @@ export function TransactionsTable({ data }: TransactionsTableProps) {
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
     </div>
   )

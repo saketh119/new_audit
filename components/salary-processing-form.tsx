@@ -40,9 +40,12 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
     total_days: "30",
     working_days: "30",
     leaves_taken: "0",
+    incentive: "0",
     overtime_amount: "0",
     bonus_amount: "0",
     other_deductions: "0",
+    other_deduction_reason: "",
+    other_deduction_date: "",
     payment_method: "bank_transfer",
     payment_date: new Date().toISOString().split("T")[0],
     remarks: "",
@@ -53,6 +56,11 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
     if (formData.staff_id) {
       const staff = staffList.find((s) => s.id === formData.staff_id)
       setSelectedStaff(staff || null)
+      
+      // Auto-load incentive from staff record
+      if (staff) {
+        setFormData(prev => ({ ...prev, incentive: (staff.incentive || 0).toString() }))
+      }
       
       // Load pending advances and deductions
       loadPendingAdvances(formData.staff_id)
@@ -115,6 +123,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
     if (!selectedStaff) {
       return {
         basicSalary: 0,
+        incentive: 0,
         presentDays: 0,
         grossSalary: 0,
         advanceDeduction: 0,
@@ -130,13 +139,14 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
     }
 
     const basicSalary = selectedStaff.monthly_salary
+    const incentive = parseInt(formData.incentive) || 0
     const totalDays = parseInt(formData.total_days) || 30
     const workingDays = parseInt(formData.working_days) || 0
     const leavesTaken = parseInt(formData.leaves_taken) || 0
     const presentDays = Math.max(0, workingDays - leavesTaken)
     
     const perDaySalary = basicSalary / totalDays
-    const grossSalary = perDaySalary * presentDays
+    const grossSalary = perDaySalary * presentDays + incentive
 
     // Calculate advance deduction from selected advances
     const advanceDeduction = selectedAdvances.reduce((sum, advId) => {
@@ -150,17 +160,18 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
       return sum + (deduction?.deduction_amount || 0)
     }, 0)
 
-    const otherDeductions = parseFloat(formData.other_deductions) || 0
+    const otherDeductions = parseInt(formData.other_deductions) || 0
     const totalDeductions = advanceDeduction + staffUsageDeduction + otherDeductions
 
-    const overtimeAmount = parseFloat(formData.overtime_amount) || 0
-    const bonusAmount = parseFloat(formData.bonus_amount) || 0
+    const overtimeAmount = parseInt(formData.overtime_amount) || 0
+    const bonusAmount = parseInt(formData.bonus_amount) || 0
     const totalAdditions = overtimeAmount + bonusAmount
 
     const netSalary = Math.max(0, grossSalary + totalAdditions - totalDeductions)
 
     return {
       basicSalary,
+      incentive,
       presentDays,
       grossSalary,
       advanceDeduction,
@@ -194,9 +205,12 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
         working_days: parseInt(formData.working_days),
         leaves_taken: parseInt(formData.leaves_taken),
         basic_salary: calculations.basicSalary,
+        incentive: calculations.incentive,
         gross_salary: calculations.grossSalary,
         advance_deduction: calculations.advanceDeduction,
         other_deductions: calculations.otherDeductions,
+        other_deduction_reason: formData.other_deduction_reason || null,
+        other_deduction_date: formData.other_deduction_date || null,
         overtime_amount: calculations.overtimeAmount,
         bonus_amount: calculations.bonusAmount,
         net_salary: calculations.netSalary,
@@ -522,44 +536,104 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
               <CardTitle className="text-base">Additions & Deductions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-3">
                 <div>
-                  <Label htmlFor="overtime_amount">Overtime Amount</Label>
+                  <Label htmlFor="incentive">Incentive (₹)</Label>
+                  <Input
+                    id="incentive"
+                    type="text"
+                    inputMode="numeric"
+                    value={formData.incentive}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '')
+                      setFormData({ ...formData, incentive: value })
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="0"
+                    className="mt-1.5"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">Auto-loaded from staff, editable</p>
+                </div>
+
+                <div>
+                  <Label htmlFor="overtime_amount">Overtime (₹)</Label>
                   <Input
                     id="overtime_amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.overtime_amount}
-                    onChange={(e) => setFormData({ ...formData, overtime_amount: e.target.value })}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '')
+                      setFormData({ ...formData, overtime_amount: value })
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="0"
                     className="mt-1.5"
                   />
+                  <p className="text-xs text-slate-500 mt-1">Integer values only</p>
                 </div>
 
                 <div>
-                  <Label htmlFor="bonus_amount">Bonus Amount</Label>
+                  <Label htmlFor="bonus_amount">Bonus (₹)</Label>
                   <Input
                     id="bonus_amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.bonus_amount}
-                    onChange={(e) => setFormData({ ...formData, bonus_amount: e.target.value })}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '')
+                      setFormData({ ...formData, bonus_amount: value })
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="0"
                     className="mt-1.5"
                   />
+                  <p className="text-xs text-slate-500 mt-1">Integer values only</p>
                 </div>
+              </div>
 
-                <div>
-                  <Label htmlFor="other_deductions">Other Deductions</Label>
-                  <Input
-                    id="other_deductions"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={formData.other_deductions}
-                    onChange={(e) => setFormData({ ...formData, other_deductions: e.target.value })}
-                    className="mt-1.5"
-                  />
+              <div className="space-y-4 pt-2">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div>
+                    <Label htmlFor="other_deductions">Other Deductions (₹)</Label>
+                    <Input
+                      id="other_deductions"
+                      type="text"
+                      inputMode="numeric"
+                      value={formData.other_deductions}
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/\D/g, '')
+                        setFormData({ ...formData, other_deductions: value })
+                      }}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      placeholder="0"
+                      className="mt-1.5"
+                    />
+                    <p className="text-xs text-slate-500 mt-1">Integer values only</p>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="other_deduction_reason">Deduction Reason</Label>
+                    <Input
+                      id="other_deduction_reason"
+                      type="text"
+                      value={formData.other_deduction_reason}
+                      onChange={(e) => setFormData({ ...formData, other_deduction_reason: e.target.value })}
+                      placeholder="Reason for deduction"
+                      className="mt-1.5"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="other_deduction_date">Deduction Date</Label>
+                    <Input
+                      id="other_deduction_date"
+                      type="date"
+                      value={formData.other_deduction_date}
+                      onChange={(e) => setFormData({ ...formData, other_deduction_date: e.target.value })}
+                      className="mt-1.5"
+                    />
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -576,7 +650,15 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Gross Salary ({calculations.presentDays} days × {formatINR(calculations.perDaySalary)}):</span>
+                  <span className="text-slate-600">Base Salary ({calculations.presentDays} days × {formatINR(calculations.perDaySalary)}):</span>
+                  <span className="font-semibold">{formatINR(calculations.basicSalary / 30 * calculations.presentDays)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-green-600">+ Incentive:</span>
+                  <span className="font-semibold text-green-600">{formatINR(calculations.incentive)}</span>
+                </div>
+                <div className="flex justify-between text-sm border-t pt-2">
+                  <span className="text-slate-700 font-medium">Gross Salary:</span>
                   <span className="font-semibold">{formatINR(calculations.grossSalary)}</span>
                 </div>
                 <div className="flex justify-between text-sm">

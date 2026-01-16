@@ -34,9 +34,10 @@ export function ClosingStockTable({ data }: ClosingStockTableProps) {
         />
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
+      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+        <div style={{ minWidth: '1800px' }}>
+          <Table className="overflow-visible">
+            <TableHeader>
             <TableRow>
               <TableHead>Product</TableHead>
               <TableHead>Category</TableHead>
@@ -67,6 +68,7 @@ export function ClosingStockTable({ data }: ClosingStockTableProps) {
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
     </div>
   )

@@ -158,13 +158,15 @@ export function DynamicAdjustmentsTable({ adjustments }: DynamicAdjustmentsTable
           <p className="mt-4 text-slate-600">No adjustments found for the selected filters</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="enterprise-table w-full">
+        <div className="max-h-[320px] overflow-x-scroll overflow-y-scroll w-full rounded-lg border">
+          <div style={{ minWidth: '1800px' }}>
+            <table className="enterprise-table w-full overflow-visible">
             <thead className="bg-slate-50 border-b">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Date</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Invoice #</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Product</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Warehouse</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Type</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Quantity</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-slate-600 uppercase">Value</th>
@@ -186,6 +188,9 @@ export function DynamicAdjustmentsTable({ adjustments }: DynamicAdjustmentsTable
                       <p className="text-sm font-medium text-slate-900">{adj.products?.name}</p>
                       <p className="text-xs text-slate-500">{adj.products?.product_code}</p>
                     </div>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-slate-600">
+                    {(adj as any).warehouse_name || "-"}
                   </td>
                   <td className="px-4 py-3">
                     {adj.adjustment_type === "increase" ? (
@@ -222,6 +227,7 @@ export function DynamicAdjustmentsTable({ adjustments }: DynamicAdjustmentsTable
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

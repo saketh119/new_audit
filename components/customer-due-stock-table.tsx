@@ -140,9 +140,10 @@ export function CustomerDueStockTable({ data, isManager = false }: CustomerDueSt
       </div>
 
       {/* Table */}
-      <div className="border rounded-lg overflow-hidden">
-        <Table>
-          <TableHeader>
+      <div className="border rounded-lg max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+        <div style={{ minWidth: '1800px' }}>
+          <Table className="overflow-visible">
+            <TableHeader className="bg-slate-50">
             <TableRow className="bg-slate-50">
               <TableHead>Mode</TableHead>
               <TableHead>Customer</TableHead>
@@ -286,6 +287,7 @@ export function CustomerDueStockTable({ data, isManager = false }: CustomerDueSt
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
     </div>
   )

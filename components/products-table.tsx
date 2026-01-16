@@ -121,7 +121,9 @@ export function ProductsTable({ data }: ProductsTableProps) {
 
       {/* Grid View */}
       {viewMode === 'grid' && (
-        <div className="p-6">
+        <div className="max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+          <div style={{ minWidth: '1800px' }}>
+            <div className="p-6">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-slate-500">
               <Search className="h-12 w-12 text-slate-300 mb-3" />
@@ -203,13 +205,16 @@ export function ProductsTable({ data }: ProductsTableProps) {
               ))}
             </div>
           )}
+            </div>
+          </div>
         </div>
       )}
 
       {/* Table View */}
       {viewMode === 'table' && (
         <div className="border-t border-slate-200">
-          <Table>
+          <div style={{ minWidth: '1800px' }}>
+            <Table className="overflow-visible">
             <TableHeader>
               <TableRow className="bg-linear-r from-slate-50 to-slate-100/50 border-b-2 border-slate-200">
                 <TableHead className="font-bold text-slate-700">P.Code</TableHead>
@@ -291,6 +296,7 @@ export function ProductsTable({ data }: ProductsTableProps) {
               )}
             </TableBody>
           </Table>
+          </div>
         </div>
       )}
     </div>

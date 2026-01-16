@@ -222,6 +222,7 @@ export interface Customer {
   credit_limit: number
   current_outstanding: number
   status: "active" | "blocked" | "inactive"
+  pv_type?: string | null
   notes: string | null
   created_at: string
   updated_at: string
@@ -470,7 +471,8 @@ export interface Staff {
   department: string | null
   joining_date: string
   basic_salary: number // Amount in INR (₹)
-  monthly_salary: number // Amount in INR (₹)
+  incentive: number // Amount in INR (₹)
+  monthly_salary: number // Amount in INR (₹) - basic_salary + incentive
   total_leave_days: number
   phone_number: string | null
   email: string | null

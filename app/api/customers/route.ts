@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { name, mobile_number, credit_limit, notes } = body
+    const { name, mobile_number, credit_limit, pv_type, notes } = body
 
     if (!name || !mobile_number) {
       return NextResponse.json({ error: "Name and mobile number are required" }, { status: 400 })
@@ -62,6 +62,7 @@ export async function POST(request: NextRequest) {
         credit_limit: credit_limit || 0,
         current_outstanding: 0,
         status: "active",
+        pv_type: pv_type || null,
         notes,
       })
       .select()

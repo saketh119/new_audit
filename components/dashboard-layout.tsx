@@ -51,6 +51,7 @@ import {
   Settings,
   HelpCircle,
   AlertTriangle,
+  RefreshCw,
 } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
@@ -86,6 +87,7 @@ const navigationGroups: NavItem[] = [
       { name: "Products", href: "/dashboard/products", icon: FileText, tooltip: "Product master list" },
       { name: "Manage Stock", href: "/dashboard/manage-stock", icon: Warehouse, tooltip: "Unbilled, staff usage, expired/damaged" },
       { name: "Due Stock", href: "/dashboard/due-stock", icon: Truck, tooltip: "Customer & warehouse due" },
+      { name: "Stock Adjustment", href: "/dashboard/stock-adjustment", icon: RefreshCw, tooltip: "Excess stock & substitutions" },
     ]
   },
   {

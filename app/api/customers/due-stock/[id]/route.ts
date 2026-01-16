@@ -28,6 +28,11 @@ export async function PUT(
       delivery_notes,
       is_delivered,
       delivered_date,
+      dispatch_status,
+      dispatch_date,
+      delivery_status,
+      delivered_products,
+      recipient_name,
     } = body
 
     // Update due stock record
@@ -44,6 +49,11 @@ export async function PUT(
         ...(delivery_notes !== undefined && { delivery_notes }),
         ...(is_delivered !== undefined && { is_delivered }),
         ...(delivered_date !== undefined && { delivered_date }),
+        ...(dispatch_status !== undefined && { dispatch_status }),
+        ...(dispatch_date !== undefined && { dispatch_date }),
+        ...(delivery_status !== undefined && { delivery_status }),
+        ...(delivered_products !== undefined && { delivered_products }),
+        ...(recipient_name !== undefined && { recipient_name }),
       })
       .eq("id", id)
       .select()

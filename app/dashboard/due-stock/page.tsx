@@ -128,9 +128,9 @@ export default async function DueStockSectionPage() {
              },
              {
                key: "warehouse",
-               label: (<><Warehouse className="mr-2 h-4 w-4" /> Dynamic Orders</>),
+               label: (<><Warehouse className="mr-2 h-4 w-4" /> Track Dynamic Orders</>),
                card: {
-                 title: "Dynamic Orders",
+                 title: "Track Dynamic Orders",
                  description: "Create orders for customers with payment tracking",
                  icon: <Warehouse className="h-5 w-5" />,
                },
@@ -171,7 +171,7 @@ export default async function DueStockSectionPage() {
         {/* Dynamic Orders Content */}
         <div className="space-y-6">
           <PageExplanation 
-            title="Create Dynamic Orders"
+            title="Track Dynamic Orders"
             description="Dynamic orders are for situations where customers order items that need to be fulfilled later. Track payments, partial deliveries, and returns all in one place."
           />
           <Card>

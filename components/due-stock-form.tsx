@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
-import { Trash2, Package } from "lucide-react"
+import { Trash2, Package, Plus, Minus } from "lucide-react"
 
 interface Customer {
   id: string
@@ -35,6 +35,9 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
   const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [formData, setFormData] = useState({
     customer_id: "",
+    upline_name: "",
+    upline_id: "",
+    recipient_name: "",
     payment_status: "partial",
     paid_amount: "",
     payment_date: new Date().toISOString().split("T")[0],
@@ -114,6 +117,9 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
             reason: formData.reason,
             delivery_notes: formData.delivery_notes,
             batch_reference: batchReference,
+            upline_name: formData.upline_name,
+            upline_id: formData.upline_id,
+            recipient_name: formData.recipient_name,
           }),
         })
       )
@@ -140,6 +146,9 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
       setLineItems([])
       setFormData({
         customer_id: "",
+        upline_name: "",
+        upline_id: "",
+        recipient_name: "",
         payment_status: "partial",
         paid_amount: "",
         payment_date: new Date().toISOString().split("T")[0],
@@ -179,7 +188,7 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
     const newItem: LineItem = {
       id: Math.random().toString(),
       product,
-      quantity: "",
+      quantity: "1",
       unit_price: (product.distributor_price || product.selling_price).toString()
     }
     
@@ -233,6 +242,40 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            {/* Upline Name */}
+            <div className="space-y-2">
+              <Label htmlFor="upline_name">Upline Name</Label>
+              <Input
+                id="upline_name"
+                placeholder="Enter upline name"
+                value={formData.upline_name}
+                onChange={(e) => setFormData({ ...formData, upline_name: e.target.value })}
+              />
+            </div>
+
+            {/* Upline ID */}
+            <div className="space-y-2">
+              <Label htmlFor="upline_id">Upline ID</Label>
+              <Input
+                id="upline_id"
+                placeholder="Enter upline ID"
+                value={formData.upline_id}
+                onChange={(e) => setFormData({ ...formData, upline_id: e.target.value })}
+              />
+            </div>
+
+            {/* Recipient Name */}
+            <div className="space-y-2">
+              <Label htmlFor="recipient_name">Recipient Name</Label>
+              <Input
+                id="recipient_name"
+                placeholder="Person who will receive (if different)"
+                value={formData.recipient_name}
+                onChange={(e) => setFormData({ ...formData, recipient_name: e.target.value })}
+              />
+              <p className="text-xs text-slate-500">Person who will pick up the delivery (e.g., relative)</p>
             </div>
 
             {/* Product Selection + Search */}
@@ -305,21 +348,48 @@ export function DueStockForm({ products, userId }: { products: Product[]; userId
                       <div className="grid gap-3 md:grid-cols-2">
                         <div>
                           <Label className="text-xs">Quantity *</Label>
-                          <div className="flex gap-2">
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const currentQty = parseFloat(item.quantity) || 0
+                                if (currentQty > 0) {
+                                  handleUpdateItem(item.id, 'quantity', (currentQty - 1).toString())
+                                }
+                              }}
+                              className="h-9 w-9 p-0"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </Button>
                             <Input
                               type="number"
                               step="0.01"
                               min="0"
-                              placeholder="Enter quantity"
+                              placeholder="Qty"
                               value={item.quantity}
                               onChange={(e) => handleUpdateItem(item.id, 'quantity', e.target.value)}
+                              className="flex-1 text-center"
                               required
                             />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const currentQty = parseFloat(item.quantity) || 0
+                                handleUpdateItem(item.id, 'quantity', (currentQty + 1).toString())
+                              }}
+                              className="h-9 w-9 p-0"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </Button>
                             <Input 
                               type="text" 
                               disabled 
                               value={item.product.unit} 
-                              className="w-20 bg-slate-100" 
+                              className="w-16 bg-slate-100 text-xs" 
                             />
                           </div>
                         </div>

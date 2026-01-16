@@ -45,6 +45,7 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
   const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [productSearchOpen, setProductSearchOpen] = useState(false)
   const [productSearchValue, setProductSearchValue] = useState("")
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [formData, setFormData] = useState({
     staff_id: "",
     staff_name: "",
@@ -423,8 +424,38 @@ const generateReferenceCode = () => {
                     type="text"
                     placeholder="Search by name, code, or category..."
                     value={productSearchValue}
-                    onChange={(e) => setProductSearchValue(e.target.value)}
+                    onChange={(e) => {
+                      setProductSearchValue(e.target.value)
+                      setHighlightedIndex(0)
+                    }}
                     onFocus={() => setProductSearchOpen(true)}
+                    onKeyDown={(e) => {
+                      if (!filteredProducts.length) return
+
+                      switch (e.key) {
+                        case "ArrowDown":
+                          e.preventDefault()
+                          setHighlightedIndex((prev) =>
+                            prev < filteredProducts.length - 1 ? prev + 1 : prev
+                          )
+                          break
+                        case "ArrowUp":
+                          e.preventDefault()
+                          setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                          break
+                        case "Enter":
+                          e.preventDefault()
+                          if (filteredProducts[highlightedIndex]) {
+                            handleProductSelect(filteredProducts[highlightedIndex])
+                          }
+                          break
+                        case "Escape":
+                          setProductSearchOpen(false)
+                          setProductSearchValue("")
+                          setHighlightedIndex(0)
+                          break
+                      }
+                    }}
                     className="pl-10"
                   />
                 </div>
@@ -437,12 +468,16 @@ const generateReferenceCode = () => {
                       </div>
                     ) : (
                       <div className="p-2">
-                        {filteredProducts.map((product) => (
+                        {filteredProducts.map((product, index) => (
                           <button
                             key={product.id}
                             type="button"
                             onClick={() => handleProductSelect(product)}
-                            className="w-full text-left p-3 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0"
+                            className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${
+                              index === highlightedIndex
+                                ? "bg-blue-100 hover:bg-blue-100"
+                                : "hover:bg-blue-50"
+                            }`}
                           >
                             <div className="font-medium text-slate-900">{product.name}</div>
                             <div className="text-xs text-slate-500 flex gap-3 mt-1">

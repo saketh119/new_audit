@@ -56,7 +56,7 @@ export async function PUT(
 
     const { id } = await params
     const body = await request.json()
-    const { name, mobile_number, credit_limit, status, notes } = body
+    const { name, mobile_number, credit_limit, status, pv_type, notes } = body
 
     const { data: customer, error } = await supabase
       .from("customers")
@@ -65,6 +65,7 @@ export async function PUT(
         mobile_number,
         credit_limit,
         status,
+        pv_type: pv_type || null,
         notes,
       })
       .eq("id", id)

@@ -29,6 +29,7 @@ export function StaffForm({ staff, userId }: StaffFormProps) {
     department: staff?.department || "",
     joining_date: staff?.joining_date || new Date().toISOString().split("T")[0],
     basic_salary: staff?.basic_salary?.toString() || "",
+    incentive: staff?.incentive?.toString() || "0",
     monthly_salary: staff?.monthly_salary?.toString() || "",
     phone_number: staff?.phone_number || "",
     email: staff?.email || "",
@@ -81,6 +82,7 @@ export function StaffForm({ staff, userId }: StaffFormProps) {
         department: formData.department.trim() || null,
         joining_date: formData.joining_date,
         basic_salary: basicSalary,
+        incentive: parseInt(formData.incentive) || 0,
         monthly_salary: monthlySalary,
         phone_number: formData.phone_number.trim() || null,
         email: formData.email.trim() || null,
@@ -227,39 +229,76 @@ export function StaffForm({ staff, userId }: StaffFormProps) {
               <CardTitle className="text-base">Salary Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-3">
                 <div>
                   <Label htmlFor="basic_salary">
-                    Basic Salary <span className="text-red-600">*</span>
+                    Basic Salary (₹) <span className="text-red-600">*</span>
                   </Label>
                   <Input
                     id="basic_salary"
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="numeric"
                     value={formData.basic_salary}
-                    onChange={(e) => setFormData({ ...formData, basic_salary: e.target.value })}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '')
+                      const incentive = parseInt(formData.incentive) || 0
+                      const basicSal = parseInt(value) || 0
+                      const monthlySal = basicSal + incentive
+                      setFormData({ 
+                        ...formData, 
+                        basic_salary: value,
+                        monthly_salary: monthlySal.toString()
+                      })
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
                     required
-                    placeholder="0.00"
+                    placeholder="0"
                     className="mt-1.5"
                   />
+                  <p className="text-xs text-slate-500 mt-1">Integer values only</p>
+                </div>
+
+                <div>
+                  <Label htmlFor="incentive">
+                    Incentive (₹)
+                  </Label>
+                  <Input
+                    id="incentive"
+                    type="text"
+                    inputMode="numeric"
+                    value={formData.incentive}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '')
+                      const basicSal = parseInt(formData.basic_salary) || 0
+                      const inc = parseInt(value) || 0
+                      const monthlySal = basicSal + inc
+                      setFormData({ 
+                        ...formData, 
+                        incentive: value,
+                        monthly_salary: monthlySal.toString()
+                      })
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    placeholder="0"
+                    className="mt-1.5"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">Integer values only</p>
                 </div>
 
                 <div>
                   <Label htmlFor="monthly_salary">
-                    Monthly Salary <span className="text-red-600">*</span>
+                    Monthly Salary (₹) <span className="text-red-600">*</span>
                   </Label>
                   <Input
                     id="monthly_salary"
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
                     value={formData.monthly_salary}
-                    onChange={(e) => setFormData({ ...formData, monthly_salary: e.target.value })}
-                    required
-                    placeholder="0.00"
-                    className="mt-1.5"
+                    readOnly
+                    disabled
+                    placeholder="Auto-calculated"
+                    className="mt-1.5 bg-slate-100 font-semibold"
                   />
+                  <p className="text-xs text-green-600 mt-1">Basic + Incentive</p>
                 </div>
               </div>
             </CardContent>

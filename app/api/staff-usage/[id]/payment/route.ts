@@ -3,8 +3,9 @@ import { createClient } from "@/lib/supabase/server"
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -30,7 +31,7 @@ export async function POST(
     const { data: staffUsage, error: fetchError } = await supabase
       .from("staff_usage")
       .select("*")
-      .eq("id", params.id)
+      .eq("id", id)
       .single()
 
     if (fetchError || !staffUsage) {
@@ -74,7 +75,7 @@ export async function POST(
         remaining_due: newRemainingDue,
         last_payment_date: new Date(payment_date),
       })
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
 
     if (updateError) {
@@ -87,7 +88,7 @@ export async function POST(
 
     // Create payment record in audit table
     await supabase.from("staff_usage_payments").insert({
-      staff_usage_id: params.id,
+      staff_usage_id: id,
       amount_paid,
       payment_date: new Date(payment_date),
       payment_mode,

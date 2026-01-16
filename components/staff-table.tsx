@@ -87,9 +87,10 @@ export function StaffTable({ data, isManager }: StaffTableProps) {
         </div>
       </div>
 
-      <div className="rounded-md border overflow-auto">
-        <Table>
-          <TableHeader>
+      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
+        <div style={{ minWidth: '1800px' }}>
+          <Table className="overflow-visible">
+            <TableHeader>
             <TableRow>
               <TableHead>Employee</TableHead>
               <TableHead>Designation</TableHead>
@@ -175,6 +176,7 @@ export function StaffTable({ data, isManager }: StaffTableProps) {
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
 
       <div className="text-sm text-slate-500">

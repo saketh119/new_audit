@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Search, Plus, Trash2, Package, FileText, User } from "lucide-react"
+import { Search, Plus, Trash2, Package, FileText, User, Minus } from "lucide-react"
 import { formatINR } from "@/lib/currency"
 
 interface ProductLineItem {
@@ -93,7 +93,7 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
     const newItem: ProductLineItem = {
       id: Math.random().toString(36).substr(2, 9),
       product,
-      quantity_due: "",
+      quantity_due: "1",
     }
     setLineItems([...lineItems, newItem])
     setProductSearchValue("")
@@ -403,35 +403,74 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
 
           {/* Invoice-Level Mode: Invoice Amount and Total Quantity */}
           {entryMode === 'invoice_level' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-              <div className="space-y-2">
-                <Label htmlFor="total_quantity_invoice">
-                  Total Quantity (All Products) <span className="text-red-600">*</span>
-                </Label>
-                <Input
-                  id="total_quantity_invoice"
-                  type="number"
-                  step="0.01"
-                  value={formData.total_quantity_invoice}
-                  onChange={(e) => setFormData({ ...formData, total_quantity_invoice: e.target.value })}
-                  placeholder="Total quantity"
-                />
-              </div>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="space-y-2">
+                  <Label htmlFor="total_quantity_invoice">
+                    Total Quantity (All Products) <span className="text-red-600">*</span>
+                  </Label>
+                  <Input
+                    id="total_quantity_invoice"
+                    type="number"
+                    step="0.01"
+                    value={formData.total_quantity_invoice}
+                    onChange={(e) => setFormData({ ...formData, total_quantity_invoice: e.target.value })}
+                    placeholder="Total quantity"
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="invoice_amount">
-                  Invoice Amount <span className="text-red-600">*</span>
-                </Label>
-                <Input
-                  id="invoice_amount"
-                  type="number"
-                  step="0.01"
-                  value={formData.invoice_amount}
-                  onChange={(e) => setFormData({ ...formData, invoice_amount: e.target.value })}
-                  placeholder="Total amount"
-                />
+                <div className="space-y-2">
+                  <Label htmlFor="invoice_amount">
+                    Invoice Amount <span className="text-red-600">*</span>
+                  </Label>
+                  <Input
+                    id="invoice_amount"
+                    type="number"
+                    step="0.01"
+                    value={formData.invoice_amount}
+                    onChange={(e) => setFormData({ ...formData, invoice_amount: e.target.value })}
+                    placeholder="Total amount"
+                  />
+                </div>
               </div>
-            </div>
+              
+              {/* Product Selection for Invoice Level (Optional) */}
+              <div className="space-y-2">
+                <Label>Add Products (Optional - for invoice level tracking)</Label>
+                <div className="relative">
+                  <Input
+                    placeholder="Search by name, code, or category..."
+                    value={productSearchValue}
+                    onChange={(e) => {
+                      setProductSearchValue(e.target.value)
+                      setProductSearchOpen(true)
+                    }}
+                    onFocus={() => setProductSearchOpen(true)}
+                  />
+                  {productSearchOpen && productSearchValue && filteredProducts.length > 0 && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                      {filteredProducts.map((product) => (
+                        <div
+                          key={product.id}
+                          onClick={() => handleProductSelect(product)}
+                          className="p-3 hover:bg-slate-50 cursor-pointer border-b last:border-b-0"
+                        >
+                          <p className="font-medium">{product.name}</p>
+                          <p className="text-sm text-slate-600">
+                            {product.product_code} • {product.category} • DP: {formatINR(product.distributor_price || 0)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {lineItems.length > 0 && (
+                  <div className="text-sm text-slate-600 mt-2">
+                    {lineItems.length} product(s) added for tracking
+                  </div>
+                )}
+              </div>
+            </>
           )}
 
           <div className="space-y-2">
@@ -463,45 +502,51 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
         </CardContent>
       </Card>
 
-      {/* Product Details (Product-Wise Mode Only) */}
-      {entryMode === 'product_wise' && (
+      {/* Product Details - Show for both modes when products are added */}
+      {(entryMode === 'product_wise' || (entryMode === 'invoice_level' && lineItems.length > 0)) && (
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">Product Details</CardTitle>
-            <CardDescription>Add products that are due to be delivered</CardDescription>
+            <CardDescription>
+              {entryMode === 'product_wise' 
+                ? 'Add products that are due to be delivered' 
+                : 'Products added for tracking (optional in invoice mode)'}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Product Search */}
-            <div className="space-y-2">
-              <Label>Search Product</Label>
-              <div className="relative">
-                <Input
-                  placeholder="Search by name, code, or category..."
-                  value={productSearchValue}
-                  onChange={(e) => {
-                    setProductSearchValue(e.target.value)
-                    setProductSearchOpen(true)
-                  }}
-                  onFocus={() => setProductSearchOpen(true)}
-                />
-                {productSearchOpen && productSearchValue && filteredProducts.length > 0 && (
-                  <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                    {filteredProducts.map((product) => (
-                      <div
-                        key={product.id}
-                        onClick={() => handleProductSelect(product)}
-                        className="p-3 hover:bg-slate-50 cursor-pointer border-b last:border-b-0"
-                      >
-                        <p className="font-medium">{product.name}</p>
-                        <p className="text-sm text-slate-600">
-                          {product.product_code} • {product.category} • DP: {formatINR(product.distributor_price || 0)}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
+            {/* Product Search - Only show in product_wise mode */}
+            {entryMode === 'product_wise' && (
+              <div className="space-y-2">
+                <Label>Search Product</Label>
+                <div className="relative">
+                  <Input
+                    placeholder="Search by name, code, or category..."
+                    value={productSearchValue}
+                    onChange={(e) => {
+                      setProductSearchValue(e.target.value)
+                      setProductSearchOpen(true)
+                    }}
+                    onFocus={() => setProductSearchOpen(true)}
+                  />
+                  {productSearchOpen && productSearchValue && filteredProducts.length > 0 && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                      {filteredProducts.map((product) => (
+                        <div
+                          key={product.id}
+                          onClick={() => handleProductSelect(product)}
+                          className="p-3 hover:bg-slate-50 cursor-pointer border-b last:border-b-0"
+                        >
+                          <p className="font-medium">{product.name}</p>
+                          <p className="text-sm text-slate-600">
+                            {product.product_code} • {product.category} • DP: {formatINR(product.distributor_price || 0)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Selected Products Table */}
             {lineItems.length > 0 && (
@@ -524,14 +569,42 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
                         <td className="p-3 text-sm text-slate-600">{item.product.product_code}</td>
                         <td className="p-3 text-right">{formatINR(item.product.distributor_price || 0)}</td>
                         <td className="p-3">
-                          <Input
-                            type="number"
-                            step="0.01"
-                            value={item.quantity_due}
-                            onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
-                            className="w-24 ml-auto"
-                            placeholder="Qty"
-                          />
+                          <div className="flex items-center gap-1 justify-end">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const currentQty = parseFloat(item.quantity_due) || 0
+                                if (currentQty > 0) {
+                                  handleUpdateQuantity(item.id, (currentQty - 1).toString())
+                                }
+                              }}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </Button>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              value={item.quantity_due}
+                              onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
+                              className="w-16 text-center"
+                              placeholder="Qty"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const currentQty = parseFloat(item.quantity_due) || 0
+                                handleUpdateQuantity(item.id, (currentQty + 1).toString())
+                              }}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </Button>
+                          </div>
                         </td>
                         <td className="p-3 text-right font-medium">
                           {formatINR((parseFloat(item.quantity_due) || 0) * (item.product.distributor_price || 0))}

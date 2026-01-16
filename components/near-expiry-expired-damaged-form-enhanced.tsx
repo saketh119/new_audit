@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { AlertTriangle, Package, Calendar, Search, Trash2, Shield, FileText, X } from "lucide-react"
+import { AlertTriangle, Package, Calendar, Search, Trash2, Shield, FileText, X, Plus, Minus } from "lucide-react"
 import { formatINR } from "@/lib/currency"
 import { toast } from "sonner"
 
@@ -41,6 +41,7 @@ export function NearExpiryExpiredDamagedFormEnhanced({
   const [productLineItems, setProductLineItems] = useState<ProductLineItem[]>([])
   const [productSearchQuery, setProductSearchQuery] = useState("")
   const [showProductSearch, setShowProductSearch] = useState(false)
+  const [productHighlightedIndex, setProductHighlightedIndex] = useState(0)
   
   const [formData, setFormData] = useState({
     damage_type: "", // Required: physical_damage_courier, near_expiry, expired, physical_damage_store
@@ -77,7 +78,7 @@ export function NearExpiryExpiredDamagedFormEnhanced({
     const newItem: ProductLineItem = {
       id: Math.random().toString(36).substr(2, 9),
       product,
-      quantity: "",
+      quantity: "1",
       batch_number: "",
       expiry_date: "",
     }
@@ -362,8 +363,36 @@ export function NearExpiryExpiredDamagedFormEnhanced({
                     onChange={(e) => {
                       setProductSearchQuery(e.target.value)
                       setShowProductSearch(true)
+                      setProductHighlightedIndex(0)
                     }}
                     onFocus={() => setShowProductSearch(true)}
+                    onKeyDown={(e) => {
+                      if (!filteredProducts.length) return
+
+                      switch (e.key) {
+                        case "ArrowDown":
+                          e.preventDefault()
+                          setProductHighlightedIndex((prev) =>
+                            prev < filteredProducts.length - 1 ? prev + 1 : prev
+                          )
+                          break
+                        case "ArrowUp":
+                          e.preventDefault()
+                          setProductHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                          break
+                        case "Enter":
+                          e.preventDefault()
+                          if (filteredProducts[productHighlightedIndex]) {
+                            handleAddProduct(filteredProducts[productHighlightedIndex])
+                          }
+                          break
+                        case "Escape":
+                          setShowProductSearch(false)
+                          setProductSearchQuery("")
+                          setProductHighlightedIndex(0)
+                          break
+                      }
+                    }}
                     className="pl-10 h-11"
                   />
                 </div>
@@ -375,12 +404,16 @@ export function NearExpiryExpiredDamagedFormEnhanced({
                         No products found
                       </div>
                     ) : (
-                      filteredProducts.map((product) => (
+                      filteredProducts.map((product, index) => (
                         <button
                           key={product.id}
                           type="button"
                           onClick={() => handleAddProduct(product)}
-                          className="w-full text-left p-3 hover:bg-blue-50 border-b last:border-b-0 transition-colors"
+                          className={`w-full text-left p-3 border-b last:border-b-0 transition-colors ${
+                            index === productHighlightedIndex
+                              ? "bg-blue-100 hover:bg-blue-100"
+                              : "hover:bg-blue-50"
+                          }`}
                         >
                           <div className="font-medium text-slate-900">{product.name}</div>
                           <div className="text-sm text-slate-500 mt-0.5 flex gap-3">
@@ -397,12 +430,12 @@ export function NearExpiryExpiredDamagedFormEnhanced({
 
               {/* Products Table */}
               {productLineItems.length > 0 && (
-                <div className="border rounded-lg overflow-hidden">
+                <div className="border rounded-lg overflow-x-auto">
                   <table className="w-full">
                     <thead className="bg-slate-50">
                       <tr>
                         <th className="text-left p-3 font-semibold text-sm">Product</th>
-                        <th className="text-left p-3 font-semibold text-sm w-28">Quantity *</th>
+                        <th className="text-left p-3 font-semibold text-sm" style={{minWidth: '160px'}}>Quantity *</th>
                         <th className="text-left p-3 font-semibold text-sm w-28">DP</th>
                         <th className="text-left p-3 font-semibold text-sm w-36">Batch Number</th>
                         <th className="text-left p-3 font-semibold text-sm w-36">Expiry Date</th>
@@ -423,16 +456,46 @@ export function NearExpiryExpiredDamagedFormEnhanced({
                               <div className="text-xs text-slate-500">{item.product.product_code}</div>
                             </td>
                             <td className="p-3">
-                              <Input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={item.quantity}
-                                onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
-                                className="w-24"
-                                placeholder="0.00"
-                                required
-                              />
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    const currentQty = parseFloat(item.quantity) || 0
+                                    if (currentQty > 0) {
+                                      handleUpdateQuantity(item.id, (currentQty - 1).toString())
+                                    }
+                                  }}
+                                  className="h-8 w-8 p-0 shrink-0"
+                                >
+                                  <Minus className="h-3 w-3" />
+                                </Button>
+                                <Input
+                                  type="number"
+                                  min="0.01"
+                                  step="0.01"
+                                  value={item.quantity}
+                                  onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
+                                  className="w-16 text-center shrink-0"
+                                  placeholder="1"
+                                  required
+                                />
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    const currentQty = parseFloat(item.quantity) || 0
+                                    handleUpdateQuantity(item.id, (currentQty + 1).toString())
+                                  }}
+                                  className="h-8 w-8 p-0 shrink-0"
+                                >
+                                  <Plus className="h-3 w-3" />
+                                </Button>
+                              </div>
                             </td>
                             <td className="p-3 text-sm">{formatINR(dp)}</td>
                             <td className="p-3">
