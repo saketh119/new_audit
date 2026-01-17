@@ -27,7 +27,12 @@ interface StaffUsageReturnModalProps {
   isOpen: boolean
   onClose: () => void
   staffUsageData?: StaffUsage & {
-    products?: { id: string; name: string; category: string | null; unit: string }
+    products?: { id: string; name: string; category: string | null; unit: string }[] | {
+      id: string
+      name: string
+      category: string | null
+      unit: string
+    }
     total_paid_amount?: number
     final_bill_amount?: number
   }
@@ -46,24 +51,28 @@ export function StaffUsageReturnModal({
   const [isLoading, setIsLoading] = useState(false)
 
   // Parse items from staffUsageData
-  const items = Array.isArray(staffUsageData?.products)
-    ? staffUsageData.products.map((p: any) => ({
+  const baseQuantity = staffUsageData?.quantity ?? 1
+  const baseUnitPrice = staffUsageData?.unit_price ?? 0
+  const products = staffUsageData?.products
+
+  const items = Array.isArray(products)
+    ? products.map((p) => ({
         id: p.id,
         product_id: p.id,
         product_name: p.name,
-        quantity: staffUsageData.quantity || 1,
-        unit_price: staffUsageData.unit_price || 0,
+        quantity: baseQuantity,
+        unit_price: baseUnitPrice,
         unit: p.unit,
       }))
-    : staffUsageData?.products
+    : products
       ? [
           {
-            id: staffUsageData.products.id,
-            product_id: staffUsageData.products.id,
-            product_name: staffUsageData.products.name,
-            quantity: staffUsageData.quantity || 1,
-            unit_price: staffUsageData.unit_price || 0,
-            unit: staffUsageData.products.unit,
+            id: products.id,
+            product_id: products.id,
+            product_name: products.name,
+            quantity: baseQuantity,
+            unit_price: baseUnitPrice,
+            unit: products.unit,
           },
         ]
       : []
