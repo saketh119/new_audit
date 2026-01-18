@@ -295,10 +295,11 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
       </div>
 
       {/* Table */}
-      <div className="border rounded-lg overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-slate-50">
+      <div className="border rounded-lg max-h-[500px] overflow-x-scroll overflow-y-scroll w-full">
+        <div style={{ minWidth: '1200px' }}>
+          <Table className="overflow-visible">
+            <TableHeader>
+              <TableRow className="bg-slate-50">
               <TableHead className="w-12"></TableHead>
               <TableHead>Staff Details</TableHead>
               <TableHead>Date</TableHead>
@@ -494,6 +495,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
 
       {/* Modals */}
