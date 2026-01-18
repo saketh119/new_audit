@@ -1,0 +1,549 @@
+"use client"
+
+import React, { useState, useMemo } from "react"
+import { useRouter } from "next/navigation"
+import type { StaffUsage } from "@/lib/types"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Input } from "@/components/ui/input"
+import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2, DollarSign, ChevronDown, ChevronRight } from "lucide-react"
+import { format } from "date-fns"
+import { supabase } from "@/lib/supabase/client"
+import { formatINR } from "@/lib/currency"
+import { StaffUsageReturnModal } from "./staff-usage-return-modal"
+import { StaffUsagePaymentModal } from "./staff-usage-payment-modal"
+import { StaffUsageDetailsModal } from "./staff-usage-details-modal"
+import { StaffUsageBillingModal } from "./staff-usage-billing-modal"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
+interface StaffUsageItem {
+  id: string
+  staff_name: string
+  employee_id?: string
+  mobile?: string
+  usage_date: string
+  products?: { id: string; name: string; category: string | null; unit: string }
+  product_id?: string
+  product_name?: string
+  quantity_used?: number
+  quantity?: number
+  unit_price?: number
+  total_value?: number
+  reason?: string
+  purpose?: string
+  status: string
+  salary_deduction_status?: string
+  invoice_number?: string
+  return_status?: string
+  remaining_due?: number
+  recovery_method?: string
+  notes?: string
+  created_at: string
+  approved_at?: string
+  approved_by?: string
+}
+
+interface GroupedStaffUsage {
+  groupId: string
+  staff_name: string
+  employee_id?: string
+  mobile?: string
+  usage_date: string
+  status: string
+  items: StaffUsageItem[]
+  total_quantity: number
+  total_value: number
+  created_at: string
+}
+
+interface Props {
+  data: StaffUsageItem[]
+  currentUserId: string
+  userRole: string
+}
+
+export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: Props) {
+  const router = useRouter()
+  const [search, setSearch] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all")
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
+  const [loading, setLoading] = useState<string | null>(null)
+
+  // Modal states
+  const [returnModal, setReturnModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
+  const [paymentModal, setPaymentModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
+  const [detailsModal, setDetailsModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
+  const [billingModal, setBillingModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
+
+  // Group records by staff + usage_date
+  const groupedData = useMemo(() => {
+    const groups: Record<string, GroupedStaffUsage> = {}
+
+    data.forEach(item => {
+      const groupKey = `${item.staff_name}|${item.usage_date}`
+      if (!groups[groupKey]) {
+        groups[groupKey] = {
+          groupId: groupKey,
+          staff_name: item.staff_name,
+          employee_id: item.employee_id,
+          mobile: item.mobile,
+          usage_date: item.usage_date,
+          status: item.status,
+          items: [],
+          total_quantity: 0,
+          total_value: 0,
+          created_at: item.created_at,
+        }
+      }
+      groups[groupKey].items.push(item)
+      groups[groupKey].total_quantity += (item.quantity_used || item.quantity || 0)
+      groups[groupKey].total_value += (item.total_value || 0)
+    })
+
+    return Object.values(groups)
+  }, [data])
+
+  // Filter grouped data
+  const filteredData = useMemo(() => {
+    const term = search.toLowerCase()
+    return groupedData.filter(group => {
+      const matchesSearch =
+        (group.staff_name?.toLowerCase() || "").includes(term) ||
+        (group.employee_id?.toLowerCase() || "").includes(term) ||
+        (group.mobile?.includes(search) || false)
+
+      const matchesStatus = statusFilter === "all" || group.status === statusFilter
+
+      return matchesSearch && matchesStatus
+    })
+  }, [groupedData, search, statusFilter])
+
+  // Toggle row expansion
+  const toggleRowExpansion = (id: string) => {
+    setExpandedRows(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(id)) {
+        newSet.delete(id)
+      } else {
+        newSet.add(id)
+      }
+      return newSet
+    })
+  }
+
+  // Calculate summary stats
+  const stats = useMemo(() => {
+    return {
+      totalRecords: filteredData.length,
+      totalQuantity: filteredData.reduce((sum, r) => sum + r.total_quantity, 0),
+      totalValue: filteredData.reduce((sum, r) => sum + r.total_value, 0),
+      pendingCount: filteredData.filter(r => r.status === "pending").length,
+      approvedCount: filteredData.filter(r => r.status === "approved").length,
+    }
+  }, [filteredData])
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "pending":
+        return "bg-yellow-100 text-yellow-800 border-yellow-300"
+      case "approved":
+        return "bg-green-100 text-green-800 border-green-300"
+      case "rejected":
+        return "bg-red-100 text-red-800 border-red-300"
+      case "recovered":
+        return "bg-blue-100 text-blue-800 border-blue-300"
+      default:
+        return "bg-gray-100 text-gray-800 border-gray-300"
+    }
+  }
+
+  const getReasonLabel = (reason: string) => {
+    const labels: Record<string, string> = {
+      personal_use: "Personal Use",
+      family_consumption: "Family Consumption",
+      testing: "Testing",
+      demonstration: "Demonstration",
+      gift: "Gift/Complimentary",
+      damaged_handling: "Damaged",
+      other: "Other"
+    }
+    return labels[reason] || reason
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this entry?")) return
+
+    setLoading(id)
+    try {
+      const { error } = await supabase.from("staff_usage").delete().eq("id", id)
+      if (error) throw error
+      router.refresh()
+    } catch (error) {
+      console.error("Error deleting:", error)
+    } finally {
+      setLoading(null)
+    }
+  }
+
+  const handleApproval = async (ids: string[], status: "approved" | "rejected") => {
+    setLoading(ids[0])
+    try {
+      await Promise.all(
+        ids.map(id =>
+          supabase.from("staff_usage").update({
+            status,
+            approved_by: currentUserId,
+            approved_at: new Date().toISOString(),
+          }).eq("id", id)
+        )
+      )
+      router.refresh()
+    } catch (error) {
+      console.error("Error updating status:", error)
+    } finally {
+      setLoading(null)
+    }
+  }
+
+  const canApprove = userRole === "admin" || userRole === "manager"
+
+  return (
+    <div className="space-y-6">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Total Forms</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">{stats.totalRecords}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Total Quantity</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-blue-600">{stats.totalQuantity.toFixed(2)}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Total Value</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-purple-600">{formatINR(stats.totalValue)}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Pending</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-amber-600">{stats.pendingCount}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Approved</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-green-600">{stats.approvedCount}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            placeholder="Search by staff name or ID..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+
+        <div className="flex gap-2">
+          <Button
+            variant={statusFilter === "all" ? "default" : "outline"}
+            onClick={() => setStatusFilter("all")}
+          >
+            All
+          </Button>
+          <Button
+            variant={statusFilter === "pending" ? "default" : "outline"}
+            onClick={() => setStatusFilter("pending")}
+          >
+            Pending
+          </Button>
+          <Button
+            variant={statusFilter === "approved" ? "default" : "outline"}
+            onClick={() => setStatusFilter("approved")}
+          >
+            Approved
+          </Button>
+          <Button
+            variant={statusFilter === "rejected" ? "default" : "outline"}
+            onClick={() => setStatusFilter("rejected")}
+          >
+            Rejected
+          </Button>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="border rounded-lg overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-slate-50">
+              <TableHead className="w-12"></TableHead>
+              <TableHead>Staff Details</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead className="text-right">Quantity</TableHead>
+              <TableHead className="text-right">Value</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredData.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8 text-slate-500">
+                  No records found
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredData.map((group) => (
+                <React.Fragment key={group.groupId}>
+                  <TableRow className="hover:bg-slate-50">
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={() => toggleRowExpansion(group.groupId)}
+                      >
+                        {expandedRows.has(group.groupId) ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-slate-400" />
+                          <span className="font-medium">{group.staff_name}</span>
+                        </div>
+                        {group.employee_id && (
+                          <p className="text-xs text-slate-500">ID: {group.employee_id}</p>
+                        )}
+                        {group.mobile && (
+                          <div className="flex items-center gap-1 text-xs text-slate-500">
+                            <Phone className="h-3 w-3" />
+                            {group.mobile}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1 text-sm">
+                        <Calendar className="h-3 w-3 text-slate-400" />
+                        {format(new Date(group.usage_date), "MMM dd, yyyy")}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {group.total_quantity.toFixed(2)}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {formatINR(group.total_value)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={getStatusColor(group.status)} variant="secondary">
+                        {group.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-2 justify-end flex-wrap">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setDetailsModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                          className="h-8 w-8 p-0"
+                          title="View Details"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        {group.status === "approved" && group.items.some(i => (i as any).return_status !== "full_return") && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setReturnModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                            className="gap-1 h-8 text-xs border-orange-200 text-orange-700 hover:bg-orange-50"
+                            title="Record return"
+                          >
+                            <Undo2 className="h-3 w-3" />
+                            Return
+                          </Button>
+                        )}
+                        {group.items.some(i => (i as any).remaining_due > 0) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setPaymentModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                            className="gap-1 h-8 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                            title="Record payment"
+                          >
+                            <DollarSign className="h-3 w-3" />
+                            Pay
+                          </Button>
+                        )}
+                        {group.status === "approved" && !group.items.some(i => (i as any).salary_deduction_status === "billed") && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setBillingModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                            className="h-8 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
+                          >
+                            Mark Billed
+                          </Button>
+                        )}
+                        {canApprove && group.status === "pending" && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleApproval(group.items.map(i => i.id), "approved")}
+                              disabled={loading === group.items[0].id}
+                              className="gap-1 h-8 border-green-200 text-green-700 hover:bg-green-50"
+                              title="Approve"
+                            >
+                              <Check className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleApproval(group.items.map(i => i.id), "rejected")}
+                              disabled={loading === group.items[0].id}
+                              className="gap-1 h-8 border-red-200 text-red-700 hover:bg-red-50"
+                              title="Reject"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+
+                  {/* Expanded Product Details */}
+                  {expandedRows.has(group.groupId) && (
+                    <TableRow className="bg-slate-50">
+                      <TableCell colSpan={7}>
+                        <div className="p-6">
+                          <h4 className="font-semibold mb-4 flex items-center gap-2">
+                            <Package className="h-4 w-4" />
+                            Items ({group.items.length})
+                          </h4>
+                          <div className="space-y-3">
+                            {group.items.map((item, idx) => (
+                              <div
+                                key={idx}
+                                className="p-3 bg-white border rounded-lg grid grid-cols-2 md:grid-cols-5 gap-4"
+                              >
+                                <div>
+                                  <p className="text-xs text-slate-600">Product</p>
+                                  <p className="font-medium">{item.products?.name || item.product_name || "N/A"}</p>
+                                  <p className="text-xs text-slate-500">{item.products?.category}</p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-slate-600">Reason</p>
+                                  <Badge variant="outline" className="text-xs">
+                                    {getReasonLabel(item.reason || item.purpose || "N/A")}
+                                  </Badge>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-slate-600">Quantity</p>
+                                  <p className="font-medium">
+                                    {(item.quantity_used || item.quantity || 0).toFixed(2)} {item.products?.unit}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-slate-600">Unit Price</p>
+                                  <p className="font-medium">{formatINR(item.unit_price || 0)}</p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-slate-600">Total Value</p>
+                                  <p className="font-bold text-purple-600">
+                                    {formatINR(item.total_value || 0)}
+                                  </p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Modals */}
+      {returnModal.isOpen && returnModal.staffUsageId && (
+        <StaffUsageReturnModal
+          staffUsageId={returnModal.staffUsageId}
+          isOpen={returnModal.isOpen}
+          onClose={() => setReturnModal({ isOpen: false, staffUsageId: null })}
+          staffUsageData={data.find((item) => item.id === returnModal.staffUsageId) as any}
+          onSuccess={() => {
+            setReturnModal({ isOpen: false, staffUsageId: null })
+            router.refresh()
+          }}
+        />
+      )}
+
+      {paymentModal.isOpen && paymentModal.staffUsageId && (
+        <StaffUsagePaymentModal
+          staffUsageId={paymentModal.staffUsageId}
+          isOpen={paymentModal.isOpen}
+          onClose={() => setPaymentModal({ isOpen: false, staffUsageId: null })}
+          staffUsageData={data.find((item) => item.id === paymentModal.staffUsageId) as any}
+          onSuccess={() => {
+            setPaymentModal({ isOpen: false, staffUsageId: null })
+            router.refresh()
+          }}
+        />
+      )}
+
+      {detailsModal.isOpen && detailsModal.staffUsageId && (
+        <StaffUsageDetailsModal
+          staffUsageId={detailsModal.staffUsageId}
+          isOpen={detailsModal.isOpen}
+          onClose={() => setDetailsModal({ isOpen: false, staffUsageId: null })}
+          staffUsageData={data.find((item) => item.id === detailsModal.staffUsageId) as any}
+        />
+      )}
+
+      {billingModal.isOpen && billingModal.staffUsageId && (
+        <StaffUsageBillingModal
+          staffUsageId={billingModal.staffUsageId}
+          isOpen={billingModal.isOpen}
+          onClose={() => setBillingModal({ isOpen: false, staffUsageId: null })}
+          staffUsageData={data.find((item) => item.id === billingModal.staffUsageId) as any}
+          onSuccess={() => {
+            setBillingModal({ isOpen: false, staffUsageId: null })
+            router.refresh()
+          }}
+        />
+      )}
+    </div>
+  )
+}

@@ -6,7 +6,7 @@ import Link from "next/link"
 import { SimpleTabs } from "@/components/simple-tabs"
 import { Package, Users, AlertCircle, Plus, Info } from "lucide-react"
 import { UnbilledStockComprehensiveTable } from "@/components/unbilled-stock-comprehensive-table"
-import { StaffUsageTable } from "@/components/staff-usage-table"
+import { StaffUsageComprehensiveTable } from "@/components/staff-usage-comprehensive-table"
 import { ExpiredDamagedTable } from "@/components/expired-damaged-table"
 
 export const revalidate = 30
@@ -193,7 +193,7 @@ export default async function ManageStockPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <StaffUsageTable data={staffUsage || []} currentUserId={user.id} userRole={profile?.role || "staff"} />
+              <StaffUsageComprehensiveTable data={staffUsage || []} currentUserId={user.id} userRole={profile?.role || "staff"} />
             </CardContent>
           </Card>
         </div>
