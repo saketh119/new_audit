@@ -54,41 +54,57 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
     notes: "",
   })
 
-  // Search customers
-  const handleCustomerSearch = async () => {
-    if (!searchCustomer.trim()) return
+  // Search customers - auto-search on typing
+  useEffect(() => {
+    const searchCustomers = async () => {
+      if (!searchCustomer.trim()) {
+        setCustomers([])
+        return
+      }
 
-    try {
-      const { data, error } = await supabase
-        .from("customers")
-        .select("*")
-        .ilike("name", `%${searchCustomer}%`)
-        .limit(10)
+      try {
+        const { data, error } = await supabase
+          .from("customers")
+          .select("*")
+          .or(`name.ilike.%${searchCustomer}%,mobile.ilike.%${searchCustomer}%`)
+          .limit(10)
 
-      if (error) throw error
+        if (error) throw error
 
-      // Calculate total unbilled value for each customer
-      const customerIds = data?.map(c => c.id) || []
-      const { data: unbilledData } = await supabase
-        .from("unbilled_stock")
-        .select("customer_id, total_bill_value")
-        .in("customer_id", customerIds)
-        .eq("billing_status", "pending")
+        // Calculate total unbilled value for each customer
+        const customerIds = data?.map(c => c.id) || []
+        if (customerIds.length === 0) {
+          setCustomers([])
+          return
+        }
 
-      const customersWithTotals = data?.map((customer: any) => ({
-        id: customer.id,
-        name: customer.name,
-        mobile: customer.mobile || "",
-        total_unbilled_value: unbilledData?.filter(u => u.customer_id === customer.id)
-          .reduce((sum: number, item: any) => sum + (item.total_bill_value || 0), 0) || 0,
-        credit_limit: customer.credit_limit || 50000,
-      })) || []
+        const { data: unbilledData } = await supabase
+          .from("unbilled_stock")
+          .select("customer_id, total_bill_value")
+          .in("customer_id", customerIds)
+          .eq("billing_status", "pending")
 
-      setCustomers(customersWithTotals)
-    } catch (err) {
-      console.error("Customer search error:", err)
+        const customersWithTotals = data?.map((customer: any) => ({
+          id: customer.id,
+          name: customer.name,
+          mobile: customer.mobile || "",
+          total_unbilled_value: unbilledData?.filter(u => u.customer_id === customer.id)
+            .reduce((sum: number, item: any) => sum + (item.total_bill_value || 0), 0) || 0,
+          credit_limit: customer.credit_limit || 50000,
+        })) || []
+
+        setCustomers(customersWithTotals)
+      } catch (err) {
+        console.error("Customer search error:", err)
+      }
     }
-  }
+
+    const debounceTimer = setTimeout(() => {
+      searchCustomers()
+    }, 300)
+
+    return () => clearTimeout(debounceTimer)
+  }, [searchCustomer])
 
   // Select customer
   const handleSelectCustomer = (customer: Customer) => {
@@ -99,6 +115,8 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
       customer_name: customer.name,
       customer_mobile: customer.mobile,
     })
+    setSearchCustomer("")
+    setCustomers([])
   }
 
   const filteredProducts = products.filter(
@@ -311,17 +329,15 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="search_customer">Search Customer</Label>
-                <div className="flex gap-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <Input
                     id="search_customer"
-                    placeholder="Type customer name..."
+                    placeholder="Type name or mobile..."
                     value={searchCustomer}
                     onChange={(e) => setSearchCustomer(e.target.value)}
-                    onKeyPress={(e) => e.key === "Enter" && handleCustomerSearch()}
+                    className="pl-10"
                   />
-                  <Button type="button" onClick={handleCustomerSearch}>
-                    <Search className="h-4 w-4" />
-                  </Button>
                 </div>
               </div>
 

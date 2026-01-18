@@ -232,7 +232,7 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
       setSuccess(true)
 
       setTimeout(() => {
-        router.push("/dashboard/customer-due-stock")
+        router.push("/dashboard/due-stock")
         router.refresh()
       }, 2000)
     } catch (err: any) {
