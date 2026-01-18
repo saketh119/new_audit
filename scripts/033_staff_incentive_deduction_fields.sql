@@ -65,6 +65,12 @@ ORDER BY s.name;
 -- 4. VALIDATION
 -- ============================================
 
+-- First, ensure all existing records are consistent by updating monthly_salary
+-- to match basic_salary + incentive where it's currently less
+UPDATE public.staff
+SET monthly_salary = basic_salary + incentive
+WHERE monthly_salary < (basic_salary + incentive);
+
 -- Add check constraint to ensure monthly_salary >= basic_salary + incentive
 -- This allows for manual adjustments if needed but ensures logical consistency
 ALTER TABLE public.staff

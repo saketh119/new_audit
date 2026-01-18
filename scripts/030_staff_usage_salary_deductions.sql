@@ -109,9 +109,9 @@ SELECT
   s.employee_code,
   su.staff_name AS usage_staff_name,
   su.usage_date,
-  su.purpose,
+  su.reason,
   p.name AS product_name,
-  su.quantity
+  su.quantity_used AS quantity
 FROM public.staff_usage_deductions sud
 JOIN public.staff s ON sud.staff_id = s.id
 JOIN public.staff_usage su ON sud.staff_usage_id = su.id
