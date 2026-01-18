@@ -7,7 +7,7 @@ import { WarehouseDispatchForm } from "@/components/warehouse-dispatch-form"
 import { WarehouseDueComprehensiveForm } from "@/components/warehouse-due-comprehensive-form"
 import { WarehouseDueComprehensiveTable } from "@/components/warehouse-due-comprehensive-table"
 import { CustomerDueStockForm } from "@/components/customer-due-stock-form"
-import { CustomerDueStockTable } from "@/components/customer-due-stock-table"
+import { CustomerDueStockComprehensiveTable } from "@/components/customer-due-stock-comprehensive-table"
 import { SimpleTabs } from "@/components/simple-tabs"
 
 export const revalidate = 30
@@ -36,6 +36,9 @@ export default async function DueStockSectionPage() {
   if (!user) {
     redirect("/auth/login")
   }
+
+  // Fetch user profile for role check
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
 
   // Fetch reference products
   const { data: products } = await supabase.from("products").select("*").order("name")
@@ -163,7 +166,7 @@ export default async function DueStockSectionPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <CustomerDueStockTable data={customerDueStock || []} />
+              <CustomerDueStockComprehensiveTable data={customerDueStock || []} isManager={["admin", "manager"].includes(profile?.role || "")} />
             </CardContent>
           </Card>
         </div>
