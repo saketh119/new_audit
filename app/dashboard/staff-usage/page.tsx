@@ -19,29 +19,10 @@ export default async function StaffUsagePage() {
   // Get user profile to check role
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
 
-  // Fetch staff usage with products
   const { data: staffUsage, error } = await supabase
     .from("staff_usage")
-    .select(`
-      *,
-      staff_usage_products (
-        id,
-        product_id,
-        product_name,
-        product_code,
-        quantity_used,
-        unit_price,
-        total_value,
-        pv_value,
-        notes
-      )
-    `)
-    .order("created_at", { ascending: false })
-
-  // For backward compatibility, also fetch old records that might have product_id directly
-  const { data: legacyRecords } = await supabase
-    .from("staff_usage")
-    .select(`
+    .select(
+      `
       *,
       products (
         id,
@@ -49,35 +30,15 @@ export default async function StaffUsagePage() {
         category,
         unit
       )
-    `)
-    .not("product_id", "is", null)
+    `,
+    )
     .order("created_at", { ascending: false })
 
-  // Merge and transform data
-  const allRecords = [
-    ...(staffUsage || []).map(record => ({
-      ...record,
-      products: record.staff_usage_products?.length > 0
-        ? record.staff_usage_products.map((p: any) => ({
-            id: p.product_id,
-            name: p.product_name,
-            category: null,
-            unit: null
-          }))
-        : []
-    })),
-    ...(legacyRecords || [])
-  ]
-
-  // Calculate summary values - use total_bill_amount for new records, total_value for old
-  const totalValue = allRecords?.reduce((sum, item) => 
-    sum + (item.total_bill_amount || item.total_value || 0), 0) || 0
-  const approvedValue = allRecords?.filter(item => item.status === 'approved')
-    .reduce((sum, item) => sum + (item.total_bill_amount || item.total_value || 0), 0) || 0
-  const rejectedValue = allRecords?.filter(item => item.status === 'rejected')
-    .reduce((sum, item) => sum + (item.total_bill_amount || item.total_value || 0), 0) || 0
-  const pendingValue = allRecords?.filter(item => item.status === 'pending')
-    .reduce((sum, item) => sum + (item.total_bill_amount || item.total_value || 0), 0) || 0
+  // Calculate summary values
+  const totalValue = staffUsage?.reduce((sum, item) => sum + (item.total_value || 0), 0) || 0
+  const approvedValue = staffUsage?.filter(item => item.status === 'approved').reduce((sum, item) => sum + (item.total_value || 0), 0) || 0
+  const rejectedValue = staffUsage?.filter(item => item.status === 'rejected').reduce((sum, item) => sum + (item.total_value || 0), 0) || 0
+  const pendingValue = staffUsage?.filter(item => item.status === 'pending').reduce((sum, item) => sum + (item.total_value || 0), 0) || 0
 
   return (
     <div className="space-y-8">
@@ -141,7 +102,7 @@ export default async function StaffUsagePage() {
           {error ? (
             <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">Error loading data: {error.message}</div>
           ) : (
-            <StaffUsageTable data={allRecords || []} currentUserId={user.id} userRole={profile?.role || "staff"} />
+            <StaffUsageTable data={staffUsage || []} currentUserId={user.id} userRole={profile?.role || "staff"} />
           )}
         </CardContent>
       </Card>

@@ -10,6 +10,14 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { AlertTriangle, Search, User, Phone, Package, Calendar, DollarSign, AlertCircle, CheckCircle2, X, Plus, Minus } from "lucide-react"
 import { formatINR } from "@/lib/currency"
 import { toast } from "sonner"
@@ -17,7 +25,7 @@ import { toast } from "sonner"
 interface Customer {
   id: string
   name: string
-  mobile: string
+  mobile_number: string
   total_unbilled_value: number
   credit_limit: number
 }
@@ -45,6 +53,7 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
   const [productSearchOpen, setProductSearchOpen] = useState(false)
   const [productSearchValue, setProductSearchValue] = useState("")
   const [highlightedIndex, setHighlightedIndex] = useState(0)
+  const [showLimitWarning, setShowLimitWarning] = useState(false)
   const [formData, setFormData] = useState({
     customer_id: "",
     customer_name: "",
@@ -63,39 +72,48 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
       }
 
       try {
-        const { data, error } = await supabase
+        const searchTerm = searchCustomer.trim().toLowerCase()
+        
+        // Fetch all customers first
+        const { data: allCustomers, error: customersError } = await supabase
           .from("customers")
           .select("*")
-          .or(`name.ilike.%${searchCustomer}%,mobile.ilike.%${searchCustomer}%`)
-          .limit(10)
+          .limit(100)
 
-        if (error) throw error
+        if (customersError) throw customersError
 
-        // Calculate total unbilled value for each customer
-        const customerIds = data?.map(c => c.id) || []
-        if (customerIds.length === 0) {
+        // Filter on client side for more flexible matching
+        const filteredCustomers = allCustomers?.filter((c: any) => 
+          c.name.toLowerCase().includes(searchTerm) || 
+          (c.mobile_number && c.mobile_number.includes(searchTerm))
+        ).slice(0, 10) || []
+
+        if (filteredCustomers.length === 0) {
           setCustomers([])
           return
         }
 
+        // Calculate total unbilled value for each customer
+        const customerIds = filteredCustomers.map(c => c.id)
         const { data: unbilledData } = await supabase
           .from("unbilled_stock")
           .select("customer_id, total_bill_value")
           .in("customer_id", customerIds)
           .eq("billing_status", "pending")
 
-        const customersWithTotals = data?.map((customer: any) => ({
+        const customersWithTotals = filteredCustomers.map((customer: any) => ({
           id: customer.id,
           name: customer.name,
-          mobile: customer.mobile || "",
+          mobile_number: customer.mobile_number || "",
           total_unbilled_value: unbilledData?.filter(u => u.customer_id === customer.id)
             .reduce((sum: number, item: any) => sum + (item.total_bill_value || 0), 0) || 0,
           credit_limit: customer.credit_limit || 50000,
-        })) || []
+        }))
 
         setCustomers(customersWithTotals)
       } catch (err) {
         console.error("Customer search error:", err)
+        setCustomers([])
       }
     }
 
@@ -113,7 +131,7 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
       ...formData,
       customer_id: customer.id,
       customer_name: customer.name,
-      customer_mobile: customer.mobile,
+      customer_mobile: customer.mobile_number,
     })
     setSearchCustomer("")
     setCustomers([])
@@ -142,6 +160,7 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
     setLineItems([...lineItems, newItem])
     setProductSearchValue("")
     setProductSearchOpen(false)
+    setHighlightedIndex(0)
   }
 
   const handleRemoveItem = (id: string) => {
@@ -196,9 +215,9 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
   const advanceAmount = parseFloat(formData.advance_amount) || 0
   const remainingDue = totalValue - advanceAmount
 
-  // Check if customer exceeds limit
+  // Check if customer exceeds limit - based on DUE amount only
   const remainingLimit = selectedCustomer
-    ? selectedCustomer.credit_limit - selectedCustomer.total_unbilled_value - totalValue
+    ? selectedCustomer.credit_limit - selectedCustomer.total_unbilled_value - remainingDue
     : 0
   const exceedsLimit = selectedCustomer ? remainingLimit < 0 : false
 
@@ -228,12 +247,19 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
       return
     }
 
+    // Check limit but don't block - show warning dialog instead
     if (exceedsLimit) {
-      setError(`Customer limit exceeded! Remaining limit: ${formatINR(remainingLimit)}`)
+      setShowLimitWarning(true)
       setIsLoading(false)
       return
     }
 
+    // Proceed with submission
+    await submitForm()
+  }
+
+  const submitForm = async () => {
+    setIsLoading(true)
     try {
       const referenceNumber = generateReferenceNumber()
 
@@ -246,10 +272,14 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
           customer_name: formData.customer_name,
           customer_mobile: formData.customer_mobile,
           given_date: formData.given_date,
+          received_date: formData.given_date,
+          quantity: totalQuantity,
           total_quantity: totalQuantity,
+          cost_price: 0,
+          total_value: totalValue,
           total_bill_value: totalValue,
           advance_amount: advanceAmount,
-          amount_paid: 0,
+          amount_paid: advanceAmount,
           remaining_due: remainingDue,
           billing_status: "pending",
           notes: formData.notes || null,
@@ -283,16 +313,15 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
       }
 
       setSuccess(true)
-      toast.success("Unbilled stock entry created successfully")
+      toast.success(`Successfully added ${lineItems.length} product(s) to unbilled stock`)
 
-      // Redirect after showing success message
       setTimeout(() => {
         router.push("/dashboard/unbilled-stock")
         router.refresh()
       }, 2000)
     } catch (err: any) {
-      setError(err.message || "Failed to add unbilled stock")
-      toast.error(err.message || "Failed to add unbilled stock")
+      setError(err.message || "Failed to create unbilled stock entry")
+      toast.error(err.message || "Failed to create unbilled stock entry")
     } finally {
       setIsLoading(false)
     }
@@ -380,7 +409,7 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="font-medium">{customer.name}</p>
-                          <p className="text-sm text-slate-600">{customer.mobile}</p>
+                          <p className="text-sm text-slate-600">{customer.mobile_number}</p>
                         </div>
                         <div className="text-right">
                           <p className="text-sm font-medium">
@@ -397,25 +426,26 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
               </div>
             )}
 
-            {/* Selected Customer Info */}
+            {/* Display selected customer status */}
             {selectedCustomer && (
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              <div className={`p-3 rounded-lg border ${
+                exceedsLimit 
+                  ? "bg-red-50 border-red-200" 
+                  : "bg-green-50 border-green-200"
+              }`}>
+                <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-slate-600">Current Unbilled:</p>
-                    <p className="font-bold text-blue-900">
-                      {formatINR(selectedCustomer.total_unbilled_value)}
+                    <p className="font-medium text-slate-900">{selectedCustomer.name}</p>
+                    <p className="text-sm text-slate-600">{selectedCustomer.mobile_number}</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Unbilled: {formatINR(selectedCustomer.total_unbilled_value)} / Limit: {formatINR(selectedCustomer.credit_limit)}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-slate-600">Credit Limit:</p>
-                    <p className="font-bold text-blue-900">{formatINR(selectedCustomer.credit_limit)}</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-600">After This Order:</p>
-                    <p className={`font-bold ${remainingLimit >= 0 ? "text-green-700" : "text-red-700"}`}>
+                  <div className="text-right">
+                    <p className={`font-bold ${exceedsLimit ? "text-red-700" : "text-green-700"}`}>
                       {formatINR(Math.max(0, remainingLimit))}
                     </p>
+                    <p className="text-xs text-slate-500">Remaining</p>
                   </div>
                 </div>
               </div>
@@ -519,209 +549,225 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
               )}
             </div>
 
-            {/* Line Items Table */}
+            {/* Product Line Items */}
             {lineItems.length > 0 && (
-              <div className="mt-4">
-                <h3 className="font-semibold text-slate-900 mb-3">Selected Products ({lineItems.length})</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse">
-                    <thead className="bg-slate-100">
-                      <tr>
-                        <th className="text-left p-3 text-sm font-semibold">Product</th>
-                        <th className="text-left p-3 text-sm font-semibold">Code</th>
-                        <th className="text-right p-3 text-sm font-semibold">DP</th>
-                        <th className="text-right p-3 text-sm font-semibold">MRP</th>
-                        <th className="text-center p-3 text-sm font-semibold">Quantity</th>
-                        <th className="text-right p-3 text-sm font-semibold">Total</th>
-                        <th className="text-center p-3 text-sm font-semibold">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {lineItems.map((item) => {
-                        const qty = parseFloat(item.quantity) || 0
-                        const dp = item.product.distributor_price || 0
-                        const mrp = item.product.selling_price || 0
-                        const total = qty * dp
-
-                        return (
-                          <tr key={item.id} className="border-b">
-                            <td className="p-3 text-sm font-medium">{item.product.name}</td>
-                            <td className="p-3 text-sm">{item.product.product_code || "N/A"}</td>
-                            <td className="p-3 text-sm text-right">₹{dp}</td>
-                            <td className="p-3 text-sm text-right">₹{mrp}</td>
-                            <td className="p-3">
-                              <div className="flex items-center justify-center gap-2">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleDecrementQty(item.id)}
-                                  className="h-8 w-8 p-0"
-                                >
-                                  <Minus className="h-3 w-3" />
-                                </Button>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  value={item.quantity}
-                                  onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
-                                  className="w-20 text-center"
-                                />
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleIncrementQty(item.id)}
-                                  className="h-8 w-8 p-0"
-                                >
-                                  <Plus className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            </td>
-                            <td className="p-3 text-sm text-right font-semibold">₹{total.toFixed(2)}</td>
-                            <td className="p-3 text-center">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleRemoveItem(item.id)}
-                                className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Summary */}
-                <div className="mt-4 p-4 bg-white rounded-lg border-2 border-blue-200">
-                  <div className="grid grid-cols-3 gap-4 text-sm">
-                    <div>
-                      <p className="text-slate-600">Total Quantity:</p>
-                      <p className="font-bold text-lg text-slate-900">{totalQuantity.toFixed(2)}</p>
+              <div className="space-y-3 mt-4">
+                <Label className="text-sm font-semibold">Added Products ({lineItems.length})</Label>
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {lineItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-3 bg-white border border-slate-200 rounded-lg flex items-center justify-between gap-3"
+                    >
+                      <div className="flex-1">
+                        <p className="font-medium text-slate-900">{item.product.name}</p>
+                        <p className="text-xs text-slate-600">
+                          Code: {item.product.product_code} • DP: ₹{item.product.distributor_price || 0}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => handleDecrementQty(item.id)}
+                        >
+                          <Minus className="h-3 w-3" />
+                        </Button>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={item.quantity}
+                          onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
+                          className="w-16 text-center h-8"
+                          min="0.01"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => handleIncrementQty(item.id)}
+                        >
+                          <Plus className="h-3 w-3" />
+                        </Button>
+                        <div className="text-right min-w-24">
+                          <p className="text-sm font-medium">₹{(parseFloat(item.quantity) * (item.product.distributor_price || 0)).toFixed(2)}</p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => handleRemoveItem(item.id)}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-slate-600">Total Value (DP):</p>
-                      <p className="font-bold text-lg text-blue-900">{formatINR(totalValue)}</p>
-                    </div>
-                    <div>
-                      <p className="text-slate-600">Potential MRP:</p>
-                      <p className="font-bold text-lg text-green-900">{formatINR(potentialMRP)}</p>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Financial Details */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="given_date" className="flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                Given Date <span className="text-red-600">*</span>
-              </Label>
-              <Input
-                id="given_date"
-                type="date"
-                value={formData.given_date}
-                onChange={(e) => setFormData({ ...formData, given_date: e.target.value })}
-              />
+          {/* Payment Section */}
+          <div className="space-y-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+            <Label className="text-base font-semibold flex items-center gap-2">
+              <DollarSign className="h-4 w-4" />
+              Payment & Totals
+            </Label>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <p className="text-xs text-blue-600 font-medium">Total Quantity</p>
+                <p className="text-lg font-bold text-blue-900">{totalQuantity.toFixed(2)}</p>
+              </div>
+              <div className="p-3 bg-green-50 rounded-lg">
+                <p className="text-xs text-green-600 font-medium">Total Value (DP)</p>
+                <p className="text-lg font-bold text-green-900">{formatINR(totalValue)}</p>
+              </div>
+              <div className="p-3 bg-purple-50 rounded-lg">
+                <p className="text-xs text-purple-600 font-medium">Potential MRP</p>
+                <p className="text-lg font-bold text-purple-900">{formatINR(potentialMRP)}</p>
+              </div>
+              <div className="p-3 bg-amber-50 rounded-lg">
+                <p className="text-xs text-amber-600 font-medium">Due Amount</p>
+                <p className="text-lg font-bold text-amber-900">{formatINR(remainingDue)}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="given_date">Date Given</Label>
+                <Input
+                  id="given_date"
+                  type="date"
+                  value={formData.given_date}
+                  onChange={(e) => setFormData({ ...formData, given_date: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="advance_amount">Advance Amount (Optional)</Label>
+                <Input
+                  id="advance_amount"
+                  type="number"
+                  step="0.01"
+                  value={formData.advance_amount}
+                  onChange={(e) => setFormData({ ...formData, advance_amount: e.target.value })}
+                  placeholder="0"
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="advance_amount" className="flex items-center gap-2">
-                <DollarSign className="h-4 w-4" />
-                Advance Amount (Optional)
-              </Label>
-              <Input
-                id="advance_amount"
-                type="number"
-                step="0.01"
-                value={formData.advance_amount}
-                onChange={(e) => setFormData({ ...formData, advance_amount: e.target.value })}
-                placeholder="0.00"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-slate-600">Remaining Due</Label>
-              <Input
-                value={formatINR(Math.max(0, remainingDue))}
-                readOnly
-                className="bg-slate-100 font-bold text-amber-700"
+              <Label htmlFor="notes">Notes (Optional)</Label>
+              <Textarea
+                id="notes"
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                placeholder="Additional notes..."
+                rows={3}
               />
             </div>
           </div>
 
-          {/* Notes */}
-          <div className="space-y-2">
-            <Label htmlFor="notes">Notes (Optional)</Label>
-            <Textarea
-              id="notes"
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="Additional notes about this transaction..."
-              rows={3}
-            />
-          </div>
-
-          {/* Warning if limit exceeded */}
-          {exceedsLimit && (
-            <div className="p-4 bg-red-50 border-2 border-red-300 rounded-lg flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5" />
+          {/* Error Message */}
+          {error && (
+            <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
               <div>
-                <p className="font-semibold text-red-900">Credit Limit Exceeded!</p>
-                <p className="text-sm text-red-700">
-                  This transaction will exceed the customer's credit limit by{" "}
-                  {formatINR(Math.abs(remainingLimit))}.
-                </p>
+                <p className="font-medium text-red-900">Error</p>
+                <p className="text-sm text-red-700">{error}</p>
               </div>
             </div>
           )}
 
-          {/* Error/Success Messages */}
-          {error && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
-              <p className="text-sm text-red-900">{error}</p>
-            </div>
-          )}
-
+          {/* Success Message */}
           {success && (
             <div className="p-4 bg-green-50 border border-green-200 rounded-lg flex items-start gap-3">
-              <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5" />
-              <p className="text-sm text-green-900">Unbilled stock entry added successfully!</p>
+              <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-medium text-green-900">Success!</p>
+                <p className="text-sm text-green-700">Entry created successfully. Redirecting...</p>
+              </div>
             </div>
           )}
 
-          {/* Action Buttons */}
-          <div className="flex gap-3 pt-4 border-t">
-            <Button type="button" variant="outline" onClick={() => router.back()} disabled={isLoading}>
+          {/* Submit Buttons */}
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" onClick={() => router.back()}>
               Cancel
             </Button>
             <Button 
               type="submit" 
-              disabled={isLoading || exceedsLimit || lineItems.length === 0} 
+              disabled={isLoading || lineItems.length === 0 || !formData.customer_id}
               className="flex-1"
             >
-              {isLoading ? "Creating..." : `Save ${lineItems.length} Product(s)`}
+              {isLoading ? "Creating Entry..." : "Create Unbilled Stock Entry"}
             </Button>
           </div>
-
-          {/* Info Box */}
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-            <p className="text-sm text-slate-700">
-              <strong>Note:</strong> All products will be saved as ONE transaction. This entry will be automatically 
-              fetched during audit. When this stock is billed in your billing software, remember to mark it as billed 
-              to remove it from this list.
-            </p>
-          </div>
         </CardContent>
+          {/* Credit Limit Warning Dialog */}
+          <Dialog open={showLimitWarning} onOpenChange={setShowLimitWarning}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-red-600">
+                  <AlertTriangle className="h-5 w-5" />
+                  Credit Limit Exceeded
+                </DialogTitle>
+                <DialogDescription>
+                  This transaction will exceed the customer's credit limit. Do you want to proceed?
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="space-y-3 py-4">
+                {selectedCustomer && (
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="p-3 bg-slate-50 rounded-lg">
+                      <p className="text-slate-600 text-xs">Credit Limit</p>
+                      <p className="font-semibold text-slate-900">{formatINR(selectedCustomer.credit_limit)}</p>
+                    </div>
+                    <div className="p-3 bg-slate-50 rounded-lg">
+                      <p className="text-slate-600 text-xs">Already Used</p>
+                      <p className="font-semibold text-slate-900">{formatINR(selectedCustomer.total_unbilled_value)}</p>
+                    </div>
+                    <div className="p-3 bg-amber-50 rounded-lg">
+                      <p className="text-amber-600 text-xs">This Due Amount</p>
+                      <p className="font-semibold text-amber-900">{formatINR(remainingDue)}</p>
+                    </div>
+                    <div className="p-3 bg-red-50 rounded-lg">
+                      <p className="text-red-600 text-xs">Shortfall</p>
+                      <p className="font-semibold text-red-900">{formatINR(Math.abs(remainingLimit))}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setShowLimitWarning(false)
+                    setIsLoading(false)
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  variant="destructive"
+                  onClick={() => {
+                    setShowLimitWarning(false)
+                    submitForm()
+                  }}
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Creating..." : "Proceed Anyway"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
       </Card>
     </form>
   )

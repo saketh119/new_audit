@@ -12,8 +12,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Eye, Package, FileText, Search, Truck, CheckCircle } from "lucide-react"
 import { formatINR } from "@/lib/currency"
 import { useRouter } from "next/navigation"
-import { supabase } from "@/lib/supabase/client"
-import { toast } from "sonner"
 
 interface CustomerDueStockTableProps {
   data: CustomerDueStock[]
@@ -25,7 +23,6 @@ export function CustomerDueStockTable({ data, isManager = false }: CustomerDueSt
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [selectedEntry, setSelectedEntry] = useState<CustomerDueStock | null>(null)
-  const [isMarkingDone, setIsMarkingDone] = useState(false)
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -39,30 +36,6 @@ export function CustomerDueStockTable({ data, isManager = false }: CustomerDueSt
         return <Badge className="bg-green-100 text-green-800 border-green-300">Fulfilled</Badge>
       default:
         return <Badge variant="outline">{status}</Badge>
-    }
-  }
-
-  const handleMarkDelivered = async (entry: CustomerDueStock) => {
-    try {
-      setIsMarkingDone(true)
-      const { error } = await supabase
-        .from("customer_due_stock")
-        .update({
-          status: "fully_fulfilled",
-          fulfilled_quantity: entry.total_quantity,
-          fulfilled_value: entry.total_value,
-          fulfilled_date: new Date().toISOString(),
-        })
-        .eq("id", entry.id)
-
-      if (error) throw error
-
-      toast.success("Delivery marked as complete!")
-      router.refresh()
-    } catch (err: any) {
-      toast.error(err.message || "Failed to mark delivery as done")
-    } finally {
-      setIsMarkingDone(false)
     }
   }
 
@@ -298,27 +271,14 @@ export function CustomerDueStockTable({ data, isManager = false }: CustomerDueSt
                         </DialogContent>
                       </Dialog>
                       {isManager && entry.status !== "fully_fulfilled" && !entry.locked_for_audit && (
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-green-600 hover:text-green-700"
-                            title="Mark as Delivered"
-                            onClick={() => handleMarkDelivered(entry)}
-                            disabled={isMarkingDone}
-                          >
-                            <CheckCircle className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-blue-600 hover:text-blue-700"
-                            title="Partial Fulfillment"
-                            onClick={() => router.push(`/dashboard/due-stock/${entry.id}/fulfill`)}
-                          >
-                            <Truck className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-green-600 hover:text-green-700"
+                          onClick={() => router.push(`/dashboard/customer-due-stock/${entry.id}/fulfill`)}
+                        >
+                          <Truck className="h-4 w-4" />
+                        </Button>
                       )}
                     </div>
                   </TableCell>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { SimpleTabs } from "@/components/simple-tabs"
 import { Package, Users, AlertCircle, Plus, Info } from "lucide-react"
-import { UnbilledStockTable } from "@/components/unbilled-stock-table"
+import { UnbilledStockComprehensiveTable } from "@/components/unbilled-stock-comprehensive-table"
 import { StaffUsageTable } from "@/components/staff-usage-table"
 import { ExpiredDamagedTable } from "@/components/expired-damaged-table"
 
@@ -42,11 +42,18 @@ export default async function ManageStockPage() {
     .select(
       `
       *,
-      products (
+      unbilled_stock_products (
         id,
-        name,
-        category,
-        unit
+        product_id,
+        product_name,
+        product_code,
+        quantity_given,
+        quantity_sold,
+        quantity_returned,
+        unit_price,
+        unit_mrp,
+        total_value,
+        potential_mrp_value
       )
     `,
     )
@@ -158,7 +165,7 @@ export default async function ManageStockPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <UnbilledStockTable data={unbilledStock || []} />
+              <UnbilledStockComprehensiveTable data={unbilledStock || []} />
             </CardContent>
           </Card>
         </div>

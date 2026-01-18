@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import Link from "next/link"
-import { UnbilledStockTable } from "@/components/unbilled-stock-table"
+import { UnbilledStockComprehensiveTable } from "@/components/unbilled-stock-comprehensive-table"
 
 export default async function UnbilledStockPage() {
   const supabase = await createClient()
@@ -18,7 +18,8 @@ export default async function UnbilledStockPage() {
 
   const { data: unbilledStock, error } = await supabase
     .from("unbilled_stock")
-    .select(`
+    .select(
+      `
       *,
       unbilled_stock_products (
         id,
@@ -28,46 +29,24 @@ export default async function UnbilledStockPage() {
         quantity_given,
         quantity_sold,
         quantity_returned,
-        remaining_quantity,
         unit_price,
         unit_mrp,
         total_value,
-        potential_mrp_value,
-        billed_quantity,
-        billed_amount,
-        notes
+        potential_mrp_value
       )
-    `)
+    `,
+    )
     .order("created_at", { ascending: false })
 
-  // For backward compatibility, also fetch old records that might have product_id directly
-  const { data: legacyRecords } = await supabase
-    .from("unbilled_stock")
-    .select(`
-      *,
-      products (
-        id,
-        name,
-        category,
-        unit
-      )
-    `)
-    .not("product_id", "is", null)
-    .order("created_at", { ascending: false })
-
-  // Merge records
-  const allRecords = [
-    ...(unbilledStock || []),
-    ...(legacyRecords || [])
-  ]
+  console.log("Unbilled stock data:", unbilledStock?.length, "Error:", error)
 
   return (
     <div className="space-y-8">
       <div className="page-header">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="page-title">Unbilled Stock</h1>
-            <p className="page-description">Track stock received but not yet billed</p>
+            <h1 className="page-title">Unbilled Stock / Customer Due</h1>
+            <p className="page-description">Track stock received but not yet billed to customers</p>
           </div>
           <Button asChild>
             <Link href="/dashboard/unbilled-stock/new">
@@ -81,13 +60,13 @@ export default async function UnbilledStockPage() {
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="text-base font-medium text-slate-800">Unbilled Stock Records</CardTitle>
-          <CardDescription className="text-sm">View and manage all unbilled stock entries</CardDescription>
+          <CardDescription className="text-sm">View, update, and manage all unbilled stock entries</CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (
             <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">Error loading data: {error.message}</div>
           ) : (
-            <UnbilledStockTable data={allRecords || []} />
+            <UnbilledStockComprehensiveTable data={unbilledStock || []} />
           )}
         </CardContent>
       </Card>

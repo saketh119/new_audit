@@ -45,7 +45,6 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
   const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [productSearchOpen, setProductSearchOpen] = useState(false)
   const [productSearchValue, setProductSearchValue] = useState("")
-  const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [formData, setFormData] = useState({
     staff_id: "",
     staff_name: "",
@@ -247,56 +246,33 @@ const generateReferenceCode = () => {
       const advAmount = parseFloat(formData.advance_amount) || 0
       const totalAmount = calculateGrandTotal()
       const totalPV = calculateTotalPV()
-      const dueAmount = totalAmount - advAmount
 
-      // Step 1: Insert main staff usage record (header)
-      const { data: usageEntry, error: usageError } = await supabase
-        .from("staff_usage")
-        .insert({
-          reference_code: referenceCode,
-          staff_id: formData.staff_id || null,
-          staff_name: formData.staff_name,
-          employee_code: formData.employee_code || null,
-          phone_number: formData.phone_number || null,
-          designation: formData.designation || null,
-          reason: formData.reason,
-          recovery_method: formData.recovery_method,
-          usage_date: formData.usage_date,
-          advance_amount: advAmount,
-          total_bill_amount: totalAmount,
-          total_pv: totalPV,
-          amount_paid: 0,
-          remaining_due: dueAmount,
-          notes: formData.notes || null,
-          status: "pending",
-          created_by: userId
-        })
-        .select()
-        .single()
-
-      if (usageError) throw usageError
-
-      // Step 2: Insert product line items
-      const productInserts = lineItems.map(item => ({
-        staff_usage_id: usageEntry.id,
+      // Insert multiple staff usage entries with same reference code
+      const insertData = lineItems.map(item => ({
+        reference_code: referenceCode,
+        staff_id: formData.staff_id || null,
+        staff_name: formData.staff_name,
+        employee_code: formData.employee_code || null,
+        phone_number: formData.phone_number || null,
+        designation: formData.designation || null,
         product_id: item.product.id,
-        product_name: item.product.name,
-        product_code: item.product.product_code || null,
-        quantity_used: parseFloat(item.quantity),
+        quantity_used: parseInt(item.quantity),
         unit_price: item.product.distributor_price || 0,
-        pv_value: parseFloat(item.quantity) * (item.product.pv || 0),
-        notes: null
+        total_value: parseInt(item.quantity) * (item.product.distributor_price || 0),
+        pv_value: parseInt(item.quantity) * (item.product.pv || 0),
+        reason: formData.reason,
+        recovery_method: formData.recovery_method,
+        usage_date: formData.usage_date,
+        advance_amount: advAmount,
+        total_bill_amount: totalAmount,
+        total_pv: totalPV,
+        notes: formData.notes || null,
+        status: "pending"
       }))
 
-      const { error: productsError } = await supabase
-        .from("staff_usage_products")
-        .insert(productInserts)
+      const { error: insertError } = await supabase.from("staff_usage").insert(insertData)
 
-      if (productsError) {
-        // Rollback main entry if products insert fails
-        await supabase.from("staff_usage").delete().eq("id", usageEntry.id)
-        throw productsError
-      }
+      if (insertError) throw insertError
 
       setSuccess(true)
       
@@ -447,38 +423,8 @@ const generateReferenceCode = () => {
                     type="text"
                     placeholder="Search by name, code, or category..."
                     value={productSearchValue}
-                    onChange={(e) => {
-                      setProductSearchValue(e.target.value)
-                      setHighlightedIndex(0)
-                    }}
+                    onChange={(e) => setProductSearchValue(e.target.value)}
                     onFocus={() => setProductSearchOpen(true)}
-                    onKeyDown={(e) => {
-                      if (!filteredProducts.length) return
-
-                      switch (e.key) {
-                        case "ArrowDown":
-                          e.preventDefault()
-                          setHighlightedIndex((prev) =>
-                            prev < filteredProducts.length - 1 ? prev + 1 : prev
-                          )
-                          break
-                        case "ArrowUp":
-                          e.preventDefault()
-                          setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
-                          break
-                        case "Enter":
-                          e.preventDefault()
-                          if (filteredProducts[highlightedIndex]) {
-                            handleProductSelect(filteredProducts[highlightedIndex])
-                          }
-                          break
-                        case "Escape":
-                          setProductSearchOpen(false)
-                          setProductSearchValue("")
-                          setHighlightedIndex(0)
-                          break
-                      }
-                    }}
                     className="pl-10"
                   />
                 </div>
@@ -491,16 +437,12 @@ const generateReferenceCode = () => {
                       </div>
                     ) : (
                       <div className="p-2">
-                        {filteredProducts.map((product, index) => (
+                        {filteredProducts.map((product) => (
                           <button
                             key={product.id}
                             type="button"
                             onClick={() => handleProductSelect(product)}
-                            className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${
-                              index === highlightedIndex
-                                ? "bg-blue-100 hover:bg-blue-100"
-                                : "hover:bg-blue-50"
-                            }`}
+                            className="w-full text-left p-3 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0"
                           >
                             <div className="font-medium text-slate-900">{product.name}</div>
                             <div className="text-xs text-slate-500 flex gap-3 mt-1">
@@ -632,13 +574,10 @@ const generateReferenceCode = () => {
                   <SelectValue placeholder="Select reason" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="personal_use">Personal Use</SelectItem>
-                  <SelectItem value="family_consumption">Family Consumption</SelectItem>
-                  <SelectItem value="testing">Testing / Sample</SelectItem>
-                  <SelectItem value="demonstration">Demonstration</SelectItem>
-                  <SelectItem value="gift">Gift / Complimentary</SelectItem>
-                  <SelectItem value="damaged_handling">Damaged Handling</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
+                  <SelectItem value="personal_use">Personal use</SelectItem>
+                  <SelectItem value="damaged">Damaged</SelectItem>
+                  <SelectItem value="expired">Expired</SelectItem>
+                  <SelectItem value="store_used">FOR STORE USED</SelectItem>
                 </SelectContent>
               </Select>
             </div>
