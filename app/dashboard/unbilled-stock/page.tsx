@@ -18,8 +18,32 @@ export default async function UnbilledStockPage() {
 
   const { data: unbilledStock, error } = await supabase
     .from("unbilled_stock")
-    .select(
-      `
+    .select(`
+      *,
+      unbilled_stock_products (
+        id,
+        product_id,
+        product_name,
+        product_code,
+        quantity_given,
+        quantity_sold,
+        quantity_returned,
+        remaining_quantity,
+        unit_price,
+        unit_mrp,
+        total_value,
+        potential_mrp_value,
+        billed_quantity,
+        billed_amount,
+        notes
+      )
+    `)
+    .order("created_at", { ascending: false })
+
+  // For backward compatibility, also fetch old records that might have product_id directly
+  const { data: legacyRecords } = await supabase
+    .from("unbilled_stock")
+    .select(`
       *,
       products (
         id,
@@ -27,9 +51,15 @@ export default async function UnbilledStockPage() {
         category,
         unit
       )
-    `,
-    )
+    `)
+    .not("product_id", "is", null)
     .order("created_at", { ascending: false })
+
+  // Merge records
+  const allRecords = [
+    ...(unbilledStock || []),
+    ...(legacyRecords || [])
+  ]
 
   return (
     <div className="space-y-8">
@@ -57,7 +87,7 @@ export default async function UnbilledStockPage() {
           {error ? (
             <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">Error loading data: {error.message}</div>
           ) : (
-            <UnbilledStockTable data={unbilledStock || []} />
+            <UnbilledStockTable data={allRecords || []} />
           )}
         </CardContent>
       </Card>

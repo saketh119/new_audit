@@ -247,33 +247,56 @@ const generateReferenceCode = () => {
       const advAmount = parseFloat(formData.advance_amount) || 0
       const totalAmount = calculateGrandTotal()
       const totalPV = calculateTotalPV()
+      const dueAmount = totalAmount - advAmount
 
-      // Insert multiple staff usage entries with same reference code
-      const insertData = lineItems.map(item => ({
-        reference_code: referenceCode,
-        staff_id: formData.staff_id || null,
-        staff_name: formData.staff_name,
-        employee_code: formData.employee_code || null,
-        phone_number: formData.phone_number || null,
-        designation: formData.designation || null,
+      // Step 1: Insert main staff usage record (header)
+      const { data: usageEntry, error: usageError } = await supabase
+        .from("staff_usage")
+        .insert({
+          reference_code: referenceCode,
+          staff_id: formData.staff_id || null,
+          staff_name: formData.staff_name,
+          employee_code: formData.employee_code || null,
+          phone_number: formData.phone_number || null,
+          designation: formData.designation || null,
+          reason: formData.reason,
+          recovery_method: formData.recovery_method,
+          usage_date: formData.usage_date,
+          advance_amount: advAmount,
+          total_bill_amount: totalAmount,
+          total_pv: totalPV,
+          amount_paid: 0,
+          remaining_due: dueAmount,
+          notes: formData.notes || null,
+          status: "pending",
+          created_by: userId
+        })
+        .select()
+        .single()
+
+      if (usageError) throw usageError
+
+      // Step 2: Insert product line items
+      const productInserts = lineItems.map(item => ({
+        staff_usage_id: usageEntry.id,
         product_id: item.product.id,
-        quantity_used: parseInt(item.quantity),
+        product_name: item.product.name,
+        product_code: item.product.product_code || null,
+        quantity_used: parseFloat(item.quantity),
         unit_price: item.product.distributor_price || 0,
-        total_value: parseInt(item.quantity) * (item.product.distributor_price || 0),
-        pv_value: parseInt(item.quantity) * (item.product.pv || 0),
-        reason: formData.reason,
-        recovery_method: formData.recovery_method,
-        usage_date: formData.usage_date,
-        advance_amount: advAmount,
-        total_bill_amount: totalAmount,
-        total_pv: totalPV,
-        notes: formData.notes || null,
-        status: "pending"
+        pv_value: parseFloat(item.quantity) * (item.product.pv || 0),
+        notes: null
       }))
 
-      const { error: insertError } = await supabase.from("staff_usage").insert(insertData)
+      const { error: productsError } = await supabase
+        .from("staff_usage_products")
+        .insert(productInserts)
 
-      if (insertError) throw insertError
+      if (productsError) {
+        // Rollback main entry if products insert fails
+        await supabase.from("staff_usage").delete().eq("id", usageEntry.id)
+        throw productsError
+      }
 
       setSuccess(true)
       
@@ -609,10 +632,13 @@ const generateReferenceCode = () => {
                   <SelectValue placeholder="Select reason" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="personal_use">Personal use</SelectItem>
-                  <SelectItem value="damaged">Damaged</SelectItem>
-                  <SelectItem value="expired">Expired</SelectItem>
-                  <SelectItem value="store_used">FOR STORE USED</SelectItem>
+                  <SelectItem value="personal_use">Personal Use</SelectItem>
+                  <SelectItem value="family_consumption">Family Consumption</SelectItem>
+                  <SelectItem value="testing">Testing / Sample</SelectItem>
+                  <SelectItem value="demonstration">Demonstration</SelectItem>
+                  <SelectItem value="gift">Gift / Complimentary</SelectItem>
+                  <SelectItem value="damaged_handling">Damaged Handling</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
             </div>

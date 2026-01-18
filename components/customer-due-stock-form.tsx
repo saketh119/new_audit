@@ -43,6 +43,7 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
   const [lineItems, setLineItems] = useState<ProductLineItem[]>([])
   const [productSearchValue, setProductSearchValue] = useState("")
   const [productSearchOpen, setProductSearchOpen] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
   
   // Form data
   const [formData, setFormData] = useState({
@@ -98,6 +99,7 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
     setLineItems([...lineItems, newItem])
     setProductSearchValue("")
     setProductSearchOpen(false)
+    setHighlightedIndex(0)
   }
 
   const handleRemoveItem = (id: string) => {
@@ -438,29 +440,67 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
               <div className="space-y-2">
                 <Label>Add Products (Optional - for invoice level tracking)</Label>
                 <div className="relative">
-                  <Input
-                    placeholder="Search by name, code, or category..."
-                    value={productSearchValue}
-                    onChange={(e) => {
-                      setProductSearchValue(e.target.value)
-                      setProductSearchOpen(true)
-                    }}
-                    onFocus={() => setProductSearchOpen(true)}
-                  />
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Input
+                      placeholder="Search by name, code, or category..."
+                      value={productSearchValue}
+                      onChange={(e) => {
+                        setProductSearchValue(e.target.value)
+                        setProductSearchOpen(true)
+                        setHighlightedIndex(0)
+                      }}
+                      onFocus={() => setProductSearchOpen(true)}
+                      onKeyDown={(e) => {
+                        if (!filteredProducts.length) return
+                        switch (e.key) {
+                          case "ArrowDown":
+                            e.preventDefault()
+                            setHighlightedIndex((prev) =>
+                              prev < filteredProducts.length - 1 ? prev + 1 : prev
+                            )
+                            break
+                          case "ArrowUp":
+                            e.preventDefault()
+                            setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                            break
+                          case "Enter":
+                            e.preventDefault()
+                            if (filteredProducts[highlightedIndex]) {
+                              handleProductSelect(filteredProducts[highlightedIndex])
+                            }
+                            break
+                          case "Escape":
+                            setProductSearchOpen(false)
+                            setProductSearchValue("")
+                            setHighlightedIndex(0)
+                            break
+                        }
+                      }}
+                      className="pl-10"
+                    />
+                  </div>
                   {productSearchOpen && productSearchValue && filteredProducts.length > 0 && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                      {filteredProducts.map((product) => (
-                        <div
-                          key={product.id}
-                          onClick={() => handleProductSelect(product)}
-                          className="p-3 hover:bg-slate-50 cursor-pointer border-b last:border-b-0"
-                        >
-                          <p className="font-medium">{product.name}</p>
-                          <p className="text-sm text-slate-600">
-                            {product.product_code} • {product.category} • DP: {formatINR(product.distributor_price || 0)}
-                          </p>
-                        </div>
-                      ))}
+                    <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg max-h-80 overflow-y-auto">
+                      <div className="p-2">
+                        {filteredProducts.map((product, index) => (
+                          <button
+                            key={product.id}
+                            type="button"
+                            onClick={() => handleProductSelect(product)}
+                            className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${
+                              index === highlightedIndex
+                                ? "bg-blue-100 hover:bg-blue-100"
+                                : "hover:bg-blue-50"
+                            }`}
+                          >
+                            <p className="font-medium">{product.name}</p>
+                            <p className="text-sm text-slate-600">
+                              {product.product_code} • {product.category} • DP: {formatINR(product.distributor_price || 0)}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -519,29 +559,67 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
               <div className="space-y-2">
                 <Label>Search Product</Label>
                 <div className="relative">
-                  <Input
-                    placeholder="Search by name, code, or category..."
-                    value={productSearchValue}
-                    onChange={(e) => {
-                      setProductSearchValue(e.target.value)
-                      setProductSearchOpen(true)
-                    }}
-                    onFocus={() => setProductSearchOpen(true)}
-                  />
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Input
+                      placeholder="Search by name, code, or category..."
+                      value={productSearchValue}
+                      onChange={(e) => {
+                        setProductSearchValue(e.target.value)
+                        setProductSearchOpen(true)
+                        setHighlightedIndex(0)
+                      }}
+                      onFocus={() => setProductSearchOpen(true)}
+                      onKeyDown={(e) => {
+                        if (!filteredProducts.length) return
+                        switch (e.key) {
+                          case "ArrowDown":
+                            e.preventDefault()
+                            setHighlightedIndex((prev) =>
+                              prev < filteredProducts.length - 1 ? prev + 1 : prev
+                            )
+                            break
+                          case "ArrowUp":
+                            e.preventDefault()
+                            setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0))
+                            break
+                          case "Enter":
+                            e.preventDefault()
+                            if (filteredProducts[highlightedIndex]) {
+                              handleProductSelect(filteredProducts[highlightedIndex])
+                            }
+                            break
+                          case "Escape":
+                            setProductSearchOpen(false)
+                            setProductSearchValue("")
+                            setHighlightedIndex(0)
+                            break
+                        }
+                      }}
+                      className="pl-10"
+                    />
+                  </div>
                   {productSearchOpen && productSearchValue && filteredProducts.length > 0 && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                      {filteredProducts.map((product) => (
-                        <div
-                          key={product.id}
-                          onClick={() => handleProductSelect(product)}
-                          className="p-3 hover:bg-slate-50 cursor-pointer border-b last:border-b-0"
-                        >
-                          <p className="font-medium">{product.name}</p>
-                          <p className="text-sm text-slate-600">
-                            {product.product_code} • {product.category} • DP: {formatINR(product.distributor_price || 0)}
-                          </p>
-                        </div>
-                      ))}
+                    <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg max-h-80 overflow-y-auto">
+                      <div className="p-2">
+                        {filteredProducts.map((product, index) => (
+                          <button
+                            key={product.id}
+                            type="button"
+                            onClick={() => handleProductSelect(product)}
+                            className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${
+                              index === highlightedIndex
+                                ? "bg-blue-100 hover:bg-blue-100"
+                                : "hover:bg-blue-50"
+                            }`}
+                          >
+                            <p className="font-medium">{product.name}</p>
+                            <p className="text-sm text-slate-600">
+                              {product.product_code} • {product.category} • DP: {formatINR(product.distributor_price || 0)}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

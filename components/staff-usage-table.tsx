@@ -1,13 +1,13 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import type { StaffUsage } from "@/lib/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
-import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2, DollarSign } from "lucide-react"
+import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2, DollarSign, ChevronDown, ChevronRight } from "lucide-react"
 import { format } from "date-fns"
 import { supabase } from "@/lib/supabase/client"
 import { formatINR } from "@/lib/currency"
@@ -22,29 +22,119 @@ interface StaffUsageTableProps {
   userRole: string
 }
 
+interface GroupedTransaction {
+  reference_code: string
+  staff_name: string
+  employee_code: string | null
+  phone_number: string | null
+  designation: string | null
+  usage_date: string
+  reason: string
+  recovery_method: string
+  status: string
+  total_bill_amount: number
+  total_pv: number
+  advance_amount: number
+  remaining_due: number
+  amount_paid: number
+  last_payment_date: string | null
+  items: (StaffUsage & { products?: { id: string; name: string; category: string | null; unit: string } })[]
+  created_at: string
+  notes: string | null
+}
+
 export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTableProps) {
   const router = useRouter()
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<string>("all")
-  const [expandedRow, setExpandedRow] = useState<string | null>(null)
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
   
   // Modal states
   const [returnModal, setReturnModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
-  const [paymentModal, setPaymentModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
-  const [detailsModal, setDetailsModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
-  const [billingModal, setBillingModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
+  const [paymentModal, setPaymentModal] = useState<{ isOpen: boolean; referenceCode: string | null }>({ isOpen: false, referenceCode: null })
+  const [detailsModal, setDetailsModal] = useState<{ isOpen: boolean; referenceCode: string | null }>({ isOpen: false, referenceCode: null })
+  const [billingModal, setBillingModal] = useState<{ isOpen: boolean; referenceCode: string | null }>({ isOpen: false, referenceCode: null })
 
-  const filtered = data.filter((item) => {
-    const matchesSearch =
-      item.products?.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.purpose?.toLowerCase().includes(search.toLowerCase()) ||
-      (item as any).staff_name?.toLowerCase().includes(search.toLowerCase())
+  // Group records by reference_code
+  const groupedTransactions = useMemo(() => {
+    const groups = new Map<string, GroupedTransaction>()
     
-    const matchesStatus = statusFilter === "all" || item.status === statusFilter
+    data.forEach((item: any) => {
+      const refCode = item.reference_code || item.id // fallback to id for old records
+      
+      if (!groups.has(refCode)) {
+        // For new records with staff_usage_products
+        const hasProducts = item.staff_usage_products && item.staff_usage_products.length > 0
+        
+        groups.set(refCode, {
+          reference_code: refCode,
+          staff_name: item.staff_name,
+          employee_code: item.employee_code || item.employee_id,
+          phone_number: item.phone_number || item.mobile,
+          designation: item.designation,
+          usage_date: item.usage_date,
+          reason: item.reason,
+          recovery_method: item.recovery_method,
+          status: item.status,
+          total_bill_amount: item.total_bill_amount || item.total_value || 0,
+          total_pv: item.total_pv || item.pv_value || 0,
+          advance_amount: item.advance_amount || 0,
+          remaining_due: item.remaining_due || (item.total_bill_amount - (item.advance_amount || 0) - (item.amount_paid || 0)),
+          amount_paid: item.amount_paid || 0,
+          last_payment_date: item.last_payment_date || null,
+          items: hasProducts ? item.staff_usage_products.map((p: any) => ({
+            ...item,
+            id: p.id,
+            products: {
+              id: p.product_id,
+              name: p.product_name,
+              category: null,
+              unit: null
+            },
+            quantity_used: p.quantity_used,
+            unit_price: p.unit_price,
+            total_value: p.total_value,
+            pv_value: p.pv_value
+          })) : [],
+          created_at: item.created_at,
+          notes: item.notes,
+        })
+      }
+      
+      // For legacy records with product_id directly in staff_usage table
+      if (item.product_id && !item.staff_usage_products) {
+        groups.get(refCode)!.items.push(item)
+      }
+    })
+    
+    return Array.from(groups.values()).sort((a, b) => 
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    )
+  }, [data])
+
+  const filtered = groupedTransactions.filter((transaction) => {
+    const matchesSearch =
+      transaction.staff_name?.toLowerCase().includes(search.toLowerCase()) ||
+      transaction.items.some(item => 
+        item.products?.name.toLowerCase().includes(search.toLowerCase())
+      ) ||
+      transaction.reference_code?.toLowerCase().includes(search.toLowerCase())
+    
+    const matchesStatus = statusFilter === "all" || transaction.status === statusFilter
     
     return matchesSearch && matchesStatus
   })
+
+  const toggleRow = (refCode: string) => {
+    const newExpanded = new Set(expandedRows)
+    if (newExpanded.has(refCode)) {
+      newExpanded.delete(refCode)
+    } else {
+      newExpanded.add(refCode)
+    }
+    setExpandedRows(newExpanded)
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -74,12 +164,16 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
     return labels[reason] || reason
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this entry?")) return
+  const handleDelete = async (referenceCode: string) => {
+    if (!confirm("Are you sure you want to delete this transaction? This will delete all products in this transaction.")) return
     
-    setLoading(id)
+    setLoading(referenceCode)
     try {
-      const { error } = await supabase.from("staff_usage").delete().eq("id", id)
+      const { error } = await supabase
+        .from("staff_usage")
+        .delete()
+        .eq("reference_code", referenceCode)
+      
       if (error) throw error
       router.refresh()
     } catch (error) {
@@ -89,23 +183,48 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
     }
   }
 
-  const handleApproval = async (id: string, status: "approved" | "rejected") => {
-    setLoading(id)
+  const handleApproval = async (referenceCode: string, status: "approved" | "rejected") => {
+    setLoading(referenceCode)
 
     try {
+      // Update all records with the same reference_code
       const { error } = await supabase
         .from("staff_usage")
         .update({
           status,
           approved_by: currentUserId,
+          approved_at: new Date().toISOString(),
         })
-        .eq("id", id)
+        .eq("reference_code", referenceCode)
 
       if (error) throw error
 
       router.refresh()
     } catch (error) {
       console.error("Error updating status:", error)
+    } finally {
+      setLoading(null)
+    }
+  }
+
+  const handleMarkPaid = async (referenceCode: string) => {
+    setLoading(referenceCode)
+    try {
+      // Mark all records in this transaction as fully paid
+      const { error } = await supabase
+        .from("staff_usage")
+        .update({
+          status: "recovered",
+          remaining_due: 0,
+          amount_paid: supabase.rpc('get_total_bill_amount', { ref_code: referenceCode }),
+          last_payment_date: new Date().toISOString(),
+        })
+        .eq("reference_code", referenceCode)
+
+      if (error) throw error
+      router.refresh()
+    } catch (error) {
+      console.error("Error marking as paid:", error)
     } finally {
       setLoading(null)
     }
@@ -159,256 +278,271 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
       </div>
 
       <div className="rounded-md border">
-        <div className="max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
-          <div style={{ minWidth: '1800px' }}>
-            <Table className="overflow-visible">
+        <div className="max-h-[600px] overflow-auto w-full">
+          <Table>
             <TableHeader>
-            <TableRow className="bg-slate-50">
-              <TableHead>Staff Details</TableHead>
-              <TableHead>Product</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Value</TableHead>
-              <TableHead>Reason</TableHead>
-              <TableHead>Usage Date</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Billing</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9} className="text-center py-8 text-slate-500">
-                  No staff usage records found
-                </TableCell>
+              <TableRow className="bg-slate-50">
+                <TableHead className="w-12"></TableHead>
+                <TableHead>Reference / Staff Details</TableHead>
+                <TableHead>Products</TableHead>
+                <TableHead className="text-right">Total Amount</TableHead>
+                <TableHead className="text-right">Advance Paid</TableHead>
+                <TableHead className="text-right">Amount Paid</TableHead>
+                <TableHead className="text-right">Due Amount</TableHead>
+                <TableHead>Usage Date</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
-            ) : (
-              filtered.map((item: any) => (
-                <React.Fragment key={item.id}>
-                  <TableRow className="hover:bg-slate-50">
-                    <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-slate-400" />
-                          <span className="font-medium">{item.staff_name || "N/A"}</span>
-                        </div>
-                        {item.employee_id && (
-                          <p className="text-xs text-slate-500">ID: {item.employee_id}</p>
-                        )}
-                        {item.mobile && (
-                          <div className="flex items-center gap-1 text-xs text-slate-500">
-                            <Phone className="h-3 w-3" />
-                            {item.mobile}
-                          </div>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{item.products?.name}</p>
-                        <p className="text-sm text-slate-500">{item.products?.category}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-semibold">{item.quantity_used || item.quantity}</span>
-                      <span className="text-slate-500 ml-1">{item.products?.unit}</span>
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-0.5">
-                        <p className="font-semibold text-purple-900">
-                          {formatINR(item.total_value || 0)}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          @{formatINR(item.unit_price || 0)}
-                        </p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="text-xs">
-                        {getReasonLabel(item.reason || item.purpose || "N/A")}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm">
-                        <Calendar className="h-3 w-3 text-slate-400" />
-                        {format(new Date(item.usage_date), "MMM dd, yyyy")}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getStatusColor(item.status)} variant="secondary">
-                        {item.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {(item as any).salary_deduction_status === "billed" && (item as any).invoice_number ? (
-                        <Badge className="bg-blue-100 text-blue-800 text-xs">
-                          Billed: {(item as any).invoice_number}
-                        </Badge>
-                      ) : (item as any).salary_deduction_status === "deducted" ? (
-                        <Badge className="bg-green-100 text-green-800 text-xs">
-                          Salary Deduction
-                        </Badge>
-                      ) : item.status === "approved" ? (
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="text-center py-8 text-slate-500">
+                    No staff usage records found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map((transaction) => (
+                  <React.Fragment key={transaction.reference_code}>
+                    <TableRow className="hover:bg-slate-50">
+                      <TableCell>
                         <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setBillingModal({ isOpen: true, staffUsageId: item.id })}
-                          className="h-7 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
-                        >
-                          Mark Billed
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          size="sm"
                           variant="ghost"
-                          onClick={() => setDetailsModal({ isOpen: true, staffUsageId: item.id })}
+                          size="sm"
                           className="h-8 w-8 p-0"
-                          title="View Details"
+                          onClick={() => toggleRow(transaction.reference_code)}
                         >
-                          <Eye className="h-4 w-4" />
+                          {expandedRows.has(transaction.reference_code) ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
                         </Button>
-                        {item.status === "approved" && (item as any).return_status !== "full_return" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setReturnModal({ isOpen: true, staffUsageId: item.id })}
-                            className="gap-1 h-8 text-xs border-orange-200 text-orange-700 hover:bg-orange-50"
-                            title="Record return"
-                          >
-                            <Undo2 className="h-3 w-3" />
-                            Return
-                          </Button>
-                        )}
-                        {(item as any).remaining_due > 0 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setPaymentModal({ isOpen: true, staffUsageId: item.id })}
-                            className="gap-1 h-8 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                            title="Record payment"
-                          >
-                            <DollarSign className="h-3 w-3" />
-                            Pay
-                          </Button>
-                        )}
-                        {canApprove && item.status === "pending" && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleApproval(item.id, "approved")}
-                              disabled={loading === item.id}
-                              className="gap-1 h-8 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800 hover:border-green-300"
-                            >
-                              <Check className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleApproval(item.id, "rejected")}
-                              disabled={loading === item.id}
-                              className="gap-1 h-8 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800 hover:border-red-300"
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                  {expandedRow === item.id && (
-                    <TableRow className="bg-slate-50">
-                      <TableCell colSpan={8}>
-                        <div className="p-4 space-y-3">
-                          <h4 className="font-semibold text-sm text-slate-900">Additional Details</h4>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                            <div>
-                              <p className="text-slate-500">Recovery Method</p>
-                              <p className="font-medium">{item.recovery_method?.replace("_", " ") || "N/A"}</p>
-                            </div>
-                            <div>
-                              <p className="text-slate-500">Unit Price (DP)</p>
-                              <p className="font-medium">{formatINR(item.unit_price || 0)}</p>
-                            </div>
-                            <div>
-                              <p className="text-slate-500">Created</p>
-                              <p className="font-medium">{format(new Date(item.created_at), "MMM dd, yyyy HH:mm")}</p>
-                            </div>
-                            {item.approved_at && (
-                              <div>
-                                <p className="text-slate-500">Approved</p>
-                                <p className="font-medium">{format(new Date(item.approved_at), "MMM dd, yyyy HH:mm")}</p>
-                              </div>
-                            )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-slate-400" />
+                            <span className="font-medium">{transaction.staff_name || "N/A"}</span>
                           </div>
-                          {item.notes && (
-                            <div>
-                              <p className="text-slate-500 text-sm">Notes</p>
-                              <p className="text-sm bg-white p-2 rounded border">{item.notes}</p>
+                          <p className="text-xs text-slate-500">Ref: {transaction.reference_code}</p>
+                          {transaction.employee_code && (
+                            <p className="text-xs text-slate-500">ID: {transaction.employee_code}</p>
+                          )}
+                          {transaction.phone_number && (
+                            <div className="flex items-center gap-1 text-xs text-slate-500">
+                              <Phone className="h-3 w-3" />
+                              {transaction.phone_number}
                             </div>
                           )}
                         </div>
                       </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Package className="h-4 w-4 text-slate-400" />
+                          <span className="font-medium">{transaction.items.length} product(s)</span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1">
+                          {getReasonLabel(transaction.reason)}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="font-semibold text-purple-900">
+                          {formatINR(transaction.total_bill_amount)}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          PV: {transaction.total_pv.toFixed(2)}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="font-medium text-blue-700">
+                          {formatINR(transaction.advance_amount)}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="font-medium text-green-700">
+                          {formatINR(transaction.amount_paid)}
+                        </div>
+                        {transaction.last_payment_date && (
+                          <div className="text-xs text-slate-500">
+                            {format(new Date(transaction.last_payment_date), "MMM dd")}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className={`font-semibold ${transaction.remaining_due > 0 ? 'text-red-700' : 'text-green-700'}`}>
+                          {formatINR(transaction.remaining_due)}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-sm">
+                          <Calendar className="h-3 w-3 text-slate-400" />
+                          {format(new Date(transaction.usage_date), "MMM dd, yyyy")}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getStatusColor(transaction.status)} variant="secondary">
+                          {transaction.status}
+                        </Badge>
+                        {transaction.recovery_method && (
+                          <p className="text-xs text-slate-500 mt-1">
+                            {transaction.recovery_method.replace(/_/g, ' ')}
+                          </p>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-1">
+                          {transaction.remaining_due > 0 && transaction.status === "approved" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setPaymentModal({ isOpen: true, referenceCode: transaction.reference_code })}
+                              className="gap-1 h-8 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                              title="Record payment"
+                            >
+                              <DollarSign className="h-3 w-3" />
+                              Pay
+                            </Button>
+                          )}
+                          {transaction.remaining_due === 0 && transaction.status === "approved" && (
+                            <Badge className="bg-green-100 text-green-800 text-xs">
+                              ✓ Paid
+                            </Badge>
+                          )}
+                          {canApprove && transaction.status === "pending" && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleApproval(transaction.reference_code, "approved")}
+                                disabled={loading === transaction.reference_code}
+                                className="gap-1 h-8 border-green-200 text-green-700 hover:bg-green-50"
+                                title="Approve"
+                              >
+                                <Check className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleApproval(transaction.reference_code, "rejected")}
+                                disabled={loading === transaction.reference_code}
+                                className="gap-1 h-8 border-red-200 text-red-700 hover:bg-red-50"
+                                title="Reject"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
                     </TableRow>
-                  )}
-                </React.Fragment>
-              ))
-            )}
-          </TableBody>
-        </Table>
-          </div>
+                    
+                    {/* Expanded product details */}
+                    {expandedRows.has(transaction.reference_code) && (
+                      <TableRow className="bg-slate-50">
+                        <TableCell colSpan={10}>
+                          <div className="p-4 space-y-4">
+                            <h4 className="font-semibold text-sm text-slate-900">Product Details</h4>
+                            <div className="rounded-lg border bg-white">
+                              <Table>
+                                <TableHeader>
+                                  <TableRow>
+                                    <TableHead>Product Name</TableHead>
+                                    <TableHead>Category</TableHead>
+                                    <TableHead className="text-right">Quantity</TableHead>
+                                    <TableHead className="text-right">Unit Price (DP)</TableHead>
+                                    <TableHead className="text-right">PV</TableHead>
+                                    <TableHead className="text-right">Total Value</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {transaction.items.map((item: any) => (
+                                    <TableRow key={item.id}>
+                                      <TableCell className="font-medium">{item.products?.name || 'N/A'}</TableCell>
+                                      <TableCell>{item.products?.category || '-'}</TableCell>
+                                      <TableCell className="text-right">
+                                        {item.quantity_used || item.quantity} {item.products?.unit}
+                                      </TableCell>
+                                      <TableCell className="text-right">{formatINR(item.unit_price || 0)}</TableCell>
+                                      <TableCell className="text-right">{(item.pv_value || 0).toFixed(2)}</TableCell>
+                                      <TableCell className="text-right font-semibold">
+                                        {formatINR(item.total_value || 0)}
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </div>
+                            
+                            {/* Additional transaction details */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm p-4 bg-white rounded-lg border">
+                              <div>
+                                <p className="text-slate-500">Recovery Method</p>
+                                <p className="font-medium capitalize">{transaction.recovery_method?.replace(/_/g, ' ') || "N/A"}</p>
+                              </div>
+                              <div>
+                                <p className="text-slate-500">Created</p>
+                                <p className="font-medium">{format(new Date(transaction.created_at), "MMM dd, yyyy HH:mm")}</p>
+                              </div>
+                              <div>
+                                <p className="text-slate-500">Designation</p>
+                                <p className="font-medium">{transaction.designation || "N/A"}</p>
+                              </div>
+                              <div>
+                                <p className="text-slate-500">Reason</p>
+                                <p className="font-medium">{getReasonLabel(transaction.reason)}</p>
+                              </div>
+                            </div>
+                            
+                            {transaction.notes && (
+                              <div className="p-4 bg-white rounded-lg border">
+                                <p className="text-slate-500 text-sm font-medium mb-1">Notes</p>
+                                <p className="text-sm">{transaction.notes}</p>
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </React.Fragment>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </div>
       </div>
 
       {/* Modals */}
-      {returnModal.isOpen && returnModal.staffUsageId && (
-        <StaffUsageReturnModal
-          staffUsageId={returnModal.staffUsageId}
-          isOpen={returnModal.isOpen}
-          onClose={() => setReturnModal({ isOpen: false, staffUsageId: null })}
-          staffUsageData={filtered.find((item) => item.id === returnModal.staffUsageId) as any}
-          onSuccess={() => {
-            setReturnModal({ isOpen: false, staffUsageId: null })
-            router.refresh()
-          }}
-        />
-      )}
-
-      {paymentModal.isOpen && paymentModal.staffUsageId && (
+      {paymentModal.isOpen && paymentModal.referenceCode && (
         <StaffUsagePaymentModal
-          staffUsageId={paymentModal.staffUsageId}
+          staffUsageId={paymentModal.referenceCode}
           isOpen={paymentModal.isOpen}
-          onClose={() => setPaymentModal({ isOpen: false, staffUsageId: null })}
-          staffUsageData={filtered.find((item) => item.id === paymentModal.staffUsageId) as any}
+          onClose={() => setPaymentModal({ isOpen: false, referenceCode: null })}
+          staffUsageData={filtered.find((t) => t.reference_code === paymentModal.referenceCode) as any}
           onSuccess={() => {
-            setPaymentModal({ isOpen: false, staffUsageId: null })
+            setPaymentModal({ isOpen: false, referenceCode: null })
             router.refresh()
           }}
         />
       )}
 
-      {detailsModal.isOpen && detailsModal.staffUsageId && (
+      {detailsModal.isOpen && detailsModal.referenceCode && (
         <StaffUsageDetailsModal
-          staffUsageId={detailsModal.staffUsageId}
+          staffUsageId={detailsModal.referenceCode}
           isOpen={detailsModal.isOpen}
-          onClose={() => setDetailsModal({ isOpen: false, staffUsageId: null })}
-          staffUsageData={filtered.find((item) => item.id === detailsModal.staffUsageId) as any}
+          onClose={() => setDetailsModal({ isOpen: false, referenceCode: null })}
+          staffUsageData={filtered.find((t) => t.reference_code === detailsModal.referenceCode) as any}
         />
       )}
 
-      {billingModal.isOpen && billingModal.staffUsageId && (
+      {billingModal.isOpen && billingModal.referenceCode && (
         <StaffUsageBillingModal
-          staffUsageId={billingModal.staffUsageId}
+          staffUsageId={billingModal.referenceCode}
           isOpen={billingModal.isOpen}
-          onClose={() => setBillingModal({ isOpen: false, staffUsageId: null })}
-          staffUsageData={filtered.find((item) => item.id === billingModal.staffUsageId) as any}
+          onClose={() => setBillingModal({ isOpen: false, referenceCode: null })}
+          staffUsageData={filtered.find((t) => t.reference_code === billingModal.referenceCode) as any}
           onSuccess={() => {
-            setBillingModal({ isOpen: false, staffUsageId: null })
+            setBillingModal({ isOpen: false, referenceCode: null })
             router.refresh()
           }}
         />
