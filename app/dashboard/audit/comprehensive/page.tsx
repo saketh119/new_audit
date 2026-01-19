@@ -23,6 +23,7 @@ import { BarcodeAuditScanner } from "@/components/barcode-audit-scanner"
 interface AuditProduct {
   id: string
   product_code: string
+  barcode?: string
   product_name: string
   is_new_product: boolean
   system_qty: number

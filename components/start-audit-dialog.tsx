@@ -29,6 +29,7 @@ interface Product {
   id: string
   name: string
   product_code: string | null
+  barcode?: string | null
   category: string | null
   current_stock: number
   unit: string
