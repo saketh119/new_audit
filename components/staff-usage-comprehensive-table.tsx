@@ -301,7 +301,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
             <TableHeader>
               <TableRow className="bg-slate-50">
               <TableHead className="w-12"></TableHead>
-              <TableHead>Staff Details</TableHead>
+              <TableHead>Staff-Details</TableHead>
               <TableHead>Date</TableHead>
               <TableHead className="text-right">Quantity</TableHead>
               <TableHead className="text-right">Value</TableHead>
