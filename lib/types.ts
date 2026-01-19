@@ -21,6 +21,7 @@ export interface Product {
   pv?: number // Point Value
   distributor_price?: number // DP in INR (₹)
   product_code?: string | null
+  barcode?: string | null // Product barcode for scanning
   expiry_date?: string | null
   expiry_alert_days?: number
   created_at: string

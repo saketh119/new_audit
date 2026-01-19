@@ -19,33 +19,34 @@ export function BulkUploadProducts() {
   const router = useRouter()
 
   const downloadTemplate = () => {
-    const csvContent = `P.Code*,Product Description*,Category,Pack Size*,PV,DP,Current Stock,Min Stock,Cost Price,Selling Price
-200048Z,Vestige Aloe Vera Juice,Health Drinks,bottle,17.73,491,45,15,380,480
-23029A,Vestige Body Cream,Personal Care,tube,,245,55,18,180,245
-21012BZ,Vestige Calcium Tablets,Health Supplements,bottle,18.73,426,42,15,380,475
-23038Z,Vestige Detergent Powder,Home Care,kg,,155,75,25,110,155
-23032AZ,Vestige Face Wash,Personal Care,tube,,165,70,25,120,165
-20003BZ,Vestige Flax Oil Capsules,Health Supplements,bottle,17.67,491,35,10,430,540
-22014Z,Vestige Ganoderma Coffee,Beverages,box,12.60,269,60,20,240,320
-23033A,Vestige Hand Sanitizer,Personal Care,bottle,,125,90,30,85,125
-21010BZ,Vestige Multivitamin,Health Supplements,bottle,30.28,502,38,12,420,520
-21004Z,Vestige Noni Capsules,Health Supplements,bottle,27.30,593,40,12,520,650
-,,,,,,,,,
-,INSTRUCTIONS:,,,,,,,,
-,* = REQUIRED FIELD,,,,,,,,
-,,,,,,,,,
-,1. P.Code* (REQUIRED & UNIQUE): Unique product code to identify product across system,,,,,,,,
-,2. Product Description* (REQUIRED): Full product name,,,,,,,,
-,3. Category (OPTIONAL): Product category for grouping,,,,,,,,
-,4. Pack Size* (REQUIRED): Unit like bottle/kg/tube/box,,,,,,,,
-,5. PV (OPTIONAL): Point Value - leave blank if not applicable,,,,,,,,
-,6. DP (OPTIONAL): Distributor Price in ₹,,,,,,,,
-,7. Current Stock (OPTIONAL): Current quantity (defaults to 0),,,,,,,,
-,8. Min Stock (OPTIONAL): Minimum stock level (defaults to 0),,,,,,,,
-,9. Cost Price (OPTIONAL): Your cost in ₹ (defaults to 0),,,,,,,,
-,10. Selling Price (OPTIONAL): Retail price in ₹ (defaults to 0),,,,,,,,
-,,,,,,,,,
-,Delete the instruction rows before uploading,,,,,,,,`
+    const csvContent = `P.Code*,Product Description*,Barcode,Category,Pack Size*,PV,DP,Current Stock,Min Stock,Cost Price,Selling Price
+200048Z,Vestige Aloe Vera Juice,8.90603E+12,Health Drinks,bottle,17.73,491,45,15,380,480
+23029A,Vestige Body Cream,,Personal Care,tube,,245,55,18,180,245
+21012BZ,Vestige Calcium Tablets,8.90603E+12,Health Supplements,bottle,18.73,426,42,15,380,475
+23038Z,Vestige Detergent Powder,,Home Care,kg,,155,75,25,110,155
+23032AZ,Vestige Face Wash,,Personal Care,tube,,165,70,25,120,165
+20003BZ,Vestige Flax Oil Capsules,8.90603E+12,Health Supplements,bottle,17.67,491,35,10,430,540
+22014Z,Vestige Ganoderma Coffee,,Beverages,box,12.60,269,60,20,240,320
+23033A,Vestige Hand Sanitizer,,Personal Care,bottle,,125,90,30,85,125
+21010BZ,Vestige Multivitamin,8.90603E+12,Health Supplements,bottle,30.28,502,38,12,420,520
+21004Z,Vestige Noni Capsules,8.90603E+12,Health Supplements,bottle,27.30,593,40,12,520,650
+,,,,,,,,,,
+,INSTRUCTIONS:,,,,,,,,,
+,* = REQUIRED FIELD,,,,,,,,,
+,,,,,,,,,,
+,1. P.Code* (REQUIRED & UNIQUE): Unique product code to identify product across system,,,,,,,,,
+,2. Product Description* (REQUIRED): Full product name,,,,,,,,,
+,3. Barcode (OPTIONAL): Product barcode for scanning,,,,,,,,,
+,4. Category (OPTIONAL): Product category for grouping,,,,,,,,,
+,5. Pack Size* (REQUIRED): Unit like bottle/kg/tube/box,,,,,,,,,
+,6. PV (OPTIONAL): Point Value - leave blank if not applicable,,,,,,,,,
+,7. DP (OPTIONAL): Distributor Price in ₹,,,,,,,,,
+,8. Current Stock (OPTIONAL): Current quantity (defaults to 0),,,,,,,,,
+,9. Min Stock (OPTIONAL): Minimum stock level (defaults to 0),,,,,,,,,
+,10. Cost Price (OPTIONAL): Your cost in ₹ (defaults to 0),,,,,,,,,
+,11. Selling Price (OPTIONAL): Retail price in ₹ (defaults to 0),,,,,,,,,
+,,,,,,,,,,
+,Delete the instruction rows before uploading,,,,,,,,,`
 
     const blob = new Blob([csvContent], { type: "text/csv" })
     const url = window.URL.createObjectURL(blob)
@@ -77,14 +78,15 @@ export function BulkUploadProducts() {
         return {
           product_code: values[0]?.trim(), // Required & Unique
           name: values[1]?.trim(), // Required
-          category: values[2]?.trim() || null,
-          unit: values[3]?.trim(), // Required
-          pv: values[4] ? parseFloat(values[4]) : null,
-          distributor_price: values[5] ? parseFloat(values[5]) : null,
-          current_stock: values[6] ? parseFloat(values[6]) : 0,
-          min_stock_level: values[7] ? parseFloat(values[7]) : 0,
-          cost_price: values[8] ? parseFloat(values[8]) : 0,
-          selling_price: values[9] ? parseFloat(values[9]) : 0,
+          barcode: values[2]?.trim() || null, // Barcode
+          category: values[3]?.trim() || null,
+          unit: values[4]?.trim(), // Required
+          pv: values[5] ? parseFloat(values[5]) : null,
+          distributor_price: values[6] ? parseFloat(values[6]) : null,
+          current_stock: values[7] ? parseFloat(values[7]) : 0,
+          min_stock_level: values[8] ? parseFloat(values[8]) : 0,
+          cost_price: values[9] ? parseFloat(values[9]) : 0,
+          selling_price: values[10] ? parseFloat(values[10]) : 0,
         }
       }).filter(Boolean) // Remove null entries
 

@@ -68,6 +68,7 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false)
   const [scanMode, setScanMode] = useState<'camera' | 'manual' | 'hardware'>('camera')
   const [cameraActive, setCameraActive] = useState(false)
+  const [cameraLoading, setCameraLoading] = useState(false)
   const [barcodeInput, setBarcodeInput] = useState("")
   const [scanError, setScanError] = useState<string | null>(null)
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null)
@@ -366,7 +367,21 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
 
   // Barcode scanner functions
   const startCamera = async () => {
+    setScanError(null)
+    setCameraLoading(true)
+    
     try {
+      // Check if camera API is available
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera API not available. Please use HTTPS or localhost.')
+      }
+
+      // Check secure context
+      if (window.isSecureContext === false) {
+        throw new Error('Camera requires HTTPS. Please access this page via HTTPS or localhost.')
+      }
+
+      // Show waiting message while browser asks for permission
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
       })
@@ -377,9 +392,24 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
         setCameraActive(true)
         setScanError(null)
       }
-    } catch (err) {
-      setScanError("Camera access denied. Use manual entry instead.")
+    } catch (err: any) {
+      console.error('Camera error:', err)
+      // Handle specific error types
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setScanError("📷 Camera permission denied. Click 'Manual' to type the barcode instead.")
+      } else if (err.name === 'NotFoundError') {
+        setScanError("📷 No camera found on this device. Use 'Manual' mode.")
+      } else if (err.name === 'NotReadableError') {
+        setScanError("📷 Camera is in use by another app. Use 'Manual' mode.")
+      } else if (err.message?.includes('HTTPS') || err.message?.includes('secure')) {
+        setScanError("🔒 Camera requires HTTPS. Use 'Manual' mode to type barcode.")
+      } else {
+        setScanError(`📷 Camera error: ${err.message || 'Unknown error'}. Use 'Manual' mode.`)
+      }
       setScanMode('manual')
+      setCameraActive(false)
+    } finally {
+      setCameraLoading(false)
     }
   }
 
@@ -397,11 +427,13 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
   const handleBarcodeDetected = async (barcode: string) => {
     setScanError(null)
     
-    // Find product by barcode (product_code)
-    const product = allProducts.find(p => p.product_code === barcode)
+    // Find product by barcode OR product_code
+    const product = allProducts.find(p => 
+      p.barcode === barcode || p.product_code === barcode
+    )
     
     if (!product) {
-      setScanError(`Product not found with code: ${barcode}`)
+      setScanError(`Product not found with barcode: ${barcode}`)
       setBarcodeInput("")
       return
     }
@@ -481,6 +513,11 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
           }
         } catch (err) {
           console.error("Barcode detection error:", err)
+        }
+      } else {
+        // BarcodeDetector not supported - show message once
+        if (!scanError) {
+          setScanError("Barcode detection not supported in this browser. Please use Manual mode to type the barcode.")
         }
       }
 
@@ -743,31 +780,52 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
 
                 {/* Camera View */}
                 {scanMode === 'camera' && (
-                  <div className="relative rounded-lg overflow-hidden bg-black">
-                    <video
-                      ref={videoRef}
-                      className="w-full h-auto max-h-64 object-contain"
-                      playsInline
-                      muted
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      <div className="border-2 border-blue-400 rounded-lg w-64 h-32 relative">
-                        <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-blue-600"></div>
-                        <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-blue-600"></div>
-                        <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-blue-600"></div>
-                        <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-blue-600"></div>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <p className="text-white text-xs bg-black/50 px-2 py-1 rounded">Align barcode here</p>
+                  <div className="space-y-2">
+                    {cameraLoading && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+                        <div className="flex items-center justify-center gap-2 text-blue-900">
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                          <span className="text-sm font-medium">Waiting for camera permission...</span>
                         </div>
+                        <p className="text-xs text-blue-700 mt-1">Please allow camera access in your browser</p>
                       </div>
+                    )}
+                    {!cameraLoading && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 text-xs text-blue-900">
+                        <strong>Tip:</strong> If camera scanning doesn't work, switch to <strong>Manual</strong> mode and type the barcode manually.
+                      </div>
+                    )}
+                    <div className="relative rounded-lg overflow-hidden bg-black">
+                      <video
+                        ref={videoRef}
+                        className="w-full h-auto max-h-64 object-contain"
+                        playsInline
+                        muted
+                      />
+                      {!cameraLoading && (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div className="border-2 border-blue-400 rounded-lg w-64 h-32 relative">
+                            <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-blue-600"></div>
+                            <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-blue-600"></div>
+                            <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-blue-600"></div>
+                            <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-blue-600"></div>
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <p className="text-white text-xs bg-black/50 px-2 py-1 rounded">Align barcode here</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      <canvas ref={canvasRef} className="hidden" />
                     </div>
-                    <canvas ref={canvasRef} className="hidden" />
                   </div>
                 )}
 
                 {/* Manual/Hardware Input */}
                 {(scanMode === 'manual' || scanMode === 'hardware') && (
                   <div className="space-y-2">
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2 text-xs text-yellow-900">
+                      <strong>📝 Manual Mode:</strong> Type the barcode number from the product (e.g., 8906031124651) and click Find.
+                    </div>
                     <Label htmlFor="barcode_input" className="text-sm font-medium">
                       {scanMode === 'manual' ? 'Type Barcode' : 'Scan with Scanner'}
                     </Label>
@@ -784,7 +842,7 @@ export function StartAuditDialog({ open, onOpenChange }: StartAuditDialogProps) 
                             handleManualBarcodeSubmit()
                           }
                         }}
-                        placeholder="Enter or scan barcode..."
+                        placeholder="Enter barcode number (e.g., 8906031124651)..."
                         className="font-mono"
                         autoFocus
                       />

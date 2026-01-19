@@ -21,6 +21,7 @@ export function ProductEditForm({ product }: ProductEditFormProps) {
     category: product.category || "",
     unit: product.unit,
     product_code: product.product_code || "",
+    barcode: product.barcode || "",
     pv: product.pv?.toString() || "",
     distributor_price: product.distributor_price?.toString() || "",
   })
@@ -42,6 +43,7 @@ export function ProductEditForm({ product }: ProductEditFormProps) {
           category: formData.category || null,
           unit: formData.unit,
           product_code: formData.product_code || null,
+          barcode: formData.barcode || null,
           pv: formData.pv ? Number.parseFloat(formData.pv) : null,
           distributor_price: formData.distributor_price ? Number.parseFloat(formData.distributor_price) : null,
         }),
@@ -88,6 +90,18 @@ export function ProductEditForm({ product }: ProductEditFormProps) {
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="Product name"
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="barcode">Barcode</Label>
+          <Input
+            id="barcode"
+            type="text"
+            value={formData.barcode}
+            onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+            placeholder="8.90603E+12"
+          />
+          <p className="text-xs text-slate-500">Enter barcode for scanning</p>
         </div>
 
         <div className="space-y-2">

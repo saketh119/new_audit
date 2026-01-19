@@ -56,6 +56,7 @@ export async function POST(request: Request) {
         cost_price: body.cost_price,
         selling_price: body.selling_price,
         product_code: body.product_code || null,
+        barcode: body.barcode || null,
         pv: body.pv || null,
         distributor_price: body.distributor_price || null,
       })

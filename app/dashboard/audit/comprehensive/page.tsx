@@ -187,9 +187,10 @@ export default function ComprehensiveAuditPage() {
     e.preventDefault()
     if (!barcodeInput.trim()) return
 
-    // Find product by barcode/code
+    // Find product by barcode OR product_code
     const product = products.find(p => 
-      p.product_code.toLowerCase() === barcodeInput.toLowerCase()
+      p.barcode?.toLowerCase() === barcodeInput.toLowerCase() ||
+      p.product_code?.toLowerCase() === barcodeInput.toLowerCase()
     )
 
     if (product) {

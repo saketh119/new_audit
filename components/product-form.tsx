@@ -23,6 +23,7 @@ export function ProductForm() {
     unit: "",
     unitCustom: "",
     product_code: "",
+    barcode: "",
     pv: "",
     distributor_price: "",
   })
@@ -83,6 +84,7 @@ export function ProductForm() {
         min_stock_level: 0,
         cost_price: 0,
         selling_price: 0,
+        barcode: formData.barcode || null,
         pv: formData.pv ? Number.parseFloat(formData.pv) : null,
         distributor_price: formData.distributor_price ? Number.parseFloat(formData.distributor_price) : null,
       })
@@ -124,6 +126,18 @@ export function ProductForm() {
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="Vestige Aloe Vera Juice"
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="barcode">Barcode</Label>
+          <Input
+            id="barcode"
+            type="text"
+            value={formData.barcode}
+            onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+            placeholder="8.90603E+12"
+          />
+          <p className="text-xs text-slate-500">Enter barcode for scanning</p>
         </div>
 
         <div className="space-y-2">

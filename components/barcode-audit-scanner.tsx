@@ -25,6 +25,7 @@ export function BarcodeAuditScanner({ auditSessionId, onProductScanned }: Barcod
   const [isScanning, setIsScanning] = useState(false)
   const [manualMode, setManualMode] = useState(false)
   const [cameraMode, setCameraMode] = useState(false)
+  const [cameraLoading, setCameraLoading] = useState(false)
   const [scannedProduct, setScannedProduct] = useState<any>(null)
   const [physicalQty, setPhysicalQty] = useState("")
   const [manualBarcode, setManualBarcode] = useState("")
@@ -92,6 +93,14 @@ export function BarcodeAuditScanner({ auditSessionId, onProductScanned }: Barcod
         } catch (err) {
           console.error("Barcode detection error:", err)
         }
+      } else {
+        // BarcodeDetector not supported
+        if (!error) {
+          setError("Barcode detection not supported in this browser. Please use Manual Entry mode.")
+          setCameraMode(false)
+          setManualMode(true)
+        }
+        return
       }
 
       animationFrameId = requestAnimationFrame(detectBarcode)
@@ -108,7 +117,20 @@ export function BarcodeAuditScanner({ auditSessionId, onProductScanned }: Barcod
 
   // Start camera scanning
   const startCameraScanning = async () => {
+    setError(null)
+    setCameraLoading(true)
+    
     try {
+      // Check if camera API is available
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera API not available. Please use HTTPS or localhost.')
+      }
+
+      // Check secure context
+      if (window.isSecureContext === false) {
+        throw new Error('Camera requires HTTPS. Please access this page via HTTPS or localhost.')
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: { 
           facingMode: { ideal: "environment" },
@@ -121,12 +143,26 @@ export function BarcodeAuditScanner({ auditSessionId, onProductScanned }: Barcod
         videoRef.current.srcObject = stream
         setCameraStream(stream)
         await videoRef.current.play()
+        setError(null)
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Camera error:", err)
-      setError("Camera access denied. Please allow camera access or use manual entry.")
+      // Handle specific error types
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setError("📷 Camera permission denied. Use 'Manual Entry' to type the barcode.")
+      } else if (err.name === 'NotFoundError') {
+        setError("📷 No camera found. Use 'Manual Entry' mode.")
+      } else if (err.name === 'NotReadableError') {
+        setError("📷 Camera in use by another app. Use 'Manual Entry'.")
+      } else if (err.message?.includes('HTTPS') || err.message?.includes('secure')) {
+        setError("🔒 Camera requires HTTPS. Use 'Manual Entry' mode.")
+      } else {
+        setError(`📷 Camera error: ${err.message || 'Unknown'}. Use 'Manual Entry'.`)
+      }
       setCameraMode(false)
       setManualMode(true)
+    } finally {
+      setCameraLoading(false)
     }
   }
 
@@ -149,11 +185,24 @@ export function BarcodeAuditScanner({ auditSessionId, onProductScanned }: Barcod
     setError(null)
 
     try {
-      const { data: product, error: productError } = await supabase
+      // Search by barcode field first, then product_code
+      let { data: product, error: productError } = await supabase
         .from("products")
         .select("*")
-        .eq("product_code", barcode)
-        .single()
+        .eq("barcode", barcode)
+        .maybeSingle()
+
+      // If not found by barcode, try product_code
+      if (!product) {
+        const result = await supabase
+          .from("products")
+          .select("*")
+          .eq("product_code", barcode)
+          .maybeSingle()
+        
+        product = result.data
+        productError = result.error
+      }
 
       if (productError || !product) {
         setError(`Product not found with barcode: ${barcode}`)
@@ -303,15 +352,29 @@ export function BarcodeAuditScanner({ auditSessionId, onProductScanned }: Barcod
       {/* Camera Scanner */}
       {isScanning && cameraMode && (
         <div className="p-6 bg-gradient-to-r from-slate-50 to-slate-100 rounded-lg border border-slate-300">
-          <div className="text-center mb-4">
-            <h3 className="text-lg font-semibold text-slate-800 flex items-center justify-center gap-2">
-              <Camera className="h-5 w-5" />
-              Camera Scanner Active
-            </h3>
-            <p className="text-sm text-slate-600 mt-1">
-              Point your phone camera at the product barcode
-            </p>
-          </div>
+          {cameraLoading && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center mb-4">
+              <div className="flex items-center justify-center gap-2 text-blue-900 mb-2">
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                <span className="text-base font-semibold">Waiting for camera permission...</span>
+              </div>
+              <p className="text-sm text-blue-700">Please allow camera access in your browser</p>
+            </div>
+          )}
+          {!cameraLoading && (
+            <div className="text-center mb-4">
+              <h3 className="text-lg font-semibold text-slate-800 flex items-center justify-center gap-2">
+                <Camera className="h-5 w-5" />
+                Camera Scanner Active
+              </h3>
+              <p className="text-sm text-slate-600 mt-1">
+                Point your phone camera at the product barcode
+              </p>
+              <div className="mt-2 bg-blue-50 border border-blue-200 rounded-lg p-2 text-xs text-blue-900">
+                <strong>Not working?</strong> Switch to <strong>Manual Entry</strong> mode and type the barcode manually.
+              </div>
+            </div>
+          )}
 
           <div className="relative rounded-lg overflow-hidden bg-black">
             <video
@@ -370,14 +433,14 @@ export function BarcodeAuditScanner({ auditSessionId, onProductScanned }: Barcod
               Manual Barcode Entry
             </h3>
             <p className="text-sm text-yellow-700 mt-1">
-              Type the product code manually
+              Type the barcode number from the product (e.g., 8906031124651)
             </p>
           </div>
           <div className="flex gap-2">
             <Input
               ref={barcodeInputRef}
               type="text"
-              placeholder="Enter product code..."
+              placeholder="Enter barcode number..."
               value={manualBarcode}
               onChange={(e) => setManualBarcode(e.target.value)}
               onKeyPress={handleBarcodeKeyPress}
