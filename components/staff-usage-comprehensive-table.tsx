@@ -215,7 +215,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Total-Forms</CardTitle>
+            <CardTitle className="text-sm font-medium text-slate-600">Total Forms</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{stats.totalRecords}</p>

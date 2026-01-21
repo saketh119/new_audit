@@ -9,7 +9,7 @@ import { UnbilledStockComprehensiveTable } from "@/components/unbilled-stock-com
 import { StaffUsageComprehensiveTable } from "@/components/staff-usage-comprehensive-table"
 import { ExpiredDamagedTable } from "@/components/expired-damaged-table"
 
-export const revalidate = 30
+export const revalidate = 0
 
 // Page explanation component for clarity
 function PageExplanation({ title, description }: { title: string; description: string }) {
@@ -58,6 +58,7 @@ export default async function ManageStockPage() {
     `,
     )
     .order("created_at", { ascending: false })
+    .limit(10000)
 
   // Fetch staff usage and role for permissions
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
@@ -75,6 +76,7 @@ export default async function ManageStockPage() {
     `,
     )
     .order("created_at", { ascending: false })
+    .limit(10000)
 
   // Fetch expired/damaged
   const { data: expiredDamaged, error: expDamError } = await supabase
@@ -92,6 +94,7 @@ export default async function ManageStockPage() {
     `,
     )
     .order("reported_date", { ascending: false })
+    .limit(10000)
 
   const isManagerOrAdmin = profile ? ["admin", "manager"].includes(profile.role) : false
 
