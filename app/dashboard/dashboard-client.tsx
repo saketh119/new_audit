@@ -17,11 +17,14 @@ import {
   ArrowRight,
   Activity,
   Clock,
-  RefreshCw
+  RefreshCw,
+  Eye,
+  Wallet
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { PartialPaymentsDashboard } from "@/components/partial-payments-dashboard"
+import { AdvanceCashDetailsDialog } from "@/components/advance-cash-details-dialog"
 
 interface BusinessHealth {
   stock_health: {
@@ -55,13 +58,15 @@ interface BusinessHealth {
 interface DashboardClientProps {
   initialHealth: BusinessHealth
   userName: string
+  advanceCashTotal: number
 }
 
-export function DashboardClient({ initialHealth, userName }: DashboardClientProps) {
+export function DashboardClient({ initialHealth, userName, advanceCashTotal }: DashboardClientProps) {
   const [health, setHealth] = useState<BusinessHealth>(initialHealth)
   const [dateRange, setDateRange] = useState<'today' | '7d' | '30d'>('30d')
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date(initialHealth.last_updated))
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [showAdvanceDialog, setShowAdvanceDialog] = useState(false)
 
   // Auto-refresh last updated time
   useEffect(() => {
@@ -197,6 +202,41 @@ export function DashboardClient({ initialHealth, userName }: DashboardClientProp
         </Link>
       </div>
 
+      {/* Advance Cash Card */}
+      <Card className="border-l-4 border-l-amber-500">
+        <CardHeader>
+          <CardTitle className="text-lg font-semibold flex items-center gap-2">
+            <Wallet className="h-5 w-5 text-amber-600" />
+            Advance Cash Received
+          </CardTitle>
+          <CardDescription>Total advance payments from customers and staff</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-4xl font-bold text-amber-600 mb-2">
+                {formatINRCompact(advanceCashTotal)}
+              </p>
+              <p className="text-sm text-slate-600">Total advance cash on hand</p>
+            </div>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => setShowAdvanceDialog(true)}
+              className="flex items-center gap-2 hover:bg-amber-50 hover:border-amber-300"
+            >
+              <Eye className="h-4 w-4" />
+              View Details
+            </Button>
+          </div>
+          <div className="mt-4 pt-4 border-t">
+            <p className="text-xs text-slate-500">
+              This is a read-only summary of advance payments received from Unbilled Stock and Staff Usage modules.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Quick Actions - Most Important */}
       <Card>
         <CardHeader>
@@ -237,6 +277,12 @@ export function DashboardClient({ initialHealth, userName }: DashboardClientProp
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
+
+      {/* Advance Cash Details Dialog */}
+      <AdvanceCashDetailsDialog 
+        isOpen={showAdvanceDialog} 
+        onClose={() => setShowAdvanceDialog(false)} 
+      />
             <IndianRupee className="h-5 w-5 text-emerald-600" />
             Financial Summary (Last 30 Days)
           </CardTitle>

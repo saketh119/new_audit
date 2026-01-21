@@ -199,11 +199,12 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="pv">PV</Label>
+          <Label htmlFor="pv">PV *</Label>
           <Input
             id="pv"
             type="number"
             step="0.01"
+            required
             value={formData.pv}
             onChange={(e) => setFormData({ ...formData, pv: e.target.value })}
             placeholder="17.73"
@@ -211,11 +212,12 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="distributor_price">DP(₹)</Label>
+          <Label htmlFor="distributor_price">DP(₹) *</Label>
           <Input
             id="distributor_price"
             type="number"
             step="0.01"
+            required
             value={formData.distributor_price}
             onChange={(e) => setFormData({ ...formData, distributor_price: e.target.value })}
             placeholder="491"
@@ -223,12 +225,11 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="cost_price">Cost Price (₹) *</Label>
+          <Label htmlFor="cost_price">Cost Price (₹)</Label>
           <Input
             id="cost_price"
             type="number"
             step="0.01"
-            required
             value={formData.cost_price}
             onChange={(e) => setFormData({ ...formData, cost_price: e.target.value })}
             placeholder="450"
@@ -237,12 +238,11 @@ export function ProductForm() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="selling_price">Selling Price (₹) *</Label>
+          <Label htmlFor="selling_price">Selling Price (₹)</Label>
           <Input
             id="selling_price"
             type="number"
             step="0.01"
-            required
             value={formData.selling_price}
             onChange={(e) => setFormData({ ...formData, selling_price: e.target.value })}
             placeholder="550"

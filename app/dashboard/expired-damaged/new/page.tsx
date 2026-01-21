@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
-import { NearExpiryExpiredDamagedFormEnhanced } from "@/components/near-expiry-expired-damaged-form-enhanced"
+import { NearExpiryExpiredDamagedPOSForm } from "@/components/near-expiry-expired-damaged-pos-form"
 
 export default async function NewNearExpiryExpiredDamagedPage() {
   const supabase = await createClient()
@@ -28,7 +28,7 @@ export default async function NewNearExpiryExpiredDamagedPage() {
         <p className="page-description">Record non-sellable stock with automatic audit integration</p>
       </div>
 
-      <NearExpiryExpiredDamagedFormEnhanced
+      <NearExpiryExpiredDamagedPOSForm
         products={products || []} 
         userId={user.id}
         userRole={profile?.role || "staff"}

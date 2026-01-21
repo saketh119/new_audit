@@ -43,6 +43,9 @@ interface StaffUsageItem {
   created_at: string
   approved_at?: string
   approved_by?: string
+  billing_status?: "BILLED" | "PENDING" | "PARTIAL_BILLED" | "RETURN"
+  billed_date?: string
+  stock_taken_date?: string
 }
 
 interface GroupedStaffUsage {
@@ -153,6 +156,21 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
       case "rejected":
         return "bg-red-100 text-red-800 border-red-300"
       case "recovered":
+        return "bg-blue-100 text-blue-800 border-blue-300"
+      default:
+        return "bg-gray-100 text-gray-800 border-gray-300"
+    }
+  }
+
+  const getBillingStatusColor = (billingStatus?: string) => {
+    switch (billingStatus) {
+      case "BILLED":
+        return "bg-green-100 text-green-800 border-green-300"
+      case "PENDING":
+        return "bg-yellow-100 text-yellow-800 border-yellow-300"
+      case "PARTIAL_BILLED":
+        return "bg-orange-100 text-orange-800 border-orange-300"
+      case "RETURN":
         return "bg-blue-100 text-blue-800 border-blue-300"
       default:
         return "bg-gray-100 text-gray-800 border-gray-300"
@@ -305,13 +323,14 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
               <TableHead className="sticky top-0 bg-slate-50 w-[130px]">Date</TableHead>
               <TableHead className="text-right sticky top-0 bg-slate-50 w-[90px]">Quantity</TableHead>
               <TableHead className="text-right sticky top-0 bg-slate-50 w-[110px]">Value</TableHead>
-              <TableHead className="sticky top-0 bg-slate-50 w-[100px]">Status</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[100px]">Approval</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[120px]">Billing Status</TableHead>
               <TableHead className="text-right sticky top-0 bg-slate-50">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredData.length === 0 ? (
-              <TableRow>
+              <TableRow>8
                 <TableCell colSpan={7} className="text-center py-8 text-slate-500">
                   No records found
                 </TableCell>
@@ -367,6 +386,17 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                       <Badge className={getStatusColor(group.status)} variant="secondary">
                         {group.status}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {group.items[0].billing_status ? (
+                        <Badge className={getBillingStatusColor(group.items[0].billing_status)} variant="secondary">
+                          {group.items[0].billing_status.replace(/_/g, " ")}
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-gray-100 text-gray-600 border-gray-300" variant="secondary">
+                          PENDING
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end items-center">

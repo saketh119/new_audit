@@ -17,10 +17,15 @@ export async function POST(
     }
 
     const body = await request.json()
-    const { billing_status, invoice_number, billed_at } = body
+    const { 
+      billing_status, 
+      invoice_number, 
+      billed_at,
+      product_billing_details // Array of product-level billing info
+    } = body
 
-    // Validate billing status
-    if (!["billed", "deducted"].includes(billing_status)) {
+    // Validate billing status (new values: BILLED, PARTIAL_BILLED)
+    if (!["BILLED", "PARTIAL_BILLED", "billed", "deducted"].includes(billing_status)) {
       return NextResponse.json(
         { message: "Invalid billing status" },
         { status: 400 }
@@ -42,14 +47,52 @@ export async function POST(
       )
     }
 
-    // Update staff_usage record
-    const updateData: any = {
-      salary_deduction_status: billing_status,
-      billed_at: new Date(billed_at),
+    // Calculate totals based on product billing details
+    let totalBilledAmount = 0
+    let totalReturnedValue = 0
+    
+    if (product_billing_details && Array.isArray(product_billing_details)) {
+      totalBilledAmount = product_billing_details.reduce(
+        (sum: number, item: any) => sum + (item.billed_amount || 0),
+        0
+      )
+      totalReturnedValue = product_billing_details.reduce(
+        (sum: number, item: any) => sum + (item.returned_value || 0),
+        0
+      )
     }
 
-    if (billing_status === "billed" && invoice_number) {
+    // Update staff_usage record with new billing status
+    const updateData: any = {
+      billing_status: billing_status === "billed" || billing_status === "deducted" 
+        ? "BILLED" 
+        : billing_status,
+      billed_date: billing_status === "BILLED" || billing_status === "billed" 
+        ? new Date().toISOString() 
+        : null,
+      salary_deduction_status: billing_status === "deducted" ? "deducted" : "billed",
+      billed_at: billed_at ? new Date(billed_at) : new Date().toISOString(),
+    }
+
+    // For BILLED status, invoice number is mandatory
+    if ((billing_status === "BILLED" || billing_status === "billed") && invoice_number) {
       updateData.invoice_number = invoice_number
+    }
+
+    // Add product billing details if provided
+    if (product_billing_details) {
+      updateData.product_billing_details = product_billing_details
+      updateData.total_billed_amount = totalBilledAmount
+      updateData.total_returned_value = totalReturnedValue
+      
+      // Recalculate final bill amount
+      const totalValue = staffUsage.total_value || 0
+      const advanceAmount = staffUsage.advance_amount || 0
+      const finalBill = totalValue - totalReturnedValue - advanceAmount
+      const remainingDue = finalBill - totalBilledAmount
+      
+      updateData.final_bill_amount = Math.max(0, finalBill)
+      updateData.remaining_due = remainingDue
     }
 
     const { data: updated, error } = await supabase
@@ -84,16 +127,20 @@ export async function POST(
       if (deductionError) {
         console.error("Deduction record error:", deductionError)
         // Don't fail the entire operation, just log the error
-        // The billing status is already updated
       }
     }
+
+    const statusMessage = 
+      billing_status === "BILLED" || billing_status === "billed"
+        ? "Marked as billed successfully"
+        : billing_status === "PARTIAL_BILLED"
+        ? "Partial billing recorded successfully"
+        : "Marked for salary deduction successfully"
 
     return NextResponse.json(
       {
         data: updated,
-        message: billing_status === "billed"
-          ? "Marked as billed successfully"
-          : "Marked for salary deduction successfully"
+        message: statusMessage
       },
       { status: 200 }
     )

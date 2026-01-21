@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Eye, Package, FileText, Search, Truck, CheckCircle } from "lucide-react"
+import { Eye, Package, FileText, Search, Truck, CheckCircle, FileTextIcon } from "lucide-react"
 import { formatINR } from "@/lib/currency"
 import { useRouter } from "next/navigation"
 
@@ -198,12 +198,22 @@ export function CustomerDueStockTable({ data, isManager = false }: CustomerDueSt
                   <TableCell>{getStatusBadge(entry.status)}</TableCell>
                   <TableCell>
                     <div className="flex items-center justify-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.push(`/dashboard/customer-due-stock/${entry.id}`)}
+                        title="View Details"
+                      >
+                        <FileTextIcon className="h-4 w-4 mr-1" />
+                        Detail
+                      </Button>
                       <Dialog>
                         <DialogTrigger asChild>
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => setSelectedEntry(entry)}
+                            title="Quick View"
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
@@ -276,8 +286,10 @@ export function CustomerDueStockTable({ data, isManager = false }: CustomerDueSt
                           size="sm"
                           className="text-green-600 hover:text-green-700"
                           onClick={() => router.push(`/dashboard/customer-due-stock/${entry.id}/fulfill`)}
+                          title="Deliver"
                         >
                           <Truck className="h-4 w-4" />
+                          Deliver
                         </Button>
                       )}
                     </div>

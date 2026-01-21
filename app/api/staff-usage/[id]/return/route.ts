@@ -24,21 +24,66 @@ export async function POST(
       return_status,
       return_notes,
       return_date,
+      product_billing_details, // Updated product-level details with returns
     } = body
 
+    // Fetch current staff_usage record
+    const { data: staffUsage, error: fetchError } = await supabase
+      .from("staff_usage")
+      .select("*")
+      .eq("id", id)
+      .single()
+
+    if (fetchError || !staffUsage) {
+      return NextResponse.json(
+        { message: "Staff usage record not found" },
+        { status: 404 }
+      )
+    }
+
+    // Determine new billing status based on return
+    let newBillingStatus = staffUsage.billing_status || "PENDING"
+    
+    // If all products returned, status becomes RETURN
+    const allReturned = product_billing_details?.every(
+      (item: any) => item.quantity_returned === item.quantity_taken
+    )
+    
+    // If some products billed and some returned, status becomes PARTIAL_BILLED
+    const someBilled = product_billing_details?.some((item: any) => item.quantity_billed > 0)
+    const someReturned = product_billing_details?.some((item: any) => item.quantity_returned > 0)
+    
+    if (allReturned) {
+      newBillingStatus = "RETURN"
+    } else if (someBilled && someReturned) {
+      newBillingStatus = "PARTIAL_BILLED"
+    }
+
+    // Calculate final amounts
+    const finalBill = await calculateFinalBill(supabase, id, total_return_value)
+    const remainingDue = await calculateRemainingDue(supabase, id, total_return_value)
+
     // Update staff_usage record
+    const updateData: any = {
+      return_status,
+      returned_items,
+      total_return_value,
+      return_date,
+      return_notes,
+      billing_status: newBillingStatus,
+      final_bill_amount: finalBill,
+      remaining_due: remainingDue,
+    }
+
+    // Add product billing details if provided
+    if (product_billing_details) {
+      updateData.product_billing_details = product_billing_details
+      updateData.total_returned_value = total_return_value
+    }
+
     const { data: updated, error } = await supabase
       .from("staff_usage")
-      .update({
-        return_status,
-        returned_items,
-        total_return_value,
-        return_date,
-        return_notes,
-        // Recalculate final_bill_amount
-        final_bill_amount: await calculateFinalBill(supabase, id, total_return_value),
-        remaining_due: await calculateRemainingDue(supabase, id, total_return_value),
-      })
+      .update(updateData)
       .eq("id", id)
       .select()
 

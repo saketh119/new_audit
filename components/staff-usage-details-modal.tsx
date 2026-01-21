@@ -53,21 +53,21 @@ export function StaffUsageDetailsModal({
 
         <div className="space-y-6">
           {/* Staff Information */}
-          <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg">
+          <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-md border">
             <div>
-              <p className="text-xs text-slate-600">Staff Name</p>
+              <p className="text-xs text-slate-600 mb-1">Staff Name</p>
               <p className="text-sm font-semibold text-slate-900">{staffName}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-600">Usage Date</p>
+              <p className="text-xs text-slate-600 mb-1">Usage Date</p>
               <p className="text-sm font-semibold text-slate-900">{new Date(usageDate).toLocaleDateString()}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-600">Reference ID</p>
+              <p className="text-xs text-slate-600 mb-1">Reference ID</p>
               <p className="text-xs font-mono text-slate-600">{staffUsageId.slice(0, 8)}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-600">Status</p>
+              <p className="text-xs text-slate-600 mb-1">Status</p>
               <Badge className="text-xs mt-1">{staffUsageData?.status || "N/A"}</Badge>
             </div>
           </div>
@@ -80,7 +80,7 @@ export function StaffUsageDetailsModal({
             <div className="space-y-2 max-h-48 overflow-y-auto">
               {products && products.length > 0 ? (
                 products.map((product: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between p-2 border rounded bg-slate-50">
+                  <div key={idx} className="flex items-center justify-between p-3 border rounded-md bg-slate-50">
                     <div>
                       <p className="text-sm font-medium text-slate-900">{product.name || "Product"}</p>
                       <p className="text-xs text-slate-500">{staffUsageData?.quantity || 1} × {formatINR(staffUsageData?.unit_price || 0)}</p>
@@ -91,7 +91,7 @@ export function StaffUsageDetailsModal({
                   </div>
                 ))
               ) : (
-                <div className="text-center text-xs text-slate-500 p-4">No products recorded</div>
+                <div className="text-center text-xs text-slate-500 p-4 border rounded-md bg-slate-50">No products recorded</div>
               )}
             </div>
           </div>
@@ -101,24 +101,24 @@ export function StaffUsageDetailsModal({
           {/* Financial Summary */}
           <div className="space-y-3">
             <h4 className="font-semibold text-slate-900">Financial Summary</h4>
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between p-2 border rounded">
+            <div className="grid gap-3">
+              <div className="flex items-center justify-between p-3 border rounded-md bg-white">
                 <span className="text-sm text-slate-600">Original Bill Amount</span>
                 <span className="font-semibold text-slate-900">{formatINR(totalBillAmount)}</span>
               </div>
               {totalReturnValue > 0 && (
-                <div className="flex items-center justify-between p-2 border rounded bg-orange-50">
+                <div className="flex items-center justify-between p-3 border rounded-md bg-orange-50">
                   <span className="text-sm text-slate-600">Less: Returned Items</span>
                   <span className="font-semibold text-orange-600">-{formatINR(totalReturnValue)}</span>
                 </div>
               )}
               {advanceAmount > 0 && (
-                <div className="flex items-center justify-between p-2 border rounded bg-blue-50">
+                <div className="flex items-center justify-between p-3 border rounded-md bg-blue-50">
                   <span className="text-sm text-slate-600">Less: Advance Paid</span>
                   <span className="font-semibold text-blue-600">-{formatINR(advanceAmount)}</span>
                 </div>
               )}
-              <div className="flex items-center justify-between p-3 border-2 border-slate-300 rounded bg-slate-100 font-semibold">
+              <div className="flex items-center justify-between p-4 border-2 border-slate-300 rounded-md bg-slate-100 font-semibold">
                 <span className="text-slate-900">Final Bill Amount</span>
                 <span className="text-lg text-slate-900">{formatINR(finalBillAmount)}</span>
               </div>
@@ -138,7 +138,7 @@ export function StaffUsageDetailsModal({
                 </div>
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {returnHistory.map((ret: any, idx: number) => (
-                    <div key={idx} className="flex items-center justify-between p-2 border rounded bg-orange-50">
+                    <div key={idx} className="flex items-center justify-between p-3 border rounded-md bg-orange-50">
                       <div>
                         <p className="text-sm font-medium text-slate-900">{ret.product_name}</p>
                         <p className="text-xs text-slate-500">
@@ -166,7 +166,7 @@ export function StaffUsageDetailsModal({
             {paymentHistory && paymentHistory.length > 0 ? (
               <div className="space-y-2 max-h-40 overflow-y-auto mb-3">
                 {paymentHistory.map((payment: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between p-2 border rounded bg-green-50">
+                  <div key={idx} className="flex items-center justify-between p-3 border rounded-md bg-green-50">
                     <div>
                       <p className="text-sm font-medium text-slate-900">{formatINR(payment.amount_paid)}</p>
                       <p className="text-xs text-slate-500">
@@ -178,18 +178,18 @@ export function StaffUsageDetailsModal({
                 ))}
               </div>
             ) : (
-              <div className="p-2 text-center text-xs text-slate-500 border rounded bg-slate-50 mb-3">
+              <div className="p-3 text-center text-xs text-slate-500 border rounded-md bg-slate-50 mb-3">
                 No payments recorded yet
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-lg border">
+            <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-md border">
               <div>
-                <p className="text-xs text-slate-600">Total Paid</p>
+                <p className="text-xs text-slate-600 mb-1">Total Paid</p>
                 <p className="text-lg font-bold text-slate-900">{formatINR(totalPaidAmount)}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-600">Remaining Due</p>
+                <p className="text-xs text-slate-600 mb-1">Remaining Due</p>
                 <p className={`text-lg font-bold ${remainingDue > 0 ? "text-amber-600" : "text-green-600"}`}>
                   {formatINR(remainingDue)}
                 </p>

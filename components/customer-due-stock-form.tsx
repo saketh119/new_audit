@@ -504,21 +504,40 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
 
       {/* Product Details - Show for both modes when products are added */}
       {(entryMode === 'product_wise' || (entryMode === 'invoice_level' && lineItems.length > 0)) && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Product Details</CardTitle>
-            <CardDescription>
-              {entryMode === 'product_wise' 
-                ? 'Add products that are due to be delivered' 
-                : 'Products added for tracking (optional in invoice mode)'}
-            </CardDescription>
+        <Card className="border-l-4 border-l-green-400">
+          <CardHeader className="bg-gradient-to-r from-slate-50 to-slate-100 pb-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <CardTitle className="text-base font-medium text-slate-800 flex items-center gap-2">
+                  <Package className="h-5 w-5 text-green-600" />
+                  Product Details
+                  {lineItems.length > 0 && (
+                    <div className="ml-3 flex items-center gap-2">
+                      <Badge variant="outline" className="bg-blue-100 text-blue-800 border-blue-300">
+                        Qty: <span className="text-2xl font-bold ml-1">{totalQuantity.toFixed(2)}</span>
+                      </Badge>
+                      <Badge variant="outline" className="bg-purple-100 text-purple-800 border-purple-300">
+                        Value: <span className="text-2xl font-bold ml-1">{formatINR(totalValue)}</span>
+                      </Badge>
+                    </div>
+                  )}
+                </CardTitle>
+                <CardDescription className="mt-2">
+                  {entryMode === 'product_wise' 
+                    ? 'Add products that are due to be delivered' 
+                    : 'Products added for tracking (optional in invoice mode)'}
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          
+          <CardContent className="space-y-4 pt-6">
             {/* Product Search - Only show in product_wise mode */}
             {entryMode === 'product_wise' && (
               <div className="space-y-2">
-                <Label>Search Product</Label>
+                <Label className="text-sm font-medium text-slate-700">Search Product</Label>
                 <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 z-10" />
                   <Input
                     placeholder="Search by name, code, or category..."
                     value={productSearchValue}
@@ -527,112 +546,123 @@ export function CustomerDueStockForm({ products, customers, userId }: CustomerDu
                       setProductSearchOpen(true)
                     }}
                     onFocus={() => setProductSearchOpen(true)}
+                    className="pl-10 rounded-xl border-slate-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all"
                   />
                   {productSearchOpen && productSearchValue && filteredProducts.length > 0 && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                    <div className="absolute z-50 w-full mt-2 bg-white border-2 border-green-200 rounded-xl shadow-xl max-h-80 overflow-y-auto">
                       {filteredProducts.map((product) => (
-                        <div
+                        <button
                           key={product.id}
+                          type="button"
                           onClick={() => handleProductSelect(product)}
-                          className="p-3 hover:bg-slate-50 cursor-pointer border-b last:border-b-0"
+                          className="w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 hover:bg-green-50"
                         >
-                          <p className="font-medium">{product.name}</p>
-                          <p className="text-sm text-slate-600">
-                            {product.product_code} • {product.category} • DP: {formatINR(product.distributor_price || 0)}
-                          </p>
-                        </div>
+                          <div className="font-medium text-slate-900">{product.name}</div>
+                          <div className="text-xs text-slate-500 flex gap-3 mt-1">
+                            <span>Code: {product.product_code || "N/A"}</span>
+                            <span>Category: {product.category || "N/A"}</span>
+                            <span>DP: ₹{product.distributor_price || 0}</span>
+                          </div>
+                        </button>
                       ))}
                     </div>
                   )}
                 </div>
+                {productSearchOpen && !productSearchValue && (
+                  <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <p className="text-sm text-green-700">
+                      Start typing to search for products...
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Selected Products Table */}
+            {/* Product Grid */}
             {lineItems.length > 0 && (
-              <div className="border rounded-lg overflow-hidden">
-                <table className="w-full">
-                  <thead className="bg-slate-50">
-                    <tr>
-                      <th className="text-left p-3 text-sm font-medium">Product</th>
-                      <th className="text-left p-3 text-sm font-medium">P.Code</th>
-                      <th className="text-right p-3 text-sm font-medium">DP</th>
-                      <th className="text-right p-3 text-sm font-medium">Quantity Due</th>
-                      <th className="text-right p-3 text-sm font-medium">Total Value</th>
-                      <th className="text-center p-3 text-sm font-medium">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lineItems.map((item) => (
-                      <tr key={item.id} className="border-t">
-                        <td className="p-3">{item.product.name}</td>
-                        <td className="p-3 text-sm text-slate-600">{item.product.product_code}</td>
-                        <td className="p-3 text-right">{formatINR(item.product.distributor_price || 0)}</td>
-                        <td className="p-3">
-                          <div className="flex items-center gap-1 justify-end">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const currentQty = parseFloat(item.quantity_due) || 0
-                                if (currentQty > 0) {
-                                  handleUpdateQuantity(item.id, (currentQty - 1).toString())
-                                }
-                              }}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Minus className="h-3 w-3" />
-                            </Button>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              value={item.quantity_due}
-                              onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
-                              className="w-16 text-center"
-                              placeholder="Qty"
-                            />
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const currentQty = parseFloat(item.quantity_due) || 0
-                                handleUpdateQuantity(item.id, (currentQty + 1).toString())
-                              }}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Plus className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </td>
-                        <td className="p-3 text-right font-medium">
-                          {formatINR((parseFloat(item.quantity_due) || 0) * (item.product.distributor_price || 0))}
-                        </td>
-                        <td className="p-3 text-center">
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => handleRemoveItem(item.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="bg-slate-50 border-t-2">
-                    <tr>
-                      <td colSpan={3} className="p-3 font-semibold text-right">
-                        Grand Total:
-                      </td>
-                      <td className="p-3 text-right font-bold">{totalQuantity.toFixed(2)}</td>
-                      <td className="p-3 text-right font-bold">{formatINR(totalValue)}</td>
-                      <td></td>
-                    </tr>
-                  </tfoot>
-                </table>
+              <div className="mt-3">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 max-h-[350px] overflow-y-auto pr-1 scroll-smooth">
+                  {lineItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-2 bg-white border border-slate-200 rounded-lg hover:border-green-300 hover:shadow-sm transition-all relative"
+                    >
+                      {/* Delete Button - Top Right */}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute top-1 right-1 h-5 w-5 p-0 rounded-full hover:bg-red-100 text-slate-400 hover:text-red-600"
+                        onClick={() => handleRemoveItem(item.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+
+                      {/* Product Code & Name */}
+                      <div className="mb-1.5 pr-6">
+                        <p className="text-[9px] font-mono text-slate-500 bg-slate-50 px-1.5 py-0.5 rounded inline-block mb-0.5">
+                          [{item.product.product_code}]
+                        </p>
+                        <h3 className="text-xs font-semibold text-slate-900 leading-tight line-clamp-3 min-h-[2.5rem]">
+                          {item.product.name}
+                        </h3>
+                      </div>
+
+                      {/* Product Info */}
+                      <div className="space-y-0.5 mb-1.5 pb-1.5 border-b border-slate-100">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] text-slate-600">DP:</span>
+                          <span className="text-base font-bold text-blue-600">
+                            ₹{item.product.distributor_price || 0}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Quantity Controls */}
+                      <div className="flex items-center justify-center gap-1 mb-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-6 w-6 p-0 rounded"
+                          onClick={() => {
+                            const currentQty = parseFloat(item.quantity_due) || 1
+                            handleUpdateQuantity(item.id, Math.max(1, currentQty - 1).toString())
+                          }}
+                        >
+                          <Minus className="h-2.5 w-2.5" />
+                        </Button>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={item.quantity_due}
+                          onChange={(e) => handleUpdateQuantity(item.id, e.target.value)}
+                          className="w-12 text-center h-6 text-xs font-bold rounded border focus:border-green-400 focus:ring-1 focus:ring-green-200"
+                          min="0.01"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-6 w-6 p-0 rounded"
+                          onClick={() => {
+                            const currentQty = parseFloat(item.quantity_due) || 0
+                            handleUpdateQuantity(item.id, (currentQty + 1).toString())
+                          }}
+                        >
+                          <Plus className="h-2.5 w-2.5" />
+                        </Button>
+                      </div>
+
+                      {/* Total Price - Compact */}
+                      <div className="bg-green-50 border border-green-200 rounded px-2 py-1 text-center">
+                        <p className="text-xs font-bold text-green-800">
+                          ₹{((parseFloat(item.quantity_due) || 0) * (item.product.distributor_price || 0)).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </CardContent>

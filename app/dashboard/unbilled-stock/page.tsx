@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus } from "lucide-react"
+import { Plus, ChevronLeft } from "lucide-react"
 import Link from "next/link"
 import { UnbilledStockComprehensiveTable } from "@/components/unbilled-stock-comprehensive-table"
 
@@ -43,6 +43,12 @@ export default async function UnbilledStockPage() {
   return (
     <div className="space-y-8">
       <div className="page-header">
+        <div className="flex items-center gap-3 mb-4">
+          <Link href="/dashboard/manage-stock" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium">
+            <ChevronLeft className="h-4 w-4" />
+            Back to Manage Stock
+          </Link>
+        </div>
         <div className="flex items-start justify-between">
           <div>
             <h1 className="page-title">Unbilled Stock / Customer Due</h1>

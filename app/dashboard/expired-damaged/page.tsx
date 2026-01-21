@@ -65,7 +65,7 @@ export default async function ExpiredDamagedPage() {
           <Button asChild className="bg-red-600 hover:bg-red-700">
             <Link href="/dashboard/expired-damaged/new">
               <Plus className="mr-2 h-4 w-4" />
-              Add Entry
+              Report Loss / Damage
             </Link>
           </Button>
         </div>

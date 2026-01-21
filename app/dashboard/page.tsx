@@ -142,5 +142,31 @@ export default async function DashboardPage() {
 
   const userName = profile?.full_name || user.email || 'User'
 
-  return <DashboardClient initialHealth={health} userName={userName} />
+  // Fetch advance cash total
+  let advanceCashTotal = 0
+  try {
+    // Fetch advance cash from unbilled_stock
+    const { data: unbilledAdvances } = await adminClient
+      .from('unbilled_stock')
+      .select('advance_amount')
+      .gt('advance_amount', 0)
+    
+    const unbilledTotal = unbilledAdvances?.reduce((sum, item) => 
+      sum + (parseFloat(String(item.advance_amount)) || 0), 0) || 0
+
+    // Fetch advance cash from staff_usage
+    const { data: staffAdvances } = await adminClient
+      .from('staff_usage')
+      .select('advance_amount')
+      .gt('advance_amount', 0)
+    
+    const staffTotal = staffAdvances?.reduce((sum, item) => 
+      sum + (parseFloat(String(item.advance_amount)) || 0), 0) || 0
+
+    advanceCashTotal = unbilledTotal + staffTotal
+  } catch (error) {
+    console.error('Error fetching advance cash:', error)
+  }
+
+  return <DashboardClient initialHealth={health} userName={userName} advanceCashTotal={advanceCashTotal} />
 }

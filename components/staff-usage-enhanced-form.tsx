@@ -53,6 +53,8 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
     phone_number: "",
     designation: "",
     usage_date: new Date().toISOString().split("T")[0],
+    stock_taken_date: new Date().toISOString().split("T")[0], // New field
+    billing_status: "PENDING" as "BILLED" | "PENDING" | "PARTIAL_BILLED" | "RETURN", // New field
     recovery_method: "salary_deduction", // salary_deduction, billed, approved_consumption
     reason: "", // Single reason for all products
     advance_amount: "",
@@ -264,6 +266,8 @@ const generateReferenceCode = () => {
         reason: formData.reason,
         recovery_method: formData.recovery_method,
         usage_date: formData.usage_date,
+        stock_taken_date: formData.stock_taken_date, // New field
+        billing_status: formData.billing_status, // New field (PENDING by default)
         advance_amount: advAmount,
         total_bill_amount: totalAmount,
         total_pv: totalPV,

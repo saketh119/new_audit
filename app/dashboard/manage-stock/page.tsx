@@ -103,13 +103,13 @@ export default async function ManageStockPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Manage Stock</h1>
-          <p className="page-description">Track unbilled stock, staff usage, and expired/damaged goods - all entries affect audit calculations</p>
+          <p className="page-description">Track unbilled stock, staff usage, and near-expiry/expired/damaged goods - all entries affect audit calculations</p>
         </div>
       </div>
 
       <PageExplanation 
         title="What is Manage Stock?"
-        description="This section tracks stock that exists but hasn't been billed yet (Unbilled Stock), products used by staff for samples/demos (Staff Usage), and any losses from expiry, damage, theft, or missing items (Expired/Damaged). All entries here are automatically included in your stock audit calculations."
+        description="This section tracks stock that exists but hasn't been billed yet (Unbilled Stock), products used by staff for samples/demos (Staff Usage), and any losses from near-expiry, expiry, damage, theft, or missing items (Near-Expiry / Expired / Damaged Products). All entries here are automatically included in your stock audit calculations."
       />
 
       <SimpleTabs
@@ -134,10 +134,10 @@ export default async function ManageStockPage() {
               },
               {
                 key: "expired",
-                label: (<><AlertCircle className="mr-2 h-4 w-4" /> Expired/Damaged</>),
+                label: (<><AlertCircle className="mr-2 h-4 w-4" /> Near-Expiry / Expired / Damaged Products</>),
                 card: {
-                  title: "Expired/Damaged",
-                  description: "Losses from expired products, damages, theft, or missing stock",
+                  title: "Near-Expiry / Expired / Damaged Products",
+                  description: "Losses from near-expiry, expired products, damages, theft, or missing stock",
                   icon: <AlertCircle className="h-5 w-5" />,
                 },
               },
@@ -204,11 +204,11 @@ export default async function ManageStockPage() {
         {/* Expired & Damaged */}
         <div className="space-y-6">
           <PageExplanation 
-            title="Expired/Damaged Stock"
-            description="Report any stock losses including expired products, damaged goods, theft, or items that went missing. These entries are recorded as losses in audit and help explain discrepancies between expected and actual stock."
+            title="Near-Expiry / Expired / Damaged Products"
+            description="Report any stock losses including near-expiry, expired products, damaged goods, theft, or items that went missing. These entries are recorded as losses in audit and help explain discrepancies between expected and actual stock."
           />
           <div className="action-bar">
-            <p className="text-sm text-slate-500">Report expired, damaged, stolen, or missing stock</p>
+            <p className="text-sm text-slate-500">Report near-expiry, expired, damaged, stolen, or missing stock</p>
             <Button asChild>
               <Link href="/dashboard/expired-damaged/new">
                 <Plus className="mr-2 h-4 w-4" /> Report Loss
@@ -219,7 +219,7 @@ export default async function ManageStockPage() {
             <CardHeader className="pb-4">
               <CardTitle className="text-base font-medium text-slate-800">Loss Records</CardTitle>
               <CardDescription className="text-sm">
-                All expired, damaged, missing, and theft records
+                All near-expiry, expired, damaged, missing, and theft records
                 {expDamError && <span className="text-red-600 ml-2">Error loading data</span>}
               </CardDescription>
             </CardHeader>

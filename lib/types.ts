@@ -109,6 +109,29 @@ export interface StaffUsage {
   last_payment_date?: string
   remaining_due?: number
   final_bill_amount?: number
+  // New billing status tracking fields
+  billing_status?: "BILLED" | "PENDING" | "PARTIAL_BILLED" | "RETURN"
+  stock_taken_date?: string
+  billed_date?: string | null
+  product_billing_details?: ProductBillingStatus[]
+  total_billed_amount?: number
+  total_returned_value?: number
+  total_advance_received?: number
+}
+
+export interface ProductBillingStatus {
+  product_id: string
+  product_name?: string
+  quantity_taken: number
+  quantity_billed: number
+  quantity_returned: number
+  unit_price: number
+  billed_amount: number
+  returned_value: number
+  status: "pending" | "billed" | "returned" | "partial"
+  billed_date?: string | null
+  return_date?: string | null
+  notes?: string
 }
 
 export interface WarehouseDue {

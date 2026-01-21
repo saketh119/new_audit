@@ -159,24 +159,22 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
         </div>
       </div>
 
-      <div className="rounded-md border">
-        <div className="max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
-          <div style={{ minWidth: '1800px' }}>
-            <Table className="overflow-visible">
+      <div className="rounded-md border overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
             <TableHeader>
-            <TableRow className="bg-slate-50">
-              <TableHead>Staff Details</TableHead>
-              <TableHead>Product</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Value</TableHead>
-              <TableHead>Reason</TableHead>
-              <TableHead>Usage Date</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Billing</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+              <TableRow className="bg-slate-50">
+                <TableHead className="w-[160px]">Staff Details</TableHead>
+                <TableHead className="min-w-[200px]">Product</TableHead>
+                <TableHead className="w-[100px]">Quantity</TableHead>
+                <TableHead className="w-[110px]">Value</TableHead>
+                <TableHead className="w-[120px]">Date</TableHead>
+                <TableHead className="w-[100px]">Approval</TableHead>
+                <TableHead className="w-[120px]">Billing Status</TableHead>
+                <TableHead className="w-[280px] text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={9} className="text-center py-8 text-slate-500">
@@ -216,18 +214,13 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
                     </TableCell>
                     <TableCell>
                       <div className="space-y-0.5">
-                        <p className="font-semibold text-purple-900">
+                        <p className="font-semibold text-blue-900">
                           {formatINR(item.total_value || 0)}
                         </p>
                         <p className="text-xs text-slate-500">
                           @{formatINR(item.unit_price || 0)}
                         </p>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="text-xs">
-                        {getReasonLabel(item.reason || item.purpose || "N/A")}
-                      </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1 text-sm">
@@ -241,23 +234,22 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {(item as any).salary_deduction_status === "billed" && (item as any).invoice_number ? (
-                        <Badge className="bg-blue-100 text-blue-800 text-xs">
-                          Billed: {(item as any).invoice_number}
-                        </Badge>
-                      ) : (item as any).salary_deduction_status === "deducted" ? (
+                      {(item as any).billing_status === "BILLED" || (item as any).billing_status === "billed" ? (
                         <Badge className="bg-green-100 text-green-800 text-xs">
-                          Salary Deduction
+                          BILLED{(item as any).invoice_number ? `: ${(item as any).invoice_number}` : ''}
                         </Badge>
-                      ) : item.status === "approved" ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setBillingModal({ isOpen: true, staffUsageId: item.id })}
-                          className="h-7 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
-                        >
-                          Mark Billed
-                        </Button>
+                      ) : (item as any).billing_status === "PARTIAL_BILLED" ? (
+                        <Badge className="bg-blue-100 text-blue-800 text-xs">
+                          PARTIAL BILL
+                        </Badge>
+                      ) : (item as any).billing_status === "RETURN" ? (
+                        <Badge className="bg-red-100 text-red-800 text-xs">
+                          RETURN
+                        </Badge>
+                      ) : (item as any).billing_status === "PENDING" || item.status === "approved" ? (
+                        <Badge className="bg-yellow-100 text-yellow-800 text-xs">
+                          PENDING
+                        </Badge>
                       ) : (
                         <span className="text-xs text-slate-400">-</span>
                       )}
@@ -283,6 +275,17 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
                           >
                             <Undo2 className="h-3 w-3" />
                             Return
+                          </Button>
+                        )}
+                        {item.status === "approved" && ((item as any).billing_status === "PENDING" || !(item as any).billing_status) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setBillingModal({ isOpen: true, staffUsageId: item.id })}
+                            className="gap-1 h-8 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
+                            title="Mark as billed"
+                          >
+                            Mark Billed
                           </Button>
                         )}
                         {(item as any).remaining_due > 0 && (
@@ -362,7 +365,6 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
             )}
           </TableBody>
         </Table>
-          </div>
         </div>
       </div>
 
