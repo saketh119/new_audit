@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Search, Edit, CheckCircle, X, Calendar } from "lucide-react"
+import { Search, Edit, CheckCircle, X, Calendar, Trash2 } from "lucide-react"
 import type { WarehouseDispatch, WarehouseDispatchItem } from "@/lib/types"
 import { format } from "date-fns"
 import { toast } from "sonner"
@@ -160,6 +160,27 @@ export function WarehouseDispatchTable({ data }: Props) {
     }
   }
 
+  const handleDelete = async (dispatchId: string) => {
+    if (!confirm("Are you sure you want to delete this order? This action cannot be undone.")) return
+
+    setLoadingId(dispatchId)
+    try {
+      const res = await fetch(`/api/warehouse-dispatch?id=${dispatchId}`, {
+        method: "DELETE",
+      })
+      if (!res.ok) {
+        const body = await res.json()
+        throw new Error(body.error || "Failed to delete")
+      }
+      toast.success("Order deleted successfully")
+      router.refresh()
+    } catch (e: any) {
+      toast.error(e.message || "Failed to delete")
+    } finally {
+      setLoadingId(null)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-4 md:flex-row md:items-end">
@@ -223,17 +244,16 @@ export function WarehouseDispatchTable({ data }: Props) {
         </div>
       )}
 
-      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
-        <div style={{ minWidth: '1800px' }}>
-          <Table className="overflow-visible">
-            <TableHeader>
-            <TableRow>
-              <TableHead>Customer/Order</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Items</TableHead>
-              <TableHead className="text-right">Bill Amount</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+      <div className="rounded-md border overflow-auto max-h-[600px] w-full">
+        <Table className="relative">
+          <TableHeader className="sticky top-0 z-10 bg-white">
+            <TableRow className="bg-slate-50">
+              <TableHead className="sticky top-0 bg-slate-50 w-[160px]">Customer/Order</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[120px]">Date</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[100px]">Status</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50">Items</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[130px]">Bill Amount</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[180px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -375,13 +395,24 @@ export function WarehouseDispatchTable({ data }: Props) {
                         ✓ Completed
                       </div>
                     )}
+                    
+                    {/* Delete Button */}
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      className="w-full flex items-center justify-center gap-1"
+                      disabled={loadingId === row.id}
+                      onClick={() => handleDelete(row.id)}
+                      title="Delete this order"
+                    >
+                      <Trash2 className="h-4 w-4" /> Delete
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))
             )}
           </TableBody>
         </Table>
-        </div>
       </div>
     </div>
   )

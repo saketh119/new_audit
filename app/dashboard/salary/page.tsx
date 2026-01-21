@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Users, DollarSign, Calendar, TrendingUp, Plus } from "lucide-react"
+import { Users, Calendar, TrendingUp, Plus } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 import Link from "next/link"
 
@@ -75,7 +76,7 @@ export default async function SalaryDashboard() {
           <CardContent>
             <div className="flex items-center justify-between">
               <div className="text-2xl font-bold">{formatINR(totalMonthlySalary)}</div>
-              <DollarSign className="h-8 w-8 text-green-500" />
+              <IndianRupee className="h-8 w-8 text-green-500" />
             </div>
           </CardContent>
         </Card>
@@ -124,7 +125,7 @@ export default async function SalaryDashboard() {
               <>
                 <Link href="/dashboard/salary/process">
                   <Button variant="outline" className="w-full h-auto py-6 flex flex-col gap-2">
-                    <DollarSign className="h-6 w-6" />
+                    <IndianRupee className="h-6 w-6" />
                     <span>Process Salary</span>
                   </Button>
                 </Link>

@@ -13,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Search, FileDown, TrendingUp, TrendingDown, DollarSign, Package, AlertCircle, Upload, FileSpreadsheet } from "lucide-react"
+import { Search, FileDown, TrendingUp, TrendingDown, Package, AlertCircle, Upload, FileSpreadsheet } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 import { useRouter } from "next/navigation"
 import { ExcelStockUpload } from "@/components/excel-stock-upload"
@@ -427,7 +428,7 @@ export default function AuditSessionPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-slate-600 flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-blue-500" />
+                <IndianRupee className="h-4 w-4 text-blue-500" />
                 Receivable (Unbilled)
               </CardTitle>
             </CardHeader>

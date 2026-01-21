@@ -185,6 +185,30 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
     }
   }
 
+  // Handle delete unbilled stock record
+  const handleDeleteRecord = async (recordId: string) => {
+    if (!confirm("Are you sure you want to delete this unbilled stock record? This action cannot be undone.")) {
+      return
+    }
+    
+    setIsUpdating(true)
+    try {
+      const { error } = await supabase
+        .from("unbilled_stock")
+        .delete()
+        .eq("id", recordId)
+
+      if (error) throw error
+
+      toast.success("Record deleted successfully")
+      router.refresh()
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete record")
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
   // Calculate summary stats
   const stats = useMemo(() => {
     return {
@@ -356,6 +380,14 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
                           }}
                         >
                           Return Items
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteRecord(record.id)}
+                          disabled={isUpdating}
+                        >
+                          <X className="h-3 w-3" />
                         </Button>
                       </div>
                     </TableCell>

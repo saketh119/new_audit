@@ -44,14 +44,11 @@ export default async function DashboardPage() {
     redirect("/auth/login")
   }
 
-  // Fetch business health data - try RPC first, fallback to direct queries
-  const { data: healthData, error } = await adminClient.rpc('get_business_health_dashboard')
-  
+  // Fetch business health data - use direct queries for accuracy
   let health: BusinessHealth
   
-  if (healthData && !error) {
-    health = healthData
-  } else {
+  // Always use direct queries to ensure real-time accurate data
+  {
     // Fallback: Fetch data directly from tables
     const thirtyDaysAgo = new Date()
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
@@ -71,7 +68,7 @@ export default async function DashboardPage() {
     // Get finance metrics
     const { data: bills } = await adminClient
       .from('bills')
-      .select('total_amount, created_at')
+      .select('total_amount, paid_amount, created_at')
       .gte('created_at', thirtyDaysAgo.toISOString())
     
     const { data: expenses } = await adminClient
@@ -80,29 +77,34 @@ export default async function DashboardPage() {
       .gte('expense_date', thirtyDaysAgo.toISOString())
     
     const { data: pendingBills } = await adminClient
-      .from('customer_due_stock')
-      .select('total_amount, is_settled')
-      .eq('is_settled', false)
+      .from('bills')
+      .select('total_amount, paid_amount')
     
     const { data: unbilledStock } = await adminClient
       .from('unbilled_stock')
-      .select('quantity, product_id')
+      .select('due_amount, total_value, status')
+      .eq('is_billed', false)
+      .eq('status', 'pending')
     
     const monthly_revenue = bills?.reduce((sum, b) => sum + (b.total_amount || 0), 0) || 0
     const monthly_expenses = expenses?.reduce((sum, e) => sum + (e.amount || 0), 0) || 0
     const monthly_profit = monthly_revenue - monthly_expenses
     const profit_margin = monthly_revenue > 0 ? (monthly_profit / monthly_revenue) * 100 : 0
-    const pending_bills = pendingBills?.reduce((sum, b) => sum + (b.total_amount || 0), 0) || 0
     
-    // Calculate unbilled stock value
-    let unbilled_stock_value = 0
-    if (unbilledStock && unbilledStock.length > 0 && products) {
-      const priceMap = new Map(products.map(p => [p.id, p.cost_price || p.distributor_price || 0]))
-      unbilled_stock_value = unbilledStock.reduce((sum, u) => {
-        const price = priceMap.get(u.product_id) || 0
-        return sum + (u.quantity * price)
-      }, 0)
-    }
+    // Calculate pending bills (total unpaid amount from all bills)
+    const pending_bills = pendingBills?.reduce((sum, b) => {
+      const totalAmount = b.total_amount || 0
+      const paidAmount = b.paid_amount || 0
+      const unpaid = totalAmount - paidAmount
+      return sum + (unpaid > 0 ? unpaid : 0)
+    }, 0) || 0
+    
+    // Calculate unbilled stock value (sum of due_amount from pending unbilled stock)
+    const unbilled_stock_value = unbilledStock?.reduce((sum, u) => {
+      // Use due_amount if available, otherwise use total_value as fallback
+      const amount = u.due_amount || u.total_value || 0
+      return sum + amount
+    }, 0) || 0
     
     // Determine health scores
     const stock_health_score = out_of_stock_count > 5 ? 'critical' : low_stock_count > 10 ? 'warning' : 'healthy'

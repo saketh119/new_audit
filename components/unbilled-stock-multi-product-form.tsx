@@ -18,7 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { AlertTriangle, Search, User, Phone, Package, Calendar, DollarSign, AlertCircle, CheckCircle2, X, Plus, Minus } from "lucide-react"
+import { AlertTriangle, Search, User, Phone, Package, Calendar, AlertCircle, CheckCircle2, X, Plus, Minus } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 import { toast } from "sonner"
 
@@ -615,7 +616,7 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
           {/* Payment Section */}
           <div className="space-y-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
             <Label className="text-base font-semibold flex items-center gap-2">
-              <DollarSign className="h-4 w-4" />
+              <IndianRupee className="h-4 w-4" />
               Payment & Totals
             </Label>
 

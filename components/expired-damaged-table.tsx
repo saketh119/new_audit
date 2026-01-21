@@ -126,18 +126,17 @@ export function ExpiredDamagedTable({ data, isManager }: ExpiredDamagedTableProp
         />
       </div>
 
-      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
-        <div style={{ minWidth: '1800px' }}>
-          <Table className="overflow-visible">
-            <TableHeader>
-            <TableRow>
-              <TableHead>Product</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Loss Value</TableHead>
-              <TableHead>Expiry / Days Left</TableHead>
-              <TableHead>Identified Date</TableHead>
-              <TableHead className="text-center w-24">Actions</TableHead>
+      <div className="rounded-md border overflow-auto max-h-[400px] w-full">
+        <Table className="relative">
+          <TableHeader className="sticky top-0 z-10 bg-white">
+            <TableRow className="bg-slate-50">
+              <TableHead className="sticky top-0 bg-slate-50 w-[220px]">Product</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[180px]">Type</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[90px]">Quantity</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[120px]">Loss Value</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[160px]">Expiry / Days Left</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[130px]">Identified Date</TableHead>
+              <TableHead className="text-center sticky top-0 bg-slate-50 w-[100px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -198,7 +197,6 @@ export function ExpiredDamagedTable({ data, isManager }: ExpiredDamagedTableProp
             )}
           </TableBody>
         </Table>
-        </div>
       </div>
 
       <div className="text-sm text-slate-500">

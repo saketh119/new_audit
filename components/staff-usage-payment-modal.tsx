@@ -18,7 +18,8 @@ import { Badge } from "@/components/ui/badge"
 import { formatINR } from "@/lib/currency"
 import { toast } from "sonner"
 import { format } from "date-fns"
-import { DollarSign, CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
+import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 
 interface StaffUsagePaymentModalProps {
   staffUsageId: string
@@ -105,7 +106,7 @@ export function StaffUsagePaymentModal({
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-green-600" />
+            <IndianRupee className="h-5 w-5 text-green-600" />
             Record Payment
           </DialogTitle>
           <DialogDescription>{staffUsageData?.staff_name || "Staff"}</DialogDescription>

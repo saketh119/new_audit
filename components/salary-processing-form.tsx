@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Calculator, Calendar, DollarSign, Save, AlertTriangle, User } from "lucide-react"
+import { Calculator, Calendar, Save, AlertTriangle, User } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 import { toast } from "sonner"
 
@@ -644,7 +645,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
             <Card className="border-l-4 border-l-purple-500">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <DollarSign className="h-4 w-4 text-purple-600" />
+                  <IndianRupee className="h-4 w-4 text-purple-600" />
                   Salary Calculation
                 </CardTitle>
               </CardHeader>

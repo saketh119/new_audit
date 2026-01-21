@@ -12,7 +12,6 @@ import {
   FileDown, 
   Calendar,
   Package,
-  DollarSign,
   TrendingUp,
   TrendingDown,
   FileSpreadsheet,
@@ -20,6 +19,7 @@ import {
   Filter
 } from "lucide-react"
 import { formatINR } from "@/lib/currency"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 
 export default function ReportsPage() {
   const [dateFrom, setDateFrom] = useState("")
@@ -73,7 +73,7 @@ export default function ReportsPage() {
             Stock Reports
           </TabsTrigger>
           <TabsTrigger value="finance" className="flex items-center gap-2">
-            <DollarSign className="h-4 w-4" />
+            <IndianRupee className="h-4 w-4" />
             Financial Reports
           </TabsTrigger>
           <TabsTrigger value="audit" className="flex items-center gap-2">
@@ -198,7 +198,7 @@ export default function ReportsPage() {
             <Card className="cursor-pointer hover:border-green-300 transition-colors">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-green-600" />
+                  <IndianRupee className="h-5 w-5 text-green-600" />
                   Profit & Loss
                 </CardTitle>
                 <CardDescription>Revenue, expenses, and profit summary</CardDescription>
@@ -219,7 +219,7 @@ export default function ReportsPage() {
             <Card className="cursor-pointer hover:border-blue-300 transition-colors">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-blue-600" />
+                  <IndianRupee className="h-5 w-5 text-blue-600" />
                   Store Expenses
                 </CardTitle>
                 <CardDescription>All store expense transactions</CardDescription>
@@ -240,7 +240,7 @@ export default function ReportsPage() {
             <Card className="cursor-pointer hover:border-orange-300 transition-colors">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-orange-600" />
+                  <IndianRupee className="h-5 w-5 text-orange-600" />
                   Unbilled Stock Value
                 </CardTitle>
                 <CardDescription>Outstanding customer receivables</CardDescription>
@@ -261,7 +261,7 @@ export default function ReportsPage() {
             <Card className="cursor-pointer hover:border-purple-300 transition-colors">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-purple-600" />
+                  <IndianRupee className="h-5 w-5 text-purple-600" />
                   Staff Usage Value
                 </CardTitle>
                 <CardDescription>Products consumed by staff/owner</CardDescription>
@@ -350,7 +350,7 @@ export default function ReportsPage() {
             <Card className="cursor-pointer hover:border-orange-300 transition-colors">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-orange-600" />
+                  <IndianRupee className="h-5 w-5 text-orange-600" />
                   Financial Impact
                 </CardTitle>
                 <CardDescription>Loss/Gain analysis from audits</CardDescription>

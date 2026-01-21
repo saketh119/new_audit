@@ -14,7 +14,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Search, FileDown, Upload, FileSpreadsheet, Lock, CheckCircle2, AlertTriangle, DollarSign, Package, TrendingUp, TrendingDown, BarChart3, ScanBarcode } from "lucide-react"
+import { Search, FileDown, Upload, FileSpreadsheet, Lock, CheckCircle2, AlertTriangle, Package, TrendingUp, TrendingDown, BarChart3, ScanBarcode } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 import { useRouter } from "next/navigation"
 import { ExcelStockUpload } from "@/components/excel-stock-upload"
@@ -444,7 +445,7 @@ export default function ComprehensiveAuditPage() {
             Stock Dashboard
           </TabsTrigger>
           <TabsTrigger value="finance" className="flex items-center gap-2">
-            <DollarSign className="h-4 w-4" />
+            <IndianRupee className="h-4 w-4" />
             Finance Dashboard
           </TabsTrigger>
         </TabsList>
@@ -1001,7 +1002,7 @@ export default function ComprehensiveAuditPage() {
             <Card className="border-l-4 border-l-blue-500">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <DollarSign className="h-4 w-4 text-blue-500" />
+                  <IndianRupee className="h-4 w-4 text-blue-500" />
                   Unbilled Stock (Receivable)
                 </CardTitle>
               </CardHeader>
@@ -1150,7 +1151,7 @@ export default function ComprehensiveAuditPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500">
                   <div className="flex items-center gap-3">
-                    <DollarSign className="h-5 w-5 text-blue-600" />
+                    <IndianRupee className="h-5 w-5 text-blue-600" />
                     <div>
                       <p className="font-semibold text-blue-900">Receivable (Unbilled Stock)</p>
                       <p className="text-sm text-blue-700">Customers who have taken stock but not yet billed</p>
@@ -1284,7 +1285,7 @@ export default function ComprehensiveAuditPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
                   <div className="flex items-center gap-3">
-                    <DollarSign className="h-5 w-5 text-blue-600" />
+                    <IndianRupee className="h-5 w-5 text-blue-600" />
                     <div>
                       <p className="font-medium text-slate-900">Receivable (Unbilled Stock)</p>
                       <p className="text-sm text-slate-600">Customers who have taken stock but not yet billed</p>

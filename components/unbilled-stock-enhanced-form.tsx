@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { AlertTriangle, Search, User, Phone, Package, Calendar, DollarSign, AlertCircle, CheckCircle2 } from "lucide-react"
+import { AlertTriangle, Search, User, Phone, Package, Calendar, AlertCircle, CheckCircle2 } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 
 interface Customer {

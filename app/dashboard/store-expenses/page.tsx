@@ -5,7 +5,8 @@ import { StoreExpenseForm } from "@/components/store-expense-form"
 import { StoreExpensesTable } from "@/components/store-expenses-table"
 import { StoreExpenseAdvanceForm } from "@/components/store-expense-advance-form"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Receipt, DollarSign } from "lucide-react"
+import { Receipt } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 
 export default function StoreExpensesPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0)
@@ -30,7 +31,7 @@ export default function StoreExpensesPage() {
             Regular Expenses
           </TabsTrigger>
           <TabsTrigger value="advance" className="flex items-center gap-2">
-            <DollarSign className="h-4 w-4" />
+            <IndianRupee className="h-4 w-4" />
             Advance Payments
           </TabsTrigger>
         </TabsList>

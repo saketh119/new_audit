@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
-import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2, DollarSign, ChevronDown, ChevronRight } from "lucide-react"
+import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2, ChevronDown, ChevronRight } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { format } from "date-fns"
 import { supabase } from "@/lib/supabase/client"
 import { formatINR } from "@/lib/currency"
@@ -295,18 +296,17 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
       </div>
 
       {/* Table */}
-      <div className="border rounded-lg max-h-[500px] overflow-x-scroll overflow-y-scroll w-full">
-        <div style={{ minWidth: '1200px' }}>
-          <Table className="overflow-visible">
-            <TableHeader>
-              <TableRow className="bg-slate-50">
-              <TableHead className="w-12"></TableHead>
-              <TableHead>Staff-Details</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Value</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+      <div className="border rounded-lg overflow-auto max-h-[600px] w-full">
+        <Table className="relative">
+          <TableHeader className="sticky top-0 z-10 bg-white">
+            <TableRow className="bg-slate-50">
+              <TableHead className="w-10 sticky top-0 bg-slate-50"></TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[180px]">Staff Details</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[130px]">Date</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[90px]">Quantity</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[110px]">Value</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[100px]">Status</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -369,74 +369,90 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex gap-2 justify-end flex-wrap">
+                      <div className="flex gap-1 justify-end items-center">
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => setDetailsModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                          className="h-8 w-8 p-0"
+                          className="h-7 w-7 p-0"
                           title="View Details"
                         >
-                          <Eye className="h-4 w-4" />
+                          <Eye className="h-3.5 w-3.5" />
                         </Button>
-                        {group.status === "approved" && group.items.some(i => (i as any).return_status !== "full_return") && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setReturnModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                            className="gap-1 h-8 text-xs border-orange-200 text-orange-700 hover:bg-orange-50"
-                            title="Record return"
-                          >
-                            <Undo2 className="h-3 w-3" />
-                            Return
-                          </Button>
-                        )}
-                        {group.items.some(i => (i as any).remaining_due > 0) && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setPaymentModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                            className="gap-1 h-8 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                            title="Record payment"
-                          >
-                            <DollarSign className="h-3 w-3" />
-                            Pay
-                          </Button>
-                        )}
-                        {group.status === "approved" && !group.items.some(i => (i as any).salary_deduction_status === "billed") && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setBillingModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                            className="h-8 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
-                          >
-                            Mark Billed
-                          </Button>
-                        )}
-                        {canApprove && group.status === "pending" && (
+                        
+                        {group.status === "pending" && canApprove && (
                           <>
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={() => handleApproval(group.items.map(i => i.id), "approved")}
                               disabled={loading === group.items[0].id}
-                              className="gap-1 h-8 border-green-200 text-green-700 hover:bg-green-50"
+                              className="h-7 w-7 p-0 border-green-200 text-green-700 hover:bg-green-50"
                               title="Approve"
                             >
-                              <Check className="h-4 w-4" />
+                              <Check className="h-3.5 w-3.5" />
                             </Button>
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={() => handleApproval(group.items.map(i => i.id), "rejected")}
                               disabled={loading === group.items[0].id}
-                              className="gap-1 h-8 border-red-200 text-red-700 hover:bg-red-50"
+                              className="h-7 w-7 p-0 border-red-200 text-red-700 hover:bg-red-50"
                               title="Reject"
                             >
-                              <X className="h-4 w-4" />
+                              <X className="h-3.5 w-3.5" />
                             </Button>
                           </>
                         )}
+
+                        {group.status === "approved" && group.items.some(i => (i as any).return_status !== "full_return") && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setReturnModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                            className="h-7 px-2 text-xs border-orange-200 text-orange-700 hover:bg-orange-50"
+                            title="Record return"
+                          >
+                            <Undo2 className="h-3 w-3 mr-1" />
+                            Return
+                          </Button>
+                        )}
+
+                        {group.items.some(i => (i as any).remaining_due > 0) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setPaymentModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                            className="h-7 px-2 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                            title="Record payment"
+                          >
+                            <IndianRupee className="h-3 w-3 mr-1" />
+                            Pay
+                          </Button>
+                        )}
+
+                        {group.status === "approved" && !group.items.some(i => (i as any).salary_deduction_status === "billed") && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setBillingModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                            className="h-7 px-2 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
+                            title="Mark as billed"
+                          >
+                            Mark Billed
+                          </Button>
+                        )}
+                        
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => handleDelete(group.items.map(i => i.id))}
+                          disabled={loading === group.items[0].id}
+                          className="h-7 w-7 p-0"
+                          title="Delete"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -495,7 +511,6 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
             )}
           </TableBody>
         </Table>
-        </div>
       </div>
 
       {/* Modals */}

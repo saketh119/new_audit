@@ -4,7 +4,8 @@ import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Eye, X, Calendar, User, DollarSign, Briefcase, Phone, Hash } from "lucide-react"
+import { Eye, X, Calendar, User, Briefcase, Phone, Hash } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 import { format } from "date-fns"
 
@@ -156,7 +157,7 @@ export function PaymentDetailsModal({ payment }: PaymentDetailsModalProps) {
           {/* Payment Information Section */}
           <div className="rounded-lg border-l-4 border-l-emerald-400 border border-emerald-200 bg-emerald-50 p-4">
             <h3 className="font-semibold text-emerald-900 mb-4 flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-emerald-600" />
+              <IndianRupee className="h-4 w-4 text-emerald-600" />
               Payment Information
             </h3>
             <div className="space-y-3">

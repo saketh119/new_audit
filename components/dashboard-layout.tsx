@@ -36,7 +36,6 @@ import {
   UserCircle,
   AlertCircle,
   Truck,
-  DollarSign,
   ChevronDown,
   ChevronRight,
   BarChart3,
@@ -57,6 +56,7 @@ import { supabase } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import type { User as SupabaseUser } from "@supabase/supabase-js"
 import { Badge } from "@/components/ui/badge"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 
 // Navigation structure with dropdowns
 interface NavItem {
@@ -92,7 +92,7 @@ const navigationGroups: NavItem[] = [
   },
   {
     name: "Finance",
-    icon: DollarSign,
+    icon: IndianRupee,
     color: "violet",
     tooltip: "Financial management",
     children: [
@@ -119,7 +119,7 @@ const navigationGroups: NavItem[] = [
     children: [
       { name: "Staff List", href: "/dashboard/salary/staff", icon: UserCircle, tooltip: "View all staff" },
       { name: "Add Staff", href: "/dashboard/salary/staff/new", icon: User, tooltip: "Add new staff" },
-      { name: "Process Salary", href: "/dashboard/salary/process", icon: DollarSign, tooltip: "Monthly salary processing" },
+      { name: "Process Salary", href: "/dashboard/salary/process", icon: IndianRupee, tooltip: "Monthly salary processing" },
       { name: "Salary Dashboard", href: "/dashboard/salary", icon: BarChart3, tooltip: "Salary overview" },
     ]
   },
@@ -593,9 +593,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-svh flex-col bg-slate-50">
+    <div className="flex h-screen flex-col bg-slate-50 overflow-hidden">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-white px-4 lg:hidden shadow-md">
+      <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-white px-4 lg:hidden shadow-md shrink-0">
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="hover:bg-slate-100">
@@ -672,10 +672,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className="flex flex-1">
+      <div className="flex flex-1 overflow-hidden">
         {/* Desktop Sidebar */}
         <aside className={cn(
-          "hidden flex-col border-r bg-linear-to-b from-white to-slate-50/50 lg:flex shadow-lg transition-all duration-300 relative",
+          "hidden flex-col border-r bg-linear-to-b from-white to-slate-50/50 lg:flex shadow-lg transition-all duration-300 relative shrink-0",
           sidebarCollapsed ? "w-20" : "w-72"
         )}>
           <div className="flex h-16 items-center gap-3 border-b px-6 bg-linear-to-r from-slate-900 via-cyan-900 to-slate-900 shadow-lg">
@@ -813,7 +813,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
           <div className="container mx-auto p-6 md:p-8 lg:p-10 max-w-400">{children}</div>
         </main>
       </div>

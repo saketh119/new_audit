@@ -26,6 +26,8 @@ export function ProductForm() {
     barcode: "",
     pv: "",
     distributor_price: "",
+    cost_price: "",
+    selling_price: "",
   })
 
   useEffect(() => {
@@ -80,10 +82,10 @@ export function ProductForm() {
         name: formData.name,
         category: finalCategory || null,
         unit: finalUnit,
-        current_stock: 0,
-        min_stock_level: 0,
-        cost_price: 0,
-        selling_price: 0,
+        current_stock: 0, // Not tracking stock
+        min_stock_level: 0, // Not tracking stock
+        cost_price: formData.cost_price ? Number.parseFloat(formData.cost_price) : 0,
+        selling_price: formData.selling_price ? Number.parseFloat(formData.selling_price) : 0,
         barcode: formData.barcode || null,
         pv: formData.pv ? Number.parseFloat(formData.pv) : null,
         distributor_price: formData.distributor_price ? Number.parseFloat(formData.distributor_price) : null,
@@ -218,6 +220,34 @@ export function ProductForm() {
             onChange={(e) => setFormData({ ...formData, distributor_price: e.target.value })}
             placeholder="491"
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="cost_price">Cost Price (₹) *</Label>
+          <Input
+            id="cost_price"
+            type="number"
+            step="0.01"
+            required
+            value={formData.cost_price}
+            onChange={(e) => setFormData({ ...formData, cost_price: e.target.value })}
+            placeholder="450"
+          />
+          <p className="text-xs text-slate-500">Purchase/cost price</p>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="selling_price">Selling Price (₹) *</Label>
+          <Input
+            id="selling_price"
+            type="number"
+            step="0.01"
+            required
+            value={formData.selling_price}
+            onChange={(e) => setFormData({ ...formData, selling_price: e.target.value })}
+            placeholder="550"
+          />
+          <p className="text-xs text-slate-500">MRP/selling price</p>
         </div>
       </div>
 

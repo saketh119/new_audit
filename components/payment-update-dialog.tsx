@@ -12,7 +12,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { AlertCircle, DollarSign } from "lucide-react"
+import { AlertCircle } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 
 interface PaymentUpdateDialogProps {
@@ -84,7 +85,7 @@ export function PaymentUpdateDialog({
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-emerald-600" />
+            <IndianRupee className="h-5 w-5 text-emerald-600" />
             Update Payment
           </DialogTitle>
           <DialogDescription>

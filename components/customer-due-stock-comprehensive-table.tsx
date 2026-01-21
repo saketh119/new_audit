@@ -282,19 +282,18 @@ export function CustomerDueStockComprehensiveTable({ data, isManager = false }: 
       </div>
 
       {/* Table */}
-      <div className="border rounded-lg max-h-[500px] overflow-x-scroll overflow-y-scroll w-full">
-        <div style={{ minWidth: '1200px' }}>
-          <Table className="overflow-visible">
-            <TableHeader>
-              <TableRow className="bg-slate-50">
-              <TableHead className="w-12"></TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Invoice</TableHead>
-              <TableHead className="text-right">Due Qty</TableHead>
-              <TableHead className="text-right">Due Value</TableHead>
-              <TableHead className="text-right">Remaining</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+      <div className="border rounded-lg overflow-auto max-h-[600px] w-full">
+        <Table className="relative">
+          <TableHeader className="sticky top-0 z-10 bg-white">
+            <TableRow className="bg-slate-50">
+              <TableHead className="w-10 sticky top-0 bg-slate-50"></TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[200px]">Customer</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[120px]">Invoice</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[90px]">Due Qty</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[120px]">Due Value</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50 w-[140px]">Remaining</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[120px]">Status</TableHead>
+              <TableHead className="text-right sticky top-0 bg-slate-50">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -416,7 +415,6 @@ export function CustomerDueStockComprehensiveTable({ data, isManager = false }: 
             )}
           </TableBody>
         </Table>
-        </div>
       </div>
 
       {/* Delivery Update Dialog */}

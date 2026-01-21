@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { DollarSign } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { toast } from "sonner"
 
 interface StoreExpenseAdvanceFormProps {
@@ -125,7 +125,7 @@ export function StoreExpenseAdvanceForm({ onSuccess }: StoreExpenseAdvanceFormPr
     <Card className="border-l-4 border-l-green-500">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <DollarSign className="h-5 w-5 text-green-600" />
+          <IndianRupee className="h-5 w-5 text-green-600" />
           Record Advance Payment
         </CardTitle>
         <CardDescription>Pay advance for upcoming month's expenses</CardDescription>

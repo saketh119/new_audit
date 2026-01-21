@@ -12,7 +12,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { AlertCircle, Package, FileText, DollarSign, Calendar, User, Phone, CheckCircle, X } from "lucide-react"
+import { AlertCircle, Package, FileText, Calendar, User, Phone, CheckCircle, X } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
 import { format } from "date-fns"
 import { PaymentUpdateDialog } from "@/components/payment-update-dialog"
@@ -205,7 +206,7 @@ export function BilledRecordViewDialog({
                 <div className="grid md:grid-cols-2 gap-3">
                   <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
                     <p className="text-xs text-blue-600 mb-1 flex items-center gap-1">
-                      <DollarSign className="h-3 w-3" /> Amount Paid
+                      <IndianRupee className="h-3 w-3" /> Amount Paid
                     </p>
                     <p className="text-2xl font-bold text-blue-900">
                       {formatINR(localRecord.amount_paid || 0)}
@@ -213,7 +214,7 @@ export function BilledRecordViewDialog({
                   </div>
                   <div className="rounded-lg border border-orange-200 bg-orange-50 p-3">
                     <p className="text-xs text-orange-600 mb-1 flex items-center gap-1">
-                      <DollarSign className="h-3 w-3" /> Due Amount
+                      <IndianRupee className="h-3 w-3" /> Due Amount
                     </p>
                     <p className={`text-2xl font-bold ${isFullySettled ? "text-green-600" : "text-orange-900"}`}>
                       {formatINR(localRecord.due_amount || 0)}
@@ -270,7 +271,7 @@ export function BilledRecordViewDialog({
                     onClick={() => setPaymentUpdateOpen(true)}
                     className="w-full bg-emerald-600 hover:bg-emerald-700"
                   >
-                    <DollarSign className="h-4 w-4 mr-2" />
+                    <IndianRupee className="h-4 w-4 mr-2" />
                     Update Payment
                   </Button>
                 )}

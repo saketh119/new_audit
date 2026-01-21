@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
-import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2, DollarSign } from "lucide-react"
+import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2 } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import { format } from "date-fns"
 import { supabase } from "@/lib/supabase/client"
 import { formatINR } from "@/lib/currency"
@@ -292,7 +293,7 @@ export function StaffUsageTable({ data, currentUserId, userRole }: StaffUsageTab
                             className="gap-1 h-8 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                             title="Record payment"
                           >
-                            <DollarSign className="h-3 w-3" />
+                            <IndianRupee className="h-3 w-3" />
                             Pay
                           </Button>
                         )}

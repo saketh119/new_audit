@@ -1,7 +1,8 @@
 "use client"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DollarSign, TrendingUp, TrendingDown, Package, AlertCircle } from "lucide-react"
+import { TrendingUp, TrendingDown, Package, AlertCircle } from "lucide-react"
+import { IndianRupee } from "@/components/ui/rupee-icon"
 import type { FinancialSummary } from "@/lib/types"
 import { formatINR } from "@/lib/currency"
 
@@ -14,7 +15,7 @@ export function FinancialSummaryCards({ summary }: FinancialSummaryCardsProps) {
     {
       title: "Receivable (Unbilled)",
       value: summary.total_receivable,
-      icon: DollarSign,
+      icon: IndianRupee,
       color: "text-blue-600",
       bgColor: "bg-blue-100",
       description: "Stock given without billing",
