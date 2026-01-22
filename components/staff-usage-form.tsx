@@ -69,11 +69,22 @@ export function StaffUsageForm({ products, userId }: StaffUsageFormProps) {
       // Show success message
       setSuccess(true)
       
-      // Redirect after showing success message
+      // Reset form
+      setFormData({
+        product_id: "",
+        quantity: "",
+        usage_date: new Date().toISOString().split("T")[0],
+        purpose: "",
+      })
+      setSelectedProduct(null)
+      
+      // Refresh the page data
+      router.refresh()
+      
+      // Hide success message after 3 seconds
       setTimeout(() => {
-        router.push("/dashboard/staff-usage")
-        router.refresh()
-      }, 2000)
+        setSuccess(false)
+      }, 3000)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to submit request")
     } finally {

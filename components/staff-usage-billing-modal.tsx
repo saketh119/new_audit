@@ -41,7 +41,7 @@ export function StaffUsageBillingModal({
   const [isLoading, setIsLoading] = useState(false)
   const [productBillingDetails, setProductBillingDetails] = useState<ProductBillingStatus[]>([])
 
-  const finalBill = staffUsageData?.final_bill_amount || staffUsageData?.total_value || 0
+  const dueAmount = staffUsageData?.remaining_due || (staffUsageData?.final_bill_amount - (staffUsageData?.total_paid_amount || 0)) || 0
 
   // Initialize product billing details
   useEffect(() => {
@@ -153,8 +153,8 @@ export function StaffUsageBillingModal({
           {/* Bill Amount Display */}
           <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div className="flex justify-between items-center">
-              <span className="text-sm text-slate-600">Final Bill Amount:</span>
-              <span className="text-lg font-bold text-slate-900">{formatINR(finalBill)}</span>
+              <span className="text-sm text-slate-600">Due Amount:</span>
+              <span className="text-lg font-bold text-amber-600">{formatINR(dueAmount)}</span>
             </div>
           </div>
 

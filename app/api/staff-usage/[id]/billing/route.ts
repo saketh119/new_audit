@@ -111,7 +111,9 @@ export async function POST(
 
     // If billing status is "deducted", create a deduction record
     if (billing_status === "deducted" && staffUsage.staff_id) {
-      const deductionAmount = staffUsage.final_bill_amount || staffUsage.total_value || 0
+      const finalBill = staffUsage.final_bill_amount || staffUsage.total_value || 0
+      const paidAmount = staffUsage.total_paid_amount || 0
+      const deductionAmount = Math.max(0, finalBill - paidAmount) // Use remaining due
       
       const { error: deductionError } = await supabase
         .from("staff_usage_deductions")

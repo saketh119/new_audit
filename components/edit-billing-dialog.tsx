@@ -294,7 +294,8 @@ export function EditBillingDialog({ isOpen, onClose, data, groupLabel }: EditBil
                         const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
                         setAmountPaid(parsed)
                       }}
-                      onWheel={handleWheelOnNumberInput}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      placeholder="0"
                     />
                   </div>
                 </div>

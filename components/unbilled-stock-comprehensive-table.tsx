@@ -602,9 +602,15 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
                   <label className="text-sm font-medium">Amount Paid</label>
                   <Input
                     type="number"
-                    step="0.01"
+                    step="1"
+                    min="0"
                     value={updateAmount}
-                    onChange={(e) => setUpdateAmount(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
+                      setUpdateAmount(parsed)
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
                     placeholder="Enter amount paid"
                   />
                   {updateAmount && (

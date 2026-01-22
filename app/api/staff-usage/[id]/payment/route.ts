@@ -72,7 +72,6 @@ export async function POST(
         total_paid_amount: newTotalPaid,
         payment_status: paymentStatus,
         payment_history: paymentHistory,
-        remaining_due: newRemainingDue,
         last_payment_date: new Date(payment_date),
       })
       .eq("id", id)

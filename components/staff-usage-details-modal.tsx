@@ -74,30 +74,6 @@ export function StaffUsageDetailsModal({
 
           <Separator />
 
-          {/* Products Section */}
-          <div>
-            <h4 className="font-semibold text-slate-900 mb-3">Products Taken</h4>
-            <div className="space-y-2 max-h-48 overflow-y-auto">
-              {products && products.length > 0 ? (
-                products.map((product: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between p-3 border rounded-md bg-slate-50">
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">{product.name || "Product"}</p>
-                      <p className="text-xs text-slate-500">{staffUsageData?.quantity || 1} × {formatINR(staffUsageData?.unit_price || 0)}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-semibold text-slate-900">{formatINR(staffUsageData?.total_value || 0)}</p>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center text-xs text-slate-500 p-4 border rounded-md bg-slate-50">No products recorded</div>
-              )}
-            </div>
-          </div>
-
-          <Separator />
-
           {/* Financial Summary */}
           <div className="space-y-3">
             <h4 className="font-semibold text-slate-900">Financial Summary</h4>

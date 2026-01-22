@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -49,6 +49,17 @@ export function StaffUsagePaymentModal({
   const [notes, setNotes] = useState("")
   const [isLoading, setIsLoading] = useState(false)
 
+  // Reset form when modal opens or staffUsageId changes
+  useEffect(() => {
+    if (isOpen) {
+      setPaymentAmount("")
+      setPaymentDate(format(new Date(), "yyyy-MM-dd"))
+      setPaymentMode("cash")
+      setReferenceNumber("")
+      setNotes("")
+    }
+  }, [isOpen, staffUsageId])
+
   const finalBillAmount = staffUsageData?.final_bill_amount || staffUsageData?.total_value || 0
   const totalPaidAmount = staffUsageData?.total_paid_amount || 0
   const remainingDue = Math.max(0, finalBillAmount - totalPaidAmount)
@@ -84,9 +95,11 @@ export function StaffUsagePaymentModal({
 
       if (!response.ok) {
         const error = await response.json()
-        throw new Error(error.error || "Failed to record payment")
+        console.error("Payment error:", error)
+        throw new Error(error.message || error.error || "Failed to record payment")
       }
 
+      const result = await response.json()
       toast.success(
         isFullPayment
           ? "Payment recorded - Account marked as complete!"
@@ -95,6 +108,7 @@ export function StaffUsagePaymentModal({
       onSuccess?.()
       onClose()
     } catch (error: any) {
+      console.error("Payment submission error:", error)
       toast.error(error.message || "Failed to record payment")
     } finally {
       setIsLoading(false)
@@ -106,7 +120,7 @@ export function StaffUsagePaymentModal({
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <IndianRupee className="h-5 w-5 text-green-600" />
+            <IndianRupee className="h-5 w-5 text-green-600" style={{ transform: 'scaleX(-1)' }} />
             Record Payment
           </DialogTitle>
           <DialogDescription>{staffUsageData?.staff_name || "Staff"}</DialogDescription>

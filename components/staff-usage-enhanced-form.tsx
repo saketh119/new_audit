@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { AlertTriangle, Search, User, Phone, Package, Calendar, AlertCircle, CheckCircle2, Users } from "lucide-react"
 import { IndianRupee } from "@/components/ui/rupee-icon"
 import { formatINR } from "@/lib/currency"
+import { toast } from "sonner"
 
 interface StaffMember {
   id: string
@@ -46,6 +47,7 @@ export function StaffUsageEnhancedForm({ products, userId }: StaffUsageEnhancedF
   const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [productSearchOpen, setProductSearchOpen] = useState(false)
   const [productSearchValue, setProductSearchValue] = useState("")
+  const [productHighlightedIndex, setProductHighlightedIndex] = useState(0)
   const [formData, setFormData] = useState({
     staff_id: "",
     staff_name: "",
@@ -251,7 +253,7 @@ const generateReferenceCode = () => {
       const totalPV = calculateTotalPV()
 
       // Insert multiple staff usage entries with same reference code
-      const insertData = lineItems.map(item => ({
+      const insertData = lineItems.map((item, idx) => ({
         reference_code: referenceCode,
         staff_id: formData.staff_id || null,
         staff_name: formData.staff_name,
@@ -266,9 +268,9 @@ const generateReferenceCode = () => {
         reason: formData.reason,
         recovery_method: formData.recovery_method,
         usage_date: formData.usage_date,
-        stock_taken_date: formData.stock_taken_date, // New field
-        billing_status: formData.billing_status, // New field (PENDING by default)
-        advance_amount: advAmount,
+        stock_taken_date: formData.stock_taken_date,
+        billing_status: formData.billing_status,
+        advance_amount: idx === 0 ? advAmount : 0,
         total_bill_amount: totalAmount,
         total_pv: totalPV,
         notes: formData.notes || null,
@@ -280,14 +282,29 @@ const generateReferenceCode = () => {
       if (insertError) throw insertError
 
       setSuccess(true)
+      toast.success("Staff usage recorded successfully")
       
-      // Redirect after showing success message
-      setTimeout(() => {
-        router.push("/dashboard/staff-usage")
-        router.refresh()
-      }, 2000)
+      // Reset form
+      setFormData({
+        staff_id: "",
+        staff_name: "",
+        employee_code: "",
+        phone_number: "",
+        designation: "",
+        reason: "",
+        recovery_method: "direct_payment",
+        usage_date: new Date().toISOString().split("T")[0],
+        advance_amount: "",
+        notes: "",
+      })
+      setLineItems([])
+      
+      // Navigate back to table page and refresh
+      router.push("/dashboard/manage-stock")
+      router.refresh()
     } catch (err: any) {
       setError(err.message || "Failed to add staff usage entries")
+      toast.error(err.message || "Failed to add staff usage entries")
     } finally {
       setIsLoading(false)
     }
@@ -428,8 +445,34 @@ const generateReferenceCode = () => {
                     type="text"
                     placeholder="Search by name, code, or category..."
                     value={productSearchValue}
-                    onChange={(e) => setProductSearchValue(e.target.value)}
+                    onChange={(e) => {
+                      setProductSearchValue(e.target.value)
+                      setProductHighlightedIndex(0)
+                    }}
                     onFocus={() => setProductSearchOpen(true)}
+                    onKeyDown={(e) => {
+                      if (!filteredProducts.length) return
+                      switch (e.key) {
+                        case "ArrowDown":
+                          e.preventDefault()
+                          setProductHighlightedIndex(prev => prev < filteredProducts.length - 1 ? prev + 1 : prev)
+                          break
+                        case "ArrowUp":
+                          e.preventDefault()
+                          setProductHighlightedIndex(prev => prev > 0 ? prev - 1 : 0)
+                          break
+                        case "Enter":
+                          e.preventDefault()
+                          const chosen = filteredProducts[productHighlightedIndex]
+                          if (chosen) handleProductSelect(chosen)
+                          break
+                        case "Escape":
+                          setProductSearchOpen(false)
+                          setProductSearchValue("")
+                          setProductHighlightedIndex(0)
+                          break
+                      }
+                    }}
                     className="pl-10"
                   />
                 </div>
@@ -442,12 +485,12 @@ const generateReferenceCode = () => {
                       </div>
                     ) : (
                       <div className="p-2">
-                        {filteredProducts.map((product) => (
+                        {filteredProducts.map((product, index) => (
                           <button
                             key={product.id}
                             type="button"
                             onClick={() => handleProductSelect(product)}
-                            className="w-full text-left p-3 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0"
+                            className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${index === productHighlightedIndex ? "bg-blue-100 hover:bg-blue-100" : "hover:bg-blue-50"}`}
                           >
                             <div className="font-medium text-slate-900">{product.name}</div>
                             <div className="text-xs text-slate-500 flex gap-3 mt-1">
@@ -522,6 +565,7 @@ const generateReferenceCode = () => {
                                 min="1"
                                 value={item.quantity}
                                 onChange={(e) => handleUpdateItem(item.id, e.target.value)}
+                                onWheel={(e) => e.currentTarget.blur()}
                                 placeholder="1"
                                 className="w-16 text-center"
                               />
@@ -630,6 +674,7 @@ const generateReferenceCode = () => {
                   const parsed = val ? Math.max(0, Math.floor(parseFloat(val))).toString() : ""
                   setFormData({ ...formData, advance_amount: parsed })
                 }}
+                onWheel={(e) => e.currentTarget.blur()}
                 placeholder="0"
               />
             </div>

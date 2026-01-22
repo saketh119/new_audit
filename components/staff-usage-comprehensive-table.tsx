@@ -80,6 +80,18 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
   const [detailsModal, setDetailsModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
   const [billingModal, setBillingModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
 
+  // Centralized financial computation for a group's items
+  const computeFinancials = (items: any[]) => {
+    const activeItems = (items || []).filter((item: any) => (item as any).return_status !== "full_return")
+    const totalValue = activeItems.reduce((sum, item) => sum + ((item as any).total_value || 0), 0)
+    const totalReturnValue = activeItems.reduce((sum, item) => sum + ((item as any).total_return_value || 0), 0)
+    const totalAdvance = activeItems.reduce((sum, item) => sum + (((item as any).advance_amount || 0)), 0)
+    const totalPaid = activeItems.reduce((sum, item) => sum + ((item as any).total_paid_amount || 0), 0)
+    const finalBillAmount = Math.max(0, totalValue - totalAdvance - totalReturnValue)
+    const remainingDue = Math.max(0, finalBillAmount - totalPaid)
+    return { activeItems, totalValue, totalReturnValue, totalAdvance, totalPaid, finalBillAmount, remainingDue }
+  }
+
   // Group records by staff + usage_date
   const groupedData = useMemo(() => {
     const groups: Record<string, GroupedStaffUsage> = {}
@@ -102,7 +114,10 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
       }
       groups[groupKey].items.push(item)
       groups[groupKey].total_quantity += (item.quantity_used || item.quantity || 0)
-      groups[groupKey].total_value += (item.total_value || 0)
+      // Only add to total_value if item is not fully returned
+      if ((item as any).return_status !== "full_return") {
+        groups[groupKey].total_value += (item.total_value || 0)
+      }
     })
 
     return Object.values(groups)
@@ -157,6 +172,8 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
         return "bg-red-100 text-red-800 border-red-300"
       case "recovered":
         return "bg-blue-100 text-blue-800 border-blue-300"
+      case "returned":
+        return "bg-orange-100 text-orange-800 border-orange-300"
       default:
         return "bg-gray-100 text-gray-800 border-gray-300"
     }
@@ -379,12 +396,36 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                     <TableCell className="text-right font-medium">
                       {group.total_quantity.toFixed(2)}
                     </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {formatINR(group.total_value)}
+                    <TableCell className="text-right">
+                      <div>
+                        <div className="font-medium">{formatINR(group.total_value)}</div>
+                        {(() => {
+                          const f = computeFinancials(group.items)
+                          // Debug breakdown for validation
+                          console.debug("StaffUsage Group Financials", {
+                            staff: group.staff_name,
+                            date: group.usage_date,
+                            totalValue: f.totalValue,
+                            totalAdvance: f.totalAdvance,
+                            totalReturnValue: f.totalReturnValue,
+                            totalPaid: f.totalPaid,
+                            finalBillAmount: f.finalBillAmount,
+                            remainingDue: f.remainingDue,
+                          })
+                          if (f.remainingDue > 0) {
+                            return (
+                              <div className="text-xs text-amber-600 font-medium mt-0.5" title={`Val: ${formatINR(f.totalValue)} • Adv: ${formatINR(f.totalAdvance)} • Ret: ${formatINR(f.totalReturnValue)} • Paid: ${formatINR(f.totalPaid)} • Final: ${formatINR(f.finalBillAmount)} • Due: ${formatINR(f.remainingDue)}`}>
+                                Due: {formatINR(f.remainingDue)}
+                              </div>
+                            )
+                          }
+                          return null
+                        })()}
+                      </div>
                     </TableCell>
                     <TableCell>
-                      <Badge className={getStatusColor(group.status)} variant="secondary">
-                        {group.status}
+                      <Badge className={getStatusColor(group.items.some(i => (i as any).return_status === "full_return") ? "returned" : group.status)} variant="secondary">
+                        {group.items.some(i => (i as any).return_status === "full_return") ? "returned" : group.status}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -448,7 +489,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                           </Button>
                         )}
 
-                        {group.items.some(i => (i as any).remaining_due > 0) && (
+                        {group.items.some(i => (i as any).remaining_due > 0) && group.items.every(i => (i as any).return_status !== "full_return") && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -456,12 +497,12 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                             className="h-7 px-2 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                             title="Record payment"
                           >
-                            <IndianRupee className="h-3 w-3 mr-1" />
+                            <IndianRupee className="h-3 w-3 mr-1" style={{ transform: 'scaleX(-1)' }} />
                             Pay
                           </Button>
                         )}
 
-                        {group.status === "approved" && !group.items.some(i => (i as any).salary_deduction_status === "billed") && (
+                        {group.status === "approved" && !group.items.some(i => (i as any).salary_deduction_status === "billed") && group.items.every(i => (i as any).return_status !== "full_return") && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -497,40 +538,62 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                             Items ({group.items.length})
                           </h4>
                           <div className="space-y-3">
-                            {group.items.map((item, idx) => (
-                              <div
-                                key={idx}
-                                className="p-3 bg-white border rounded-lg grid grid-cols-2 md:grid-cols-5 gap-4"
-                              >
-                                <div>
-                                  <p className="text-xs text-slate-600">Product</p>
-                                  <p className="font-medium">{item.products?.name || item.product_name || "N/A"}</p>
-                                  <p className="text-xs text-slate-500">{item.products?.category}</p>
+                            {group.items.map((item, idx) => {
+                              const isReturned = (item as any).return_status === "full_return"
+                              return (
+                                <div
+                                  key={idx}
+                                  className={`p-3 border rounded-lg grid grid-cols-2 md:grid-cols-5 gap-4 ${
+                                    isReturned ? "bg-orange-50 border-orange-200" : "bg-white"
+                                  }`}
+                                >
+                                  <div>
+                                    <p className="text-xs text-slate-600">Product</p>
+                                    <div className="flex items-center gap-2">
+                                      <p className="font-medium">{item.products?.name || item.product_name || "N/A"}</p>
+                                      {isReturned && (
+                                        <Badge variant="outline" className="text-xs bg-orange-100 text-orange-700 border-orange-300">
+                                          Returned
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-slate-500">{item.products?.category}</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-xs text-slate-600">Reason</p>
+                                    <Badge variant="outline" className="text-xs">
+                                      {getReasonLabel(item.reason || item.purpose || "N/A")}
+                                    </Badge>
+                                  </div>
+                                  <div>
+                                    <p className="text-xs text-slate-600">Quantity</p>
+                                    <p className="font-medium">
+                                      {(item.quantity_used || item.quantity || 0).toFixed(2)} {item.products?.unit}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className="text-xs text-slate-600">Unit Price</p>
+                                    {isReturned ? (
+                                      <p className="font-medium text-slate-400 line-through">{formatINR(item.unit_price || 0)}</p>
+                                    ) : (
+                                      <p className="font-medium">{formatINR(item.unit_price || 0)}</p>
+                                    )}
+                                  </div>
+                                  <div>
+                                    <p className="text-xs text-slate-600">Total Value</p>
+                                    {isReturned ? (
+                                      <p className="font-bold text-slate-400 line-through">
+                                        {formatINR(item.total_value || 0)}
+                                      </p>
+                                    ) : (
+                                      <p className="font-bold text-purple-600">
+                                        {formatINR(item.total_value || 0)}
+                                      </p>
+                                    )}
+                                  </div>
                                 </div>
-                                <div>
-                                  <p className="text-xs text-slate-600">Reason</p>
-                                  <Badge variant="outline" className="text-xs">
-                                    {getReasonLabel(item.reason || item.purpose || "N/A")}
-                                  </Badge>
-                                </div>
-                                <div>
-                                  <p className="text-xs text-slate-600">Quantity</p>
-                                  <p className="font-medium">
-                                    {(item.quantity_used || item.quantity || 0).toFixed(2)} {item.products?.unit}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-xs text-slate-600">Unit Price</p>
-                                  <p className="font-medium">{formatINR(item.unit_price || 0)}</p>
-                                </div>
-                                <div>
-                                  <p className="text-xs text-slate-600">Total Value</p>
-                                  <p className="font-bold text-purple-600">
-                                    {formatINR(item.total_value || 0)}
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
+                              )
+                            })}
                           </div>
                         </div>
                       </TableCell>
@@ -544,53 +607,129 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
       </div>
 
       {/* Modals */}
-      {returnModal.isOpen && returnModal.staffUsageId && (
-        <StaffUsageReturnModal
-          staffUsageId={returnModal.staffUsageId}
-          isOpen={returnModal.isOpen}
-          onClose={() => setReturnModal({ isOpen: false, staffUsageId: null })}
-          staffUsageData={data.find((item) => item.id === returnModal.staffUsageId) as any}
-          onSuccess={() => {
-            setReturnModal({ isOpen: false, staffUsageId: null })
-            router.refresh()
-          }}
-        />
-      )}
+      {returnModal.isOpen && returnModal.staffUsageId && (() => {
+        const group = filteredData.find(g => g.items.some(i => i.id === returnModal.staffUsageId))
+        const firstItem = group?.items[0]
+        const groupItems = group?.items || []
+        
+        // Create a combined products array from all items
+        const allProducts = groupItems.map((item: any) => ({
+          id: item.id,
+          name: item.products?.name || 'Unknown Product',
+          unit: item.products?.unit || '',
+          quantity: item.quantity_used || item.quantity || 0,
+          unit_price: item.unit_price || 0,
+          total_value: item.total_value || 0,
+        }))
+        
+        const totalValue = groupItems.reduce((sum, item) => sum + ((item as any).total_value || 0), 0)
+        const advanceAmount = (groupItems[0] as any)?.advance_amount || 0
+        const totalPaidAmount = groupItems.reduce((sum, item) => sum + ((item as any).total_paid_amount || 0), 0)
+        const finalBillAmount = totalValue - advanceAmount
+        const remainingDue = Math.max(0, finalBillAmount - totalPaidAmount)
+        
+        return (
+          <StaffUsageReturnModal
+            staffUsageId={returnModal.staffUsageId}
+            isOpen={returnModal.isOpen}
+            onClose={() => setReturnModal({ isOpen: false, staffUsageId: null })}
+            staffUsageData={{
+              ...firstItem,
+              staff_name: group?.staff_name,
+              products: allProducts,
+              total_value: totalValue,
+              advance_amount: advanceAmount,
+              total_paid_amount: totalPaidAmount,
+              final_bill_amount: finalBillAmount,
+              remaining_due: remainingDue,
+            } as any}
+            onSuccess={() => {
+              setReturnModal({ isOpen: false, staffUsageId: null })
+              router.refresh()
+            }}
+          />
+        )
+      })()}
 
-      {paymentModal.isOpen && paymentModal.staffUsageId && (
-        <StaffUsagePaymentModal
-          staffUsageId={paymentModal.staffUsageId}
-          isOpen={paymentModal.isOpen}
-          onClose={() => setPaymentModal({ isOpen: false, staffUsageId: null })}
-          staffUsageData={data.find((item) => item.id === paymentModal.staffUsageId) as any}
-          onSuccess={() => {
-            setPaymentModal({ isOpen: false, staffUsageId: null })
-            router.refresh()
-          }}
-        />
-      )}
+      {paymentModal.isOpen && paymentModal.staffUsageId && (() => {
+        const group = filteredData.find(g => g.items.some(i => i.id === paymentModal.staffUsageId))
+        const firstItem = group?.items[0]
+        const f = computeFinancials(group?.items || [])
+        
+        return (
+          <StaffUsagePaymentModal
+            staffUsageId={paymentModal.staffUsageId}
+            isOpen={paymentModal.isOpen}
+            onClose={() => setPaymentModal({ isOpen: false, staffUsageId: null })}
+            staffUsageData={{
+              ...firstItem,
+              staff_name: group?.staff_name,
+              total_value: f.totalValue,
+              advance_amount: f.totalAdvance,
+              total_return_value: f.totalReturnValue,
+              total_paid_amount: f.totalPaid,
+              final_bill_amount: f.finalBillAmount,
+              remaining_due: f.remainingDue,
+            } as any}
+            onSuccess={() => {
+              setPaymentModal({ isOpen: false, staffUsageId: null })
+              router.refresh()
+            }}
+          />
+        )
+      })()}
 
-      {detailsModal.isOpen && detailsModal.staffUsageId && (
-        <StaffUsageDetailsModal
-          staffUsageId={detailsModal.staffUsageId}
-          isOpen={detailsModal.isOpen}
-          onClose={() => setDetailsModal({ isOpen: false, staffUsageId: null })}
-          staffUsageData={data.find((item) => item.id === detailsModal.staffUsageId) as any}
-        />
-      )}
+      {detailsModal.isOpen && detailsModal.staffUsageId && (() => {
+        const group = filteredData.find(g => g.items.some(i => i.id === detailsModal.staffUsageId))
+        const firstItem = group?.items[0]
+        const f = computeFinancials(group?.items || [])
+        
+        return (
+          <StaffUsageDetailsModal
+            staffUsageId={detailsModal.staffUsageId}
+            isOpen={detailsModal.isOpen}
+            onClose={() => setDetailsModal({ isOpen: false, staffUsageId: null })}
+            staffUsageData={{
+              ...firstItem,
+              staff_name: group?.staff_name,
+              total_value: f.totalValue,
+              advance_amount: f.totalAdvance,
+              total_return_value: f.totalReturnValue,
+              total_paid_amount: f.totalPaid,
+              final_bill_amount: f.finalBillAmount,
+              remaining_due: f.remainingDue,
+            } as any}
+          />
+        )
+      })()}
 
-      {billingModal.isOpen && billingModal.staffUsageId && (
-        <StaffUsageBillingModal
-          staffUsageId={billingModal.staffUsageId}
-          isOpen={billingModal.isOpen}
-          onClose={() => setBillingModal({ isOpen: false, staffUsageId: null })}
-          staffUsageData={data.find((item) => item.id === billingModal.staffUsageId) as any}
-          onSuccess={() => {
-            setBillingModal({ isOpen: false, staffUsageId: null })
-            router.refresh()
-          }}
-        />
-      )}
+      {billingModal.isOpen && billingModal.staffUsageId && (() => {
+        const group = filteredData.find(g => g.items.some(i => i.id === billingModal.staffUsageId))
+        const firstItem = group?.items[0]
+        const f = computeFinancials(group?.items || [])
+        
+        return (
+          <StaffUsageBillingModal
+            staffUsageId={billingModal.staffUsageId}
+            isOpen={billingModal.isOpen}
+            onClose={() => setBillingModal({ isOpen: false, staffUsageId: null })}
+            staffUsageData={{
+              ...firstItem,
+              staff_name: group?.staff_name,
+              total_value: f.totalValue,
+              advance_amount: f.totalAdvance,
+              total_return_value: f.totalReturnValue,
+              total_paid_amount: f.totalPaid,
+              final_bill_amount: f.finalBillAmount,
+              remaining_due: f.remainingDue,
+            } as any}
+            onSuccess={() => {
+              setBillingModal({ isOpen: false, staffUsageId: null })
+              router.refresh()
+            }}
+          />
+        )
+      })()}
     </div>
   )
 }

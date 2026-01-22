@@ -697,9 +697,11 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
                 <Input
                   id="advance_amount"
                   type="number"
-                  step="0.01"
+                  step="1"
+                  min="0"
                   value={formData.advance_amount}
                   onChange={(e) => setFormData({ ...formData, advance_amount: e.target.value })}
+                  onWheel={(e) => e.currentTarget.blur()}
                   placeholder="0"
                   className="rounded-xl border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all"
                 />

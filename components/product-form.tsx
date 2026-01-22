@@ -93,10 +93,13 @@ export function ProductForm() {
 
       if (insertError) throw insertError
 
+      alert(`✓ Product "${formData.name}" added successfully!`)
       router.push("/dashboard/products")
       router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred")
+      const errorMessage = err instanceof Error ? err.message : "An error occurred"
+      alert(`✗ Failed to add product: ${errorMessage}`)
+      setError(errorMessage)
     } finally {
       setIsLoading(false)
     }
@@ -216,10 +219,13 @@ export function ProductForm() {
           <Input
             id="distributor_price"
             type="number"
-            step="0.01"
-            required
+            step="1"
+            min="0"
+            step="1"
+            min="0"
             value={formData.distributor_price}
             onChange={(e) => setFormData({ ...formData, distributor_price: e.target.value })}
+            onWheel={(e) => e.currentTarget.blur()}
             placeholder="491"
           />
         </div>
@@ -229,9 +235,15 @@ export function ProductForm() {
           <Input
             id="cost_price"
             type="number"
-            step="0.01"
+            step="1"
+            min="0"
+            required
+            step="1"
+            min="0"
+            required
             value={formData.cost_price}
             onChange={(e) => setFormData({ ...formData, cost_price: e.target.value })}
+            onWheel={(e) => e.currentTarget.blur()}
             placeholder="450"
           />
           <p className="text-xs text-slate-500">Purchase/cost price</p>
@@ -242,9 +254,15 @@ export function ProductForm() {
           <Input
             id="selling_price"
             type="number"
-            step="0.01"
+            step="1"
+            min="0"
+            required
+            step="1"
+            min="0"
+            required
             value={formData.selling_price}
             onChange={(e) => setFormData({ ...formData, selling_price: e.target.value })}
+            onWheel={(e) => e.currentTarget.blur()}
             placeholder="550"
           />
           <p className="text-xs text-slate-500">MRP/selling price</p>

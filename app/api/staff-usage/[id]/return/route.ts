@@ -81,7 +81,7 @@ export async function POST(
       updateData.total_returned_value = total_return_value
     }
 
-    const { data: updated, error } = await supabase
+        const { data: updated, error } = await supabase
       .from("staff_usage")
       .update(updateData)
       .eq("id", id)
@@ -96,7 +96,7 @@ export async function POST(
     }
 
     // Create return record in audit table
-    await supabase.from("staff_usage_returns").insert({
+    const { error: insertError } = await supabase.from("staff_usage_returns").insert({
       staff_usage_id: id,
       quantity_returned: returned_items.reduce(
         (sum: number, item: any) => sum + item.quantity_returned,
@@ -108,6 +108,10 @@ export async function POST(
       notes: return_notes,
       recorded_by: user.email,
     })
+
+    if (insertError) {
+      console.error("Insert error:", insertError)
+    }
 
     return NextResponse.json(
       { data: updated, message: "Return processed successfully" },
@@ -122,46 +126,4 @@ export async function POST(
       { status: 500 }
     )
   }
-}
-
-async function calculateFinalBill(
-  supabase: any,
-  staffUsageId: string,
-  returnValue: number
-): Promise<number> {
-  const { data } = await supabase
-    .from("staff_usage")
-    .select("total_value, advance_amount")
-    .eq("id", staffUsageId)
-    .single()
-
-  if (!data) return 0
-
-  const bill = data.total_value || 0
-  const advance = data.advance_amount || 0
-  const finalBill = Math.max(0, bill - returnValue - advance)
-
-  return finalBill
-}
-
-async function calculateRemainingDue(
-  supabase: any,
-  staffUsageId: string,
-  returnValue: number
-): Promise<number> {
-  const { data } = await supabase
-    .from("staff_usage")
-    .select("total_value, advance_amount, total_paid_amount")
-    .eq("id", staffUsageId)
-    .single()
-
-  if (!data) return 0
-
-  const bill = data.total_value || 0
-  const advance = data.advance_amount || 0
-  const paid = data.total_paid_amount || 0
-  const finalBill = Math.max(0, bill - returnValue - advance)
-  const remaining = Math.max(0, finalBill - paid)
-
-  return remaining
 }

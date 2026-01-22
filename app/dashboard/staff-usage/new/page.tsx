@@ -15,4 +15,5 @@ export default async function NewStaffUsagePage() {
   const { data: products } = await supabase.from("products").select("*").order("name")
 
   return <StaffUsagePosForm products={products || []} userId={user.id} />
+  return <StaffUsagePosForm products={products || []} userId={user.id} />
 }

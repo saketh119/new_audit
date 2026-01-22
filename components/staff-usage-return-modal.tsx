@@ -141,16 +141,18 @@ export function StaffUsageReturnModal({
         }
       })
 
+      const requestBody = {
+        returned_items: returnedItems,
+        total_return_value: returnValue,
+        return_status: isFullReturn ? "full_return" : "partial_return",
+        return_notes: returnNotes,
+        return_date: new Date().toISOString(),
+      }
+
       const response = await fetch(`/api/staff-usage/${staffUsageId}/return`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          returned_items: returnedItems,
-          total_return_value: returnValue,
-          return_status: isFullReturn ? "full_return" : "partial_return",
-          return_notes: returnNotes,
-          return_date: new Date().toISOString(),
-        }),
+        body: JSON.stringify(requestBody),
       })
 
       if (!response.ok) {
@@ -158,12 +160,14 @@ export function StaffUsageReturnModal({
         throw new Error(error.message || "Failed to process return")
       }
 
+      const result = await response.json()
       toast.success("Return processed successfully")
       setSelectedItems({})
       setReturnNotes("")
       onSuccess?.()
       onClose()
     } catch (error: any) {
+      console.error("Return error:", error)
       toast.error(error.message || "Failed to process return")
     } finally {
       setIsLoading(false)
@@ -194,6 +198,9 @@ export function StaffUsageReturnModal({
           {/* Products Selection */}
           <div>
             <Label className="text-sm font-semibold">Select Products to Return</Label>
+            {items.length === 0 ? (
+              <p className="text-sm text-slate-500 mt-2">No products available to return</p>
+            ) : (
             <div className="space-y-2 mt-2">
               {items.map((item) => (
                 <div
@@ -234,6 +241,7 @@ export function StaffUsageReturnModal({
                 </div>
               ))}
             </div>
+            )}
           </div>
 
           <Separator />
