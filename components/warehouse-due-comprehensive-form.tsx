@@ -10,8 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Search, Plus, Trash2, Upload, Package, AlertTriangle } from "lucide-react"
+import { Search, Plus, Trash2, Upload, Package, AlertTriangle, Minus, X } from "lucide-react"
 import { toast } from "sonner"
 import { formatINR } from "@/lib/currency"
 
@@ -491,13 +490,29 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
       {/* Product Selection */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Package className="h-5 w-5 text-blue-600" />
-            Products Affected
-          </CardTitle>
-          <CardDescription>
-            Search and add products that are short or damaged
-          </CardDescription>
+          <div className="flex items-start justify-between">
+            <div>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Package className="h-5 w-5 text-blue-600" />
+                Products Affected
+              </CardTitle>
+              <CardDescription>
+                Search and add products that are short or damaged
+              </CardDescription>
+            </div>
+            {lineItems.length > 0 && (
+              <div className="flex items-center gap-4">
+                <div className="text-center px-5 py-2 bg-blue-100 rounded-xl border-2 border-blue-300 shadow-sm">
+                  <p className="text-xs text-blue-700 font-semibold mb-0.5">Qty</p>
+                  <p className="text-2xl font-bold text-blue-900">{totalQuantity.toFixed(2)}</p>
+                </div>
+                <div className="text-center px-5 py-2 bg-green-100 rounded-xl border-2 border-green-300 shadow-sm">
+                  <p className="text-xs text-green-700 font-semibold mb-0.5">Total</p>
+                  <p className="text-2xl font-bold text-green-900">{formatINR(totalValue)}</p>
+                </div>
+              </div>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Product Search */}
@@ -568,86 +583,127 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
             )}
           </div>
 
-          {/* Products Table */}
+          {/* Product Line Items - Card Grid Layout */}
           {lineItems.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="w-28">Quantity</TableHead>
-                  <TableHead className="w-32">DP (₹)</TableHead>
-                  <TableHead className="w-32">Value (₹)</TableHead>
-                  <TableHead className="w-10"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lineItems.map((item) => {
-                  const itemValue = (parseFloat(item.quantity) || 0) * (parseFloat(item.unit_price) || 0)
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <div className="font-medium text-sm">{item.product.name}</div>
-                        <div className="text-xs text-slate-500">{item.product.product_code}</div>
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={item.quantity}
-                          onChange={(e) => handleUpdateLineItem(item.id, "quantity", e.target.value)}
-                          placeholder="0"
-                          className="h-8"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={item.unit_price}
-                          onChange={(e) => handleUpdateLineItem(item.id, "unit_price", e.target.value)}
-                          className="h-8"
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 max-h-[350px] overflow-y-auto pr-1 scroll-smooth">
+              {lineItems.map((item) => {
+                const itemValue = (parseFloat(item.quantity) || 0) * (parseFloat(item.unit_price) || 0)
+                return (
+                  <div
+                    key={item.id}
+                    className="p-2 bg-white border border-slate-200 rounded-lg hover:border-blue-300 hover:shadow-sm transition-all relative"
+                  >
+                    {/* Delete Button - Top Right */}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute top-1 right-1 h-5 w-5 p-0 rounded-full hover:bg-red-100 text-slate-400 hover:text-red-600"
+                      onClick={() => handleRemoveProduct(item.id)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+
+                    {/* Product Code & Name */}
+                    <div className="mb-1.5 pr-6">
+                      <p className="text-[9px] font-mono text-slate-500 bg-slate-50 px-1.5 py-0.5 rounded inline-block mb-0.5">
+                        [{item.product.product_code}]
+                      </p>
+                      <h3 className="text-xs font-semibold text-slate-900 leading-tight line-clamp-3 min-h-[2.5rem]">
+                        {item.product.name}
+                      </h3>
+                    </div>
+
+                    {/* Product Info */}
+                    <div className="space-y-0.5 mb-1.5 pb-1.5 border-b border-slate-100">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[10px] text-slate-600">DP:</span>
+                        <span className="text-base font-bold text-blue-600">
+                          ₹{item.product.distributor_price || 0}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Quantity Controls */}
+                    <div className="flex items-center justify-center gap-1 mb-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-6 w-6 p-0 rounded"
+                        onClick={() => {
+                          const currentQty = parseFloat(item.quantity) || 0
+                          const newQty = Math.max(0.01, currentQty - 1)
+                          handleUpdateLineItem(item.id, "quantity", newQty.toString())
+                        }}
+                      >
+                        <Plus className="h-2.5 w-2.5 rotate-180" />
+                      </Button>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={item.quantity}
+                        onChange={(e) => handleUpdateLineItem(item.id, "quantity", e.target.value)}
+                        className="w-12 text-center h-6 text-xs font-bold rounded border focus:border-blue-400 focus:ring-1 focus:ring-blue-200"
+                        min="0.01"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-6 w-6 p-0 rounded"
+                        onClick={() => {
+                          const currentQty = parseFloat(item.quantity) || 0
+                          const newQty = currentQty + 1
+                          handleUpdateLineItem(item.id, "quantity", newQty.toString())
+                        }}
+                      >
+                        <Plus className="h-2.5 w-2.5" />
+                      </Button>
+                    </div>
+
+                    {/* Unit Price Input */}
+                    <div className="mb-1.5">
+                      <label className="text-[10px] text-slate-600 block mb-0.5">Unit Price (DP):</label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={item.unit_price}
+                        onChange={(e) => handleUpdateLineItem(item.id, "unit_price", e.target.value)}
+                        className="w-full text-center h-6 text-xs font-bold rounded border focus:border-blue-400 focus:ring-1 focus:ring-blue-200"
+                        min="0"
+                      />
+                    </div>
+
+                    {/* Total Price - Compact */}
+                    <div className="bg-blue-50 border border-blue-200 rounded px-2 py-1 text-center">
+                      <p className="text-xs font-bold text-blue-800">
                         {formatINR(itemValue)}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleRemoveProduct(item.id)}
-                          className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+                      </p>
+                      <p className="text-[9px] text-slate-600">Total</p>
+                    </div>
+
+                    {/* Notes Input (if needed) */}
+                    {item.notes !== undefined && (
+                      <div className="mt-1.5">
+                        <Input
+                          type="text"
+                          placeholder="Notes..."
+                          value={item.notes}
+                          onChange={(e) => handleUpdateLineItem(item.id, "notes", e.target.value)}
+                          className="w-full h-6 text-[10px] rounded"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
           ) : (
             <div className="text-center py-8 text-slate-500">
               <Package className="h-12 w-12 mx-auto mb-3 text-slate-300" />
               <p>No products added yet</p>
               <p className="text-sm">Search and add products above</p>
-            </div>
-          )}
-
-          {/* Totals */}
-          {lineItems.length > 0 && (
-            <div className="flex justify-end gap-6 pt-4 border-t">
-              <div className="text-right">
-                <div className="text-sm text-slate-500">Total Quantity</div>
-                <div className="text-lg font-bold">{totalQuantity.toFixed(2)}</div>
-              </div>
-              <div className="text-right">
-                <div className="text-sm text-slate-500">Total Value</div>
-                <div className="text-lg font-bold text-blue-600">{formatINR(totalValue)}</div>
-              </div>
             </div>
           )}
         </CardContent>

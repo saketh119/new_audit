@@ -300,7 +300,7 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
 
       console.log("Insert successful:", data)
       toast.success("Entry created successfully")
-      setTimeout(() => router.push("/dashboard/staff-usage"), 1500)
+      setTimeout(() => router.push("/dashboard/manage-stock?tab=staff"), 1500)
     } catch (err: any) {
       console.error("Submit error full:", JSON.stringify(err, null, 2))
       console.error("Submit error message:", err.message)

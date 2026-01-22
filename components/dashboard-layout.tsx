@@ -96,9 +96,7 @@ const navigationGroups: NavItem[] = [
     color: "violet",
     tooltip: "Financial management",
     children: [
-      { name: "Bills", href: "/dashboard/bills", icon: FileEdit, tooltip: "Edit and manage bills" },
       { name: "Store Expenses", href: "/dashboard/store-expenses", icon: Receipt, tooltip: "Track operational expenses" },
-      { name: "Transactions", href: "/dashboard/transactions", icon: History, tooltip: "View transaction history" },
     ]
   },
   {

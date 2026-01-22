@@ -278,7 +278,7 @@ export function NearExpiryExpiredDamagedPOSForm({
       
       // Redirect after success
       setTimeout(() => {
-        router.push("/dashboard/expired-damaged")
+        router.push("/dashboard/manage-stock?tab=expired")
         router.refresh()
       }, 1500)
     } catch (err: any) {

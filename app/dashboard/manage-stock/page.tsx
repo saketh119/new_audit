@@ -4,27 +4,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { SimpleTabs } from "@/components/simple-tabs"
-import { Package, Users, AlertCircle, Plus, Info } from "lucide-react"
+import { Package, Users, AlertCircle, Plus } from "lucide-react"
 import { UnbilledStockComprehensiveTable } from "@/components/unbilled-stock-comprehensive-table"
 import { StaffUsageComprehensiveTable } from "@/components/staff-usage-comprehensive-table"
 import { ExpiredDamagedTable } from "@/components/expired-damaged-table"
 
 export const revalidate = 0
-
-// Page explanation component for clarity
-function PageExplanation({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-lg p-4 mb-6">
-      <div className="flex items-start gap-3">
-        <Info className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
-        <div>
-          <h3 className="font-semibold text-blue-900">{title}</h3>
-          <p className="text-sm text-blue-700 mt-1">{description}</p>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export default async function ManageStockPage() {
   const supabase = await createClient()
@@ -107,11 +92,6 @@ export default async function ManageStockPage() {
         </div>
       </div>
 
-      <PageExplanation 
-        title="What is Manage Stock?"
-        description="This section tracks stock that exists but hasn't been billed yet (Unbilled Stock), products used by staff for samples/demos (Staff Usage), and any losses from near-expiry, expiry, damage, theft, or missing items (Near-Expiry / Expired / Damaged Products). All entries here are automatically included in your stock audit calculations."
-      />
-
       <SimpleTabs
         tabs={[
               {
@@ -147,10 +127,6 @@ export default async function ManageStockPage() {
       >
         {/* Unbilled Stock */}
         <div className="space-y-6">
-          <PageExplanation 
-            title="Unbilled Stock"
-            description="Record stock that you have physically received from Vestige but the invoice/bill hasn't been entered into your billing system yet. This stock is part of your physical inventory and will be counted during audit."
-          />
           <div className="action-bar">
             <p className="text-sm text-slate-500">Stock received but not yet entered in billing system</p>
             <Button asChild>
@@ -175,10 +151,6 @@ export default async function ManageStockPage() {
 
         {/* Staff Usage */}
         <div className="space-y-6">
-          <PageExplanation 
-            title="Staff Usage"
-            description="Record products taken by staff for personal use, customer demos, or samples. Entries require manager approval. Approved usage is treated as a legitimate stock reduction during audit calculations."
-          />
           <div className="action-bar">
             <p className="text-sm text-slate-500">Products used by staff - requires approval</p>
             <Button asChild>
@@ -203,10 +175,6 @@ export default async function ManageStockPage() {
 
         {/* Expired & Damaged */}
         <div className="space-y-6">
-          <PageExplanation 
-            title="Near-Expiry / Expired / Damaged Products"
-            description="Report any stock losses including near-expiry, expired products, damaged goods, theft, or items that went missing. These entries are recorded as losses in audit and help explain discrepancies between expected and actual stock."
-          />
           <div className="action-bar">
             <p className="text-sm text-slate-500">Report near-expiry, expired, damaged, stolen, or missing stock</p>
             <Button asChild>

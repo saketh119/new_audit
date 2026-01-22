@@ -368,8 +368,8 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
       return
     }
 
-    if (!formData.staffName) {
-      toast.error("Please select who gave the products")
+    if (!formData.staffName || !formData.staffName.trim()) {
+      toast.error("Please enter staff/store name")
       return
     }
 
@@ -384,35 +384,49 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
   const submitForm = async () => {
     setIsLoading(true)
     try {
+      console.log("Starting form submission...")
+      console.log("Selected customer:", selectedCustomer)
+      console.log("Line items:", lineItems)
+      console.log("Form data:", formData)
+      console.log("Totals:", totals)
+      
       const referenceNumber = `UB-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+      console.log("Generated reference number:", referenceNumber)
+
+      const insertData = {
+        reference_number: referenceNumber,
+        customer_id: selectedCustomer!.id,
+        customer_name: selectedCustomer!.name,
+        customer_mobile: selectedCustomer!.mobile_number,
+        given_date: formData.givenDate,
+        received_date: formData.givenDate,
+        bill_due_date: formData.billDueDate || null,
+        quantity: totals.quantity,
+        total_quantity: totals.quantity,
+        cost_price: 0,
+        total_value: totals.value,
+        total_bill_value: totals.value,
+        advance_amount: totals.advance,
+        amount_paid: totals.advance,
+        remaining_due: totals.due,
+        billing_status: "pending",
+        notes: formData.notes || null,
+        created_by: userId,
+        staff_name: formData.staffName,
+      }
+      console.log("Inserting unbilled stock data:", insertData)
 
       const { data: unbilledEntry, error: unbilledError } = await supabase
         .from("unbilled_stock")
-        .insert({
-          reference_number: referenceNumber,
-          customer_id: selectedCustomer!.id,
-          customer_name: selectedCustomer!.name,
-          customer_mobile: selectedCustomer!.mobile_number,
-          given_date: formData.givenDate,
-          received_date: formData.givenDate,
-          bill_due_date: formData.billDueDate || null,
-          quantity: totals.quantity,
-          total_quantity: totals.quantity,
-          cost_price: 0,
-          total_value: totals.value,
-          total_bill_value: totals.value,
-          advance_amount: totals.advance,
-          amount_paid: totals.advance,
-          remaining_due: totals.due,
-          billing_status: "pending",
-          notes: formData.notes || null,
-          created_by: userId,
-          staff_name: formData.staffName,
-        })
+        .insert(insertData)
         .select()
         .single()
 
-      if (unbilledError) throw unbilledError
+      if (unbilledError) {
+        console.error("Error inserting unbilled stock:", unbilledError)
+        throw unbilledError
+      }
+      console.log("Unbilled entry created:", unbilledEntry)
 
       const productInserts = lineItems.map(item => ({
         unbilled_stock_id: unbilledEntry.id,
@@ -426,12 +440,17 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
         total_value: item.quantity * (item.product.distributor_price || 0),
         pv: item.product.pv || 0,
       }))
+      console.log("Inserting products:", productInserts)
 
       const { error: productsError } = await supabase
         .from("unbilled_stock_products")
         .insert(productInserts)
 
-      if (productsError) throw productsError
+      if (productsError) {
+        console.error("Error inserting products:", productsError)
+        throw productsError
+      }
+      console.log("Products inserted successfully")
 
       // Insert payment details if any
       if (paymentModes.length > 0) {
@@ -441,13 +460,16 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
           amount: pm.amount,
           payment_date: formData.givenDate,
         }))
-
+        console.log("Inserting payments:", paymentInserts)
         await supabase.from("unbilled_stock_payments").insert(paymentInserts)
       }
 
+      console.log("Submission successful! Redirecting...")
       toast.success("Entry created successfully")
-      setTimeout(() => router.push("/dashboard/unbilled-stock"), 1500)
+      setTimeout(() => router.push("/dashboard/manage-stock?tab=unbilled"), 1500)
     } catch (err: any) {
+      console.error("Submission error:", err)
+      console.error("Error details:", JSON.stringify(err, null, 2))
       toast.error(err.message || "Failed to create entry")
       setIsLoading(false)
     }

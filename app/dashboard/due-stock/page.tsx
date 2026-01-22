@@ -1,31 +1,18 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { AlertTriangle, Warehouse, Info, Package } from "lucide-react"
-import { WarehouseDispatchTable } from "@/components/warehouse-dispatch-table"
-import { WarehouseDispatchForm } from "@/components/warehouse-dispatch-form"
+import { AlertTriangle, Warehouse, Package } from "lucide-react"
 import { WarehouseDueComprehensiveForm } from "@/components/warehouse-due-comprehensive-form"
 import { WarehouseDueComprehensiveTable } from "@/components/warehouse-due-comprehensive-table"
-import { CustomerDueStockForm } from "@/components/customer-due-stock-form"
+import { CustomerDueStockPOSForm } from "@/components/customer-due-stock-pos-form"
 import { CustomerDueStockComprehensiveTable } from "@/components/customer-due-stock-comprehensive-table"
+import { DueStockCustomersRecordsPage } from "@/components/due-stock-customers-records-page"
+import { DynamicOrderForm } from "@/components/dynamic-order-form"
+import { DynamicOrdersTrackingTable } from "@/components/dynamic-orders-tracking-table"
+import { DynamicOrderReceiptForm } from "@/components/dynamic-order-receipt-form"
 import { SimpleTabs } from "@/components/simple-tabs"
 
 export const revalidate = 30
-
-// Page explanation component for clarity
-function PageExplanation({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-lg p-4 mb-6">
-      <div className="flex items-start gap-3">
-        <Info className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
-        <div>
-          <h3 className="font-semibold text-blue-900">{title}</h3>
-          <p className="text-sm text-blue-700 mt-1">{description}</p>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export default async function DueStockSectionPage() {
   const supabase = await createClient()
@@ -67,15 +54,6 @@ export default async function DueStockSectionPage() {
     `)
     .order("created_at", { ascending: false })
 
-  // Fetch warehouse dispatches with items/products
-  const { data: warehouseDispatch, error: warehouseDispatchError } = await supabase
-    .from("warehouse_dispatch")
-    .select(`
-      *,
-      warehouse_dispatch_items (*, products (*))
-    `)
-    .order("created_at", { ascending: false })
-
   // Calculate summary stats from new customer due stock
   const pendingItems = customerDueStock?.filter((item) => item.status === 'pending' || item.status === 'pending_allocation' || item.status === 'partially_fulfilled') || []
   const fulfilledItems = customerDueStock?.filter((item) => item.status === 'fully_fulfilled') || []
@@ -112,20 +90,24 @@ export default async function DueStockSectionPage() {
         </div>
       </div>
 
-      <PageExplanation 
-        title="What is Due Stock?"
-        description="Due Stock tracks items that the store owes to customers but hasn't delivered yet. This includes situations where customers paid but products were out of stock, dynamic orders for future delivery, or billing adjustments. These entries are critical for accurate audit calculations."
-      />
-
       {/* Tabs: Dynamic Order vs Customer Due */}
       <SimpleTabs
          tabs={[
              {
                key: "customer_due",
-               label: (<><Package className="mr-2 h-4 w-4" /> Due Stock to Customer</>),
+               label: (<><Package className="mr-2 h-4 w-4" /> Create Entry</>),
                card: {
-                 title: "Due Stock to Customer",
+                 title: "Create Due Stock Entry",
                  description: "Record stock owed BY store TO customer with product or invoice level tracking",
+                 icon: <Package className="h-5 w-5" />,
+               },
+             },
+             {
+               key: "customer_records",
+               label: (<><Package className="mr-2 h-4 w-4" /> All Records</>),
+               card: {
+                 title: "Due Stock Records",
+                 description: "View records, confirm deliveries, track history, allocate products",
                  icon: <Package className="h-5 w-5" />,
                },
              },
@@ -134,7 +116,7 @@ export default async function DueStockSectionPage() {
                label: (<><Warehouse className="mr-2 h-4 w-4" /> Track Dynamic Orders</>),
                card: {
                  title: "Track Dynamic Orders",
-                 description: "Create orders for customers with payment tracking",
+                 description: "Place warehouse orders, track receipts, and validate quantities",
                  icon: <Warehouse className="h-5 w-5" />,
                },
              },
@@ -149,63 +131,53 @@ export default async function DueStockSectionPage() {
              },
          ]}
          defaultActive="customer_due"
-          initialMode="cards"
+         initialMode="cards"
       >
-        {/* Due Stock to Customer Content */}
+        {/* Due Stock to Customer - Create Entry */}
         <div className="space-y-6">
-          <PageExplanation 
-            title="Record Due Stock to Customer"
-            description="Use this section when you owe stock to a customer. Choose 'Product-wise' if you know exact products, or 'Invoice-level' if you only have the total invoice amount. All entries here are deducted from your physical stock during audits."
-          />
-          <CustomerDueStockForm products={products || []} customers={customers || []} userId={user.id} />
+          <CustomerDueStockPOSForm products={products || []} customers={customers || []} userId={user.id} />
+        </div>
+
+        {/* Due Stock to Customer - Enhanced Records Page */}
+        <div className="space-y-6">
+          <DueStockCustomersRecordsPage data={customerDueStock || []} isManager={["admin", "manager"].includes(profile?.role || "")} />
+        </div>
+
+        {/* Warehouse Orders Section - Stock coming INTO store */}
+        <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Due Stock to Customer Records</CardTitle>
-              <CardDescription>
-                View and manage all pending deliveries to customers. Mark as fulfilled when delivered.
-              </CardDescription>
+              <CardTitle>Create Warehouse Order</CardTitle>
+              <CardDescription>Place new orders to warehouses with product details</CardDescription>
             </CardHeader>
             <CardContent>
-              <CustomerDueStockComprehensiveTable data={customerDueStock || []} isManager={["admin", "manager"].includes(profile?.role || "")} />
+              <DynamicOrderForm />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Track Warehouse Orders</CardTitle>
+              <CardDescription>View all orders with status tracking, receipt progress, and pending values</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DynamicOrdersTrackingTable />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Record Stock Receipt</CardTitle>
+              <CardDescription>Enter received quantities from warehouse. Shortages will be tracked separately.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DynamicOrderReceiptForm />
             </CardContent>
           </Card>
         </div>
 
-        {/* Dynamic Orders Content */}
+        {/* Warehouse Due/Shortage Section */}
         <div className="space-y-6">
-          <PageExplanation 
-            title="Track Dynamic Orders"
-            description="Dynamic orders are for situations where customers order items that need to be fulfilled later. Track payments, partial deliveries, and returns all in one place."
-          />
-          <Card>
-            <CardHeader>
-              <CardTitle>Create Dynamic Order</CardTitle>
-              <CardDescription>Create a dynamic order for a customer with products and payment tracking</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <WarehouseDispatchForm products={products || []} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Active Dynamic Orders</CardTitle>
-              <CardDescription>
-                Manage dynamic orders with payment and completion tracking
-                {warehouseDispatchError && <span className="text-red-600 ml-2">Error loading data</span>}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <WarehouseDispatchTable data={warehouseDispatch || []} />
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Warehouse Due Content */}
-        <div className="space-y-6">
-          <PageExplanation 
-            title="Record Warehouse Shortages & Damages"
-            description="Track stock shortages or damages from warehouse dispatch or courier transit. Entries here automatically reflect in audit calculations. Recovery happens later after confirmation from warehouse/courier."
-          />
           <Card>
             <CardHeader>
               <CardTitle>Create Warehouse Due Entry</CardTitle>
