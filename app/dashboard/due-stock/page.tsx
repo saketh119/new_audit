@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,7 +15,11 @@ import { SimpleTabs } from "@/components/simple-tabs"
 
 export const revalidate = 30
 
-export default async function DueStockSectionPage() {
+export default async function DueStockSectionPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string; highlight?: string }>
+}) {
   const supabase = await createClient()
 
   const {
@@ -79,6 +84,20 @@ export default async function DueStockSectionPage() {
     }
   })
 
+  const firstOverdueId = pendingItems.find((item) => {
+    if (!item.expected_delivery_date) return false
+    const daysUntilDue = Math.ceil(
+      (new Date(item.expected_delivery_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+    )
+    return daysUntilDue < 0
+  })?.id
+
+  const params = await searchParams
+  const tabParam = params?.tab
+  const highlightParam = params?.highlight
+  const initialMode = tabParam ? "tabs" : "cards"
+  const defaultActive = tabParam || "customer_due"
+
   // Tabs rendered via client component
 
   return (
@@ -130,8 +149,8 @@ export default async function DueStockSectionPage() {
                },
              },
          ]}
-         defaultActive="customer_due"
-         initialMode="cards"
+        defaultActive={defaultActive}
+        initialMode={initialMode as any}
       >
         {/* Due Stock to Customer - Create Entry */}
         <div className="space-y-6">
@@ -140,7 +159,11 @@ export default async function DueStockSectionPage() {
 
         {/* Due Stock to Customer - Enhanced Records Page */}
         <div className="space-y-6">
-          <DueStockCustomersRecordsPage data={customerDueStock || []} isManager={["admin", "manager"].includes(profile?.role || "")} />
+          <DueStockCustomersRecordsPage
+            data={customerDueStock || []}
+            isManager={["admin", "manager"].includes(profile?.role || "")}
+            highlightId={highlightParam || undefined}
+          />
         </div>
 
         {/* Warehouse Orders Section - Stock coming INTO store */}
@@ -207,19 +230,21 @@ export default async function DueStockSectionPage() {
 
       {/* Alert if overdue items (Customer Due) */}
       {overdueItems > 0 && (
-        <div className="rounded-lg border-l-4 border-l-red-600 bg-red-50 p-4">
+        <Link
+          href={firstOverdueId ? `/dashboard/due-stock?tab=customer_records&highlight=${firstOverdueId}` : "#"}
+          className="block rounded-lg border-l-4 border-l-red-600 bg-red-50 p-4 transition hover:bg-red-100"
+        >
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
             <div>
               <h3 className="font-semibold text-red-900">Overdue Deliveries</h3>
               <p className="text-sm text-red-700 mt-1">
                 You have {overdueItems} overdue due stock items with a total value of ₹
-                {overdueAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}. Please prioritize these
-                deliveries.
+                {overdueAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}. Tap to view and prioritize these deliveries.
               </p>
             </div>
           </div>
-        </div>
+        </Link>
       )}
     </div>
   )

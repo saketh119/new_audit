@@ -91,7 +91,93 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
 
   const loadPendingDeductions = async (staffId: string) => {
     try {
-      const { data, error } = await supabase
+      const [existingRes, usageRes] = await Promise.all([
+        supabase
+          .from("staff_usage_deductions")
+          .select("id, staff_usage_id, status")
+          .eq("staff_id", staffId),
+        supabase
+          .from("staff_usage")
+          .select(`
+            id,
+            staff_id,
+            usage_date,
+            purpose:reason,
+            reference_code,
+            recovery_method,
+            billing_status,
+            return_status,
+            total_value,
+            final_bill_amount,
+            advance_amount,
+            total_return_value,
+            total_returned_value,
+            total_paid_amount,
+            remaining_due,
+            products:product_id (name)
+          `)
+          .eq("staff_id", staffId)
+          .eq("status", "approved")
+          .neq("return_status", "full_return")
+          .or("recovery_method.eq.salary_deduction,billing_status.eq.BILLED"),
+      ])
+
+      if (existingRes.error) throw existingRes.error
+      if (usageRes.error) throw usageRes.error
+
+      const existingUsageIds = new Set((existingRes.data || []).map((d: any) => d.staff_usage_id))
+
+      const newDeductionRows = (usageRes.data || [])
+        .filter((usage: any) => !existingUsageIds.has(usage.id))
+        .map((usage: any) => {
+          const totalValue = usage.final_bill_amount ?? usage.total_value ?? 0
+          const advance = usage.advance_amount ?? 0
+          const returns = usage.total_return_value ?? usage.total_returned_value ?? 0
+          const paid = usage.total_paid_amount ?? 0
+          const remainingDue = usage.remaining_due ?? (totalValue - advance - returns - paid)
+          const deductionAmount = Math.max(0, remainingDue)
+
+          return {
+            staff_id: staffId,
+            staff_usage_id: usage.id,
+            deduction_amount: deductionAmount,
+            deduction_date: usage.usage_date,
+            status: "pending",
+            created_by: userId,
+          }
+        })
+        .filter((row) => row.deduction_amount > 0)
+
+      if (newDeductionRows.length > 0) {
+        const { error: insertError } = await supabase
+          .from("staff_usage_deductions")
+          .insert(newDeductionRows)
+
+        if (insertError) throw insertError
+
+        // Record audit logs for visibility (non-blocking)
+        const logRows = (usageRes.data || [])
+          .filter((usage: any) => newDeductionRows.some(row => row.staff_usage_id === usage.id))
+          .map((usage: any) => ({
+            staff_usage_id: usage.id,
+            staff_id: staffId,
+            reference_code: usage.reference_code || null,
+            product_names: usage.products?.name ? [usage.products.name] : null,
+            deduction_amount: Math.max(0, (usage.remaining_due ?? 0) || 0),
+            source: "backfill",
+            created_by: userId,
+          }))
+          .filter((row: any) => row.deduction_amount > 0)
+
+        if (logRows.length > 0) {
+          await supabase
+            .from("staff_usage_deduction_log")
+            .insert(logRows)
+            .catch((logErr) => console.error("Deduction log backfill error:", logErr))
+        }
+      }
+
+      const { data: pending, error: pendingError } = await supabase
         .from("staff_usage_deductions")
         .select(`
           *,
@@ -99,7 +185,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
             id,
             staff_name,
             usage_date,
-            purpose,
+            purpose:reason,
             products:product_id (name)
           )
         `)
@@ -107,13 +193,13 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
         .eq("status", "pending")
         .order("deduction_date", { ascending: true })
 
-      if (error) throw error
-      setPendingDeductions(data || [])
-      
-      // Auto-select all pending deductions by default
-      setSelectedDeductions(data?.map((d: any) => d.id) || [])
-    } catch (err) {
-      console.error("Failed to load deductions:", err)
+      if (pendingError) throw pendingError
+
+      setPendingDeductions(pending || [])
+      setSelectedDeductions(pending?.map((d: any) => d.id) || [])
+    } catch (err: any) {
+      console.error("Failed to load deductions:", err?.message || err)
+      toast.error("Could not load salary deductions. Please retry.")
     }
   }
 
@@ -520,6 +606,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
                           </div>
                           <div className="text-xs text-red-700">
                             Date: {new Date(deduction.deduction_date).toLocaleDateString()} | Purpose: {deduction.staff_usage?.purpose || "-"}
+                            {deduction.staff_usage?.reference_code ? ` | Ref: ${deduction.staff_usage.reference_code}` : ""}
                           </div>
                         </div>
                       </label>

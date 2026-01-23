@@ -276,7 +276,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         setProfile(data)
       }
     } catch (error) {
-      console.error('Error fetching profile:', error)
+      // Always log the full error object for better debugging
+      if (error instanceof Error) {
+        console.error('Error fetching profile:', error.message, error)
+      } else {
+        console.error('Error fetching profile:', error)
+      }
       // Set profile to null so the app still works
       setProfile(null)
     }

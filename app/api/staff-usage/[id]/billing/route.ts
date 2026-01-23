@@ -70,7 +70,7 @@ export async function POST(
       billed_date: billing_status === "BILLED" || billing_status === "billed" 
         ? new Date().toISOString() 
         : null,
-      salary_deduction_status: billing_status === "deducted" ? "deducted" : "billed",
+      billing_method: billing_status === "deducted" ? "deducted" : (billing_status === "billed" ? "paid" : null),
       billed_at: billed_at ? new Date(billed_at) : new Date().toISOString(),
     }
 
@@ -109,8 +109,16 @@ export async function POST(
       )
     }
 
-    // If billing status is "deducted", create a deduction record
+    // If billing status is "deducted", create a deduction record (skip if one already exists)
     if (billing_status === "deducted" && staffUsage.staff_id) {
+      const { data: existingDeduction } = await supabase
+        .from("staff_usage_deductions")
+        .select("id")
+        .eq("staff_usage_id", id)
+        .eq("status", "pending")
+        .maybeSingle()
+
+      if (!existingDeduction) {
       const finalBill = staffUsage.final_bill_amount || staffUsage.total_value || 0
       const paidAmount = staffUsage.total_paid_amount || 0
       const deductionAmount = Math.max(0, finalBill - paidAmount) // Use remaining due
@@ -129,6 +137,29 @@ export async function POST(
       if (deductionError) {
         console.error("Deduction record error:", deductionError)
         // Don't fail the entire operation, just log the error
+      }
+
+        // Log the deduction intent for audit/visibility
+        const productNames = Array.isArray(staffUsage.product_billing_details)
+          ? staffUsage.product_billing_details.map((p: any) => p.product_name || p.name).filter(Boolean)
+          : staffUsage.products?.name
+            ? [staffUsage.products.name]
+            : []
+
+        await supabase
+          .from("staff_usage_deduction_log")
+          .insert({
+            staff_usage_id: id,
+            staff_id: staffUsage.staff_id,
+            reference_code: (staffUsage as any).reference_code || null,
+            product_names: productNames.length ? productNames : null,
+            deduction_amount: deductionAmount,
+            source: "billing_deduction",
+            created_by: user.id,
+          })
+          .catch((logErr) => {
+            console.error("Deduction log error:", logErr)
+          })
       }
     }
 

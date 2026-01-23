@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { ArrowLeft } from "lucide-react"
@@ -29,6 +29,13 @@ export function SimpleTabs({
   const [active, setActive] = useState<string | null>(
     initialMode === "cards" ? null : (defaultActive || tabs[0]?.key)
   )
+
+  // Update active tab when defaultActive changes
+  useEffect(() => {
+    if (defaultActive && initialMode === "tabs") {
+      setActive(defaultActive)
+    }
+  }, [defaultActive, initialMode])
 
   const activeIndex = active
     ? Math.max(0, tabs.findIndex((t) => t.key === active))

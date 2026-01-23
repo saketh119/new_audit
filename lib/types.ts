@@ -111,6 +111,7 @@ export interface StaffUsage {
   final_bill_amount?: number
   // New billing status tracking fields
   billing_status?: "BILLED" | "PENDING" | "PARTIAL_BILLED" | "RETURN"
+  billing_method?: "paid" | "deducted" | null
   stock_taken_date?: string
   billed_date?: string | null
   product_billing_details?: ProductBillingStatus[]

@@ -97,9 +97,10 @@ interface CustomerHistory {
 interface Props {
   data: CustomerDueStockRecord[]
   isManager?: boolean
+  highlightId?: string
 }
 
-export function DueStockCustomersRecordsPage({ data, isManager = false }: Props) {
+export function DueStockCustomersRecordsPage({ data, isManager = false, highlightId }: Props) {
   const router = useRouter()
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
@@ -132,6 +133,22 @@ export function DueStockCustomersRecordsPage({ data, isManager = false }: Props)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [recordToDelete, setRecordToDelete] = useState<CustomerDueStockRecord | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+
+  // Highlight & auto-scroll to a specific record
+  useEffect(() => {
+    if (!highlightId) return
+    setExpandedRows(prev => new Set(prev).add(highlightId))
+
+    const el = document.getElementById(`due-record-${highlightId}`)
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" })
+      el.classList.add("ring-2", "ring-amber-400", "bg-amber-50")
+      const timeout = setTimeout(() => {
+        el.classList.remove("ring-2", "ring-amber-400", "bg-amber-50")
+      }, 3000)
+      return () => clearTimeout(timeout)
+    }
+  }, [highlightId])
 
   // Toggle row expansion
   const toggleRowExpansion = (id: string) => {
@@ -517,7 +534,10 @@ export function DueStockCustomersRecordsPage({ data, isManager = false }: Props)
             ) : (
               filteredData.map((record) => (
                 <React.Fragment key={record.id}>
-                  <TableRow className={`hover:bg-slate-50 ${record.locked_for_audit ? "bg-slate-50" : ""}`}>
+                  <TableRow
+                    id={`due-record-${record.id}`}
+                    className={`hover:bg-slate-50 ${record.locked_for_audit ? "bg-slate-50" : ""} ${highlightId === record.id ? "ring-2 ring-amber-300 bg-amber-100 border-l-4 border-amber-400 animate-[highlightFade_1.5s]" : ""}`}
+                  >
                     <TableCell>
                       <Button
                         variant="ghost"

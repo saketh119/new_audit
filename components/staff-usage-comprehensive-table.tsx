@@ -475,6 +475,10 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                         
                         {group.status === "rejected" ? (
                           <span className="text-xs text-slate-500 px-2">Rejected</span>
+                        ) : group.items.some(i => (i as any).billing_status === "BILLED") ? (
+                          <Badge className={group.items[0].billing_method === "deducted" ? "bg-green-600" : "bg-blue-600"}>
+                            {group.items[0].billing_method === "deducted" ? "Deducted from Salary" : "Paid (Billed)"}
+                          </Badge>
                         ) : (
                           <>
                             {group.status === "pending" && canApprove && (
@@ -528,7 +532,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                               </Button>
                             )}
 
-                            {group.status === "approved" && !group.items.some(i => (i as any).salary_deduction_status === "billed") && group.items.every(i => (i as any).return_status !== "full_return") && (
+                            {group.status === "approved" && !group.items.some(i => (i as any).billing_status === "BILLED" || (i as any).billing_status === "PARTIAL_BILLED") && group.items.every(i => (i as any).return_status !== "full_return") && (
                               <Button
                                 size="sm"
                                 variant="outline"

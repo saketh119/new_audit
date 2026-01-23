@@ -67,6 +67,7 @@ export async function PUT(
       )
     }
 
+    // Update the main record
     const { data, error } = await supabase
       .from("customer_due_stock")
       .update(body)
@@ -77,6 +78,26 @@ export async function PUT(
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
+
+    // Recalculate totals from products
+    const { data: products, error: productsError } = await supabase
+      .from("customer_due_products")
+      .select("quantity_due, quantity_remaining, unit_price")
+      .eq("due_stock_id", id)
+
+    if (productsError) {
+      return NextResponse.json({ error: productsError.message }, { status: 500 })
+    }
+
+    const total_value = products.reduce((sum, p) => sum + (p.quantity_due * p.unit_price), 0)
+    const remaining_value = products.reduce((sum, p) => sum + (p.quantity_remaining * p.unit_price), 0)
+    const total_quantity = products.reduce((sum, p) => sum + p.quantity_due, 0)
+    const remaining_quantity = products.reduce((sum, p) => sum + p.quantity_remaining, 0)
+
+    await supabase
+      .from("customer_due_stock")
+      .update({ total_value, remaining_value, total_quantity, remaining_quantity })
+      .eq("id", id)
 
     return NextResponse.json({ success: true, data })
   } catch (error) {
