@@ -71,7 +71,7 @@ export function DynamicOrdersTrackingTable() {
 
     if (error) {
       toast.error("Failed to load orders")
-      console.error(error)
+      console.error("Error loading orders:", error?.message || JSON.stringify(error))
     } else {
       setOrders(data || [])
     }
@@ -95,7 +95,7 @@ export function DynamicOrdersTrackingTable() {
         received_value,
         has_mismatch,
         products (
-          product_name,
+          name,
           product_code
         )
       `)
@@ -103,14 +103,14 @@ export function DynamicOrdersTrackingTable() {
 
     if (error) {
       toast.error("Failed to load order products")
-      console.error(error)
+      console.error("Error loading order products for", orderId, ":", error?.message || JSON.stringify(error))
       return
     }
 
     const formattedProducts: OrderProduct[] = (data || []).map(p => ({
       id: p.id,
       product_id: p.product_id,
-      product_name: p.products?.product_name || "",
+      product_name: p.products?.name || "",
       product_code: p.products?.product_code || "",
       quantity_ordered: p.quantity_ordered,
       quantity_received: p.quantity_received,

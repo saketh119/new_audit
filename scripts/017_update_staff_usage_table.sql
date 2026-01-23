@@ -45,7 +45,8 @@ CREATE TABLE public.staff_usage (
     'pending',
     'recovered',
     'approved',
-    'cancelled'
+    'cancelled',
+    'rejected'
   )),
   
   -- Approval tracking

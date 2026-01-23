@@ -90,7 +90,7 @@ export interface StaffUsage {
   usage_date: string
   purpose: string | null
   approved_by: string | null
-  status: "pending" | "approved" | "rejected"
+  status: "pending" | "approved" | "rejected" | "recovered" | "cancelled"
   created_at: string
   updated_at: string
   products?: Product

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 import type { StaffUsage } from "@/lib/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -169,6 +170,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
       case "approved":
         return "bg-green-100 text-green-800 border-green-300"
       case "rejected":
+      case "cancelled":
         return "bg-red-100 text-red-800 border-red-300"
       case "recovered":
         return "bg-blue-100 text-blue-800 border-blue-300"
@@ -225,7 +227,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
   const handleApproval = async (ids: string[], status: "approved" | "rejected") => {
     setLoading(ids[0])
     try {
-      await Promise.all(
+      const results = await Promise.all(
         ids.map(id =>
           supabase.from("staff_usage").update({
             status,
@@ -234,9 +236,29 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
           }).eq("id", id)
         )
       )
-      router.refresh()
+
+      // Check for errors
+      const hasError = results.some(result => result.error)
+      if (hasError) {
+        const errorMsg = results.find(r => r.error)?.error?.message || "Failed to update status"
+        throw new Error(errorMsg)
+      }
+
+      // Show success toast
+      if (status === "rejected") {
+        toast.success("Record rejected successfully")
+      } else {
+        toast.success("Record approved successfully")
+      }
+
+      // Small delay to ensure DB commits, then refresh
+      setTimeout(() => {
+        router.refresh()
+      }, 300)
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Failed to update status"
       console.error("Error updating status:", error)
+      toast.error(errorMsg)
     } finally {
       setLoading(null)
     }
@@ -451,67 +473,73 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                           <Eye className="h-3.5 w-3.5" />
                         </Button>
                         
-                        {group.status === "pending" && canApprove && (
+                        {group.status === "rejected" ? (
+                          <span className="text-xs text-slate-500 px-2">Rejected</span>
+                        ) : (
                           <>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleApproval(group.items.map(i => i.id), "approved")}
-                              disabled={loading === group.items[0].id}
-                              className="h-7 w-7 p-0 border-green-200 text-green-700 hover:bg-green-50"
-                              title="Approve"
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleApproval(group.items.map(i => i.id), "rejected")}
-                              disabled={loading === group.items[0].id}
-                              className="h-7 w-7 p-0 border-red-200 text-red-700 hover:bg-red-50"
-                              title="Reject"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </Button>
+                            {group.status === "pending" && canApprove && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleApproval(group.items.map(i => i.id), "approved")}
+                                  disabled={loading === group.items[0].id}
+                                  className="h-7 w-7 p-0 border-green-200 text-green-700 hover:bg-green-50"
+                                  title="Approve"
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleApproval(group.items.map(i => i.id), "rejected")}
+                                  disabled={loading === group.items[0].id}
+                                  className="h-7 w-7 p-0 border-red-200 text-red-700 hover:bg-red-50"
+                                  title="Reject"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </Button>
+                              </>
+                            )}
+
+                            {group.status === "approved" && group.items.some(i => (i as any).return_status !== "full_return") && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setReturnModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                                className="h-7 px-2 text-xs border-orange-200 text-orange-700 hover:bg-orange-50"
+                                title="Record return"
+                              >
+                                <Undo2 className="h-3 w-3 mr-1" />
+                                Return
+                              </Button>
+                            )}
+
+                            {group.items.some(i => (i as any).remaining_due > 0) && group.items.every(i => (i as any).return_status !== "full_return") && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setPaymentModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                                className="h-7 px-2 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                                title="Record payment"
+                              >
+                                <IndianRupee className="h-3 w-3 mr-1" style={{ transform: 'scaleX(-1)' }} />
+                                Pay
+                              </Button>
+                            )}
+
+                            {group.status === "approved" && !group.items.some(i => (i as any).salary_deduction_status === "billed") && group.items.every(i => (i as any).return_status !== "full_return") && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setBillingModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                                className="h-7 px-2 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
+                                title="Mark as billed"
+                              >
+                                Mark Billed
+                              </Button>
+                            )}
                           </>
-                        )}
-
-                        {group.status === "approved" && group.items.some(i => (i as any).return_status !== "full_return") && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setReturnModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                            className="h-7 px-2 text-xs border-orange-200 text-orange-700 hover:bg-orange-50"
-                            title="Record return"
-                          >
-                            <Undo2 className="h-3 w-3 mr-1" />
-                            Return
-                          </Button>
-                        )}
-
-                        {group.items.some(i => (i as any).remaining_due > 0) && group.items.every(i => (i as any).return_status !== "full_return") && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setPaymentModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                            className="h-7 px-2 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                            title="Record payment"
-                          >
-                            <IndianRupee className="h-3 w-3 mr-1" style={{ transform: 'scaleX(-1)' }} />
-                            Pay
-                          </Button>
-                        )}
-
-                        {group.status === "approved" && !group.items.some(i => (i as any).salary_deduction_status === "billed") && group.items.every(i => (i as any).return_status !== "full_return") && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setBillingModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                            className="h-7 px-2 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
-                            title="Mark as billed"
-                          >
-                            Mark Billed
-                          </Button>
                         )}
                         
                         <Button
