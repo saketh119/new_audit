@@ -42,14 +42,17 @@ const EXPENSE_CATEGORIES = [
 const generateMonthOptions = () => {
   const options = []
   const today = new Date()
-  
+
   for (let i = 0; i < 12; i++) {
     const date = new Date(today.getFullYear(), today.getMonth() + i, 1)
-    const value = date.toISOString().slice(0, 7) // YYYY-MM format
+    // Use local year/month instead of toISOString which converts to UTC
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const value = `${year}-${month}` // YYYY-MM format
     const label = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     options.push({ value, label })
   }
-  
+
   return options
 }
 
@@ -70,7 +73,7 @@ export function StoreExpenseAdvanceForm({ onSuccess }: StoreExpenseAdvanceFormPr
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!formData.category || !formData.for_month || !formData.amount) {
       toast.error("Please fill in category, month, and amount")
       return
@@ -134,7 +137,7 @@ export function StoreExpenseAdvanceForm({ onSuccess }: StoreExpenseAdvanceFormPr
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="payment_date">Payment Date *</Label>
+              <Label htmlFor="payment_date">Date of Payment *</Label>
               <Input
                 id="payment_date"
                 type="date"
@@ -142,6 +145,7 @@ export function StoreExpenseAdvanceForm({ onSuccess }: StoreExpenseAdvanceFormPr
                 onChange={(e) => setFormData({ ...formData, payment_date: e.target.value })}
                 required
               />
+              <p className="text-xs text-slate-500">When the advance was actually paid</p>
             </div>
 
             <div className="space-y-2">
@@ -165,7 +169,7 @@ export function StoreExpenseAdvanceForm({ onSuccess }: StoreExpenseAdvanceFormPr
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="for_month">For Month *</Label>
+              <Label htmlFor="for_month">Expense Month *</Label>
               <Select
                 value={formData.for_month}
                 onValueChange={(value) => setFormData({ ...formData, for_month: value })}
@@ -182,6 +186,7 @@ export function StoreExpenseAdvanceForm({ onSuccess }: StoreExpenseAdvanceFormPr
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-slate-500">Month this advance is for</p>
             </div>
 
             <div className="space-y-2">

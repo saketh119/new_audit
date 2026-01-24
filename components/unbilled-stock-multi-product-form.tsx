@@ -74,7 +74,7 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
 
       try {
         const searchTerm = searchCustomer.trim().toLowerCase()
-        
+
         // Fetch all customers first
         const { data: allCustomers, error: customersError } = await supabase
           .from("customers")
@@ -84,8 +84,8 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
         if (customersError) throw customersError
 
         // Filter on client side for more flexible matching
-        const filteredCustomers = allCustomers?.filter((c: any) => 
-          c.name.toLowerCase().includes(searchTerm) || 
+        const filteredCustomers = allCustomers?.filter((c: any) =>
+          c.name.toLowerCase().includes(searchTerm) ||
           (c.mobile_number && c.mobile_number.includes(searchTerm))
         ).slice(0, 10) || []
 
@@ -170,27 +170,27 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
 
   const handleUpdateQuantity = (id: string, value: string) => {
     const parsed = value ? Math.max(0.01, parseFloat(value)).toString() : "1"
-    setLineItems(lineItems.map(item => 
+    setLineItems(lineItems.map(item =>
       item.id === id ? { ...item, quantity: parsed } : item
     ))
   }
 
   const handleIncrementQty = (id: string) => {
-    setLineItems(lineItems.map(item => 
+    setLineItems(lineItems.map(item =>
       item.id === id ? { ...item, quantity: (parseFloat(item.quantity || "1") + 1).toString() } : item
     ))
   }
 
   const handleDecrementQty = (id: string) => {
-    setLineItems(lineItems.map(item => 
+    setLineItems(lineItems.map(item =>
       item.id === id ? { ...item, quantity: Math.max(1, parseFloat(item.quantity || "1") - 1).toString() } : item
     ))
   }
 
   const calculateTotals = () => {
-    const totalQuantity = lineItems.reduce((sum, item) => 
+    const totalQuantity = lineItems.reduce((sum, item) =>
       sum + (parseFloat(item.quantity) || 0), 0)
-    
+
     const totalValue = lineItems.reduce((sum, item) => {
       const qty = parseFloat(item.quantity) || 0
       const dp = item.product.distributor_price || 0
@@ -280,7 +280,7 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
           total_value: totalValue,
           total_bill_value: totalValue,
           advance_amount: advanceAmount,
-          amount_paid: advanceAmount,
+          amount_paid: 0,  // amount_paid is for additional payments AFTER the initial advance
           remaining_due: remainingDue,
           billing_status: "pending",
           notes: formData.notes || null,
@@ -401,11 +401,10 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
                     <div
                       key={customer.id}
                       onClick={() => handleSelectCustomer(customer)}
-                      className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                        selectedCustomer?.id === customer.id
+                      className={`p-3 border rounded-lg cursor-pointer transition-colors ${selectedCustomer?.id === customer.id
                           ? "bg-blue-100 border-blue-500"
                           : "bg-white hover:bg-slate-50 border-slate-200"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <div>
@@ -429,11 +428,10 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
 
             {/* Display selected customer status */}
             {selectedCustomer && (
-              <div className={`p-3 rounded-lg border ${
-                exceedsLimit 
-                  ? "bg-red-50 border-red-200" 
+              <div className={`p-3 rounded-lg border ${exceedsLimit
+                  ? "bg-red-50 border-red-200"
                   : "bg-green-50 border-green-200"
-              }`}>
+                }`}>
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="font-medium text-slate-900">{selectedCustomer.name}</p>
@@ -538,11 +536,10 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
                             key={product.id}
                             type="button"
                             onClick={() => handleProductSelect(product)}
-                            className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${
-                              index === highlightedIndex
+                            className={`w-full text-left p-3 rounded-lg transition-colors cursor-pointer border-b border-slate-100 last:border-0 ${index === highlightedIndex
                                 ? "bg-blue-100 hover:bg-blue-100"
                                 : "hover:bg-blue-50"
-                            }`}
+                              }`}
                           >
                             <div className="font-medium text-slate-900">{product.name}</div>
                             <div className="text-xs text-slate-500 flex gap-3 mt-1">
@@ -745,16 +742,16 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
 
           {/* Submit Buttons */}
           <div className="flex gap-4 pt-2">
-            <Button 
-              type="button" 
-              variant="outline" 
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => router.back()}
               className="px-8 rounded-xl border-2 hover:bg-slate-50 transition-all"
             >
               Cancel
             </Button>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               disabled={isLoading || lineItems.length === 0 || !formData.customer_id}
               className="flex-1 px-8 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-md hover:shadow-lg transition-all"
             >
@@ -762,65 +759,65 @@ export function UnbilledStockMultiProductForm({ products, userId }: UnbilledStoc
             </Button>
           </div>
         </CardContent>
-          {/* Credit Limit Warning Dialog */}
-          <Dialog open={showLimitWarning} onOpenChange={setShowLimitWarning}>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-red-600">
-                  <AlertTriangle className="h-5 w-5" />
-                  Credit Limit Exceeded
-                </DialogTitle>
-                <DialogDescription>
-                  This transaction will exceed the customer's credit limit. Do you want to proceed?
-                </DialogDescription>
-              </DialogHeader>
-              
-              <div className="space-y-3 py-4">
-                {selectedCustomer && (
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="p-3 bg-slate-50 rounded-lg">
-                      <p className="text-slate-600 text-xs">Credit Limit</p>
-                      <p className="font-semibold text-slate-900">{formatINR(selectedCustomer.credit_limit)}</p>
-                    </div>
-                    <div className="p-3 bg-slate-50 rounded-lg">
-                      <p className="text-slate-600 text-xs">Already Used</p>
-                      <p className="font-semibold text-slate-900">{formatINR(selectedCustomer.total_unbilled_value)}</p>
-                    </div>
-                    <div className="p-3 bg-amber-50 rounded-lg">
-                      <p className="text-amber-600 text-xs">This Due Amount</p>
-                      <p className="font-semibold text-amber-900">{formatINR(remainingDue)}</p>
-                    </div>
-                    <div className="p-3 bg-red-50 rounded-lg">
-                      <p className="text-red-600 text-xs">Shortfall</p>
-                      <p className="font-semibold text-red-900">{formatINR(Math.abs(remainingLimit))}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
+        {/* Credit Limit Warning Dialog */}
+        <Dialog open={showLimitWarning} onOpenChange={setShowLimitWarning}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-red-600">
+                <AlertTriangle className="h-5 w-5" />
+                Credit Limit Exceeded
+              </DialogTitle>
+              <DialogDescription>
+                This transaction will exceed the customer's credit limit. Do you want to proceed?
+              </DialogDescription>
+            </DialogHeader>
 
-              <DialogFooter className="gap-2">
-                <Button 
-                  variant="outline" 
-                  onClick={() => {
-                    setShowLimitWarning(false)
-                    setIsLoading(false)
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  variant="destructive"
-                  onClick={() => {
-                    setShowLimitWarning(false)
-                    submitForm()
-                  }}
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Creating..." : "Proceed Anyway"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+            <div className="space-y-3 py-4">
+              {selectedCustomer && (
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div className="p-3 bg-slate-50 rounded-lg">
+                    <p className="text-slate-600 text-xs">Credit Limit</p>
+                    <p className="font-semibold text-slate-900">{formatINR(selectedCustomer.credit_limit)}</p>
+                  </div>
+                  <div className="p-3 bg-slate-50 rounded-lg">
+                    <p className="text-slate-600 text-xs">Already Used</p>
+                    <p className="font-semibold text-slate-900">{formatINR(selectedCustomer.total_unbilled_value)}</p>
+                  </div>
+                  <div className="p-3 bg-amber-50 rounded-lg">
+                    <p className="text-amber-600 text-xs">This Due Amount</p>
+                    <p className="font-semibold text-amber-900">{formatINR(remainingDue)}</p>
+                  </div>
+                  <div className="p-3 bg-red-50 rounded-lg">
+                    <p className="text-red-600 text-xs">Shortfall</p>
+                    <p className="font-semibold text-red-900">{formatINR(Math.abs(remainingLimit))}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowLimitWarning(false)
+                  setIsLoading(false)
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  setShowLimitWarning(false)
+                  submitForm()
+                }}
+                disabled={isLoading}
+              >
+                {isLoading ? "Creating..." : "Proceed Anyway"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </Card>
     </form>
   )

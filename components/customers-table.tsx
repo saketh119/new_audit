@@ -21,18 +21,18 @@ export function CustomersTable({ data }: CustomersTableProps) {
   const [pvTypeFilter, setPvTypeFilter] = useState<string>("all")
 
   const filtered = data.filter((item) => {
-    const matchesSearch = 
+    const matchesSearch =
       item.name.toLowerCase().includes(search.toLowerCase()) ||
       item.mobile_number.includes(search)
-    
-    const matchesStatus = 
+
+    const matchesStatus =
       statusFilter === "all" || item.status === statusFilter
-    
-    const matchesPvType = 
-      pvTypeFilter === "all" || 
+
+    const matchesPvType =
+      pvTypeFilter === "all" ||
       (pvTypeFilter === "none" && !item.pv_type) ||
       item.pv_type === pvTypeFilter
-    
+
     return matchesSearch && matchesStatus && matchesPvType
   })
 
@@ -86,7 +86,7 @@ export function CustomersTable({ data }: CustomersTableProps) {
             className="pl-10"
           />
         </div>
-        
+
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-full sm:w-[180px]">
             <SelectValue placeholder="Filter by status" />
@@ -113,77 +113,77 @@ export function CustomersTable({ data }: CustomersTableProps) {
         </Select>
       </div>
 
-      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
-        <div style={{ minWidth: '1800px' }}>
+      <div className="rounded-md border max-h-[320px] overflow-x-auto overflow-y-auto w-full">
+        <div style={{ minWidth: '900px' }}>
           <Table className="overflow-visible">
             <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Mobile</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead className="text-right">Credit Limit</TableHead>
-              <TableHead className="text-right">Outstanding</TableHead>
-              <TableHead className="text-right">Available Credit</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center text-slate-500 py-8">
-                  No customers found
-                </TableCell>
+                <TableHead>Name</TableHead>
+                <TableHead>Mobile</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead className="text-right">Credit Limit</TableHead>
+                <TableHead className="text-right">Outstanding</TableHead>
+                <TableHead className="text-right">Available Credit</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
-            ) : (
-              filtered.map((customer) => {
-                const availableCredit = customer.credit_limit - customer.current_outstanding
-                return (
-                  <TableRow key={customer.id}>
-                    <TableCell className="font-medium">{customer.name}</TableCell>
-                    <TableCell>{getPvTypeBadge(customer.pv_type)}</TableCell>
-                    <TableCell>{customer.mobile_number}</TableCell>
-                    <TableCell className="text-right">
-                      {customer.credit_limit > 0 ? formatINR(customer.credit_limit) : "-"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex flex-col items-end gap-1">
-                        <span className={customer.current_outstanding > 0 ? "text-red-600 font-semibold" : ""}>
-                          {formatINR(customer.current_outstanding)}
-                        </span>
-                        {getCreditStatus(customer.current_outstanding, customer.credit_limit)}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {customer.credit_limit > 0 ? (
-                        <span className={availableCredit < 0 ? "text-red-600 font-semibold" : "text-green-600"}>
-                          {formatINR(availableCredit)}
-                        </span>
-                      ) : (
-                        "-"
-                      )}
-                    </TableCell>
-                    <TableCell>{getStatusBadge(customer.status)}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/dashboard/customers/${customer.id}`}>
-                            <Eye className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/dashboard/customers/${customer.id}/edit`}>
-                            <Edit className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center text-slate-500 py-8">
+                    No customers found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map((customer) => {
+                  const availableCredit = customer.credit_limit - customer.current_outstanding
+                  return (
+                    <TableRow key={customer.id}>
+                      <TableCell className="font-medium">{customer.name}</TableCell>
+                      <TableCell>{getPvTypeBadge(customer.pv_type)}</TableCell>
+                      <TableCell>{customer.mobile_number}</TableCell>
+                      <TableCell className="text-right">
+                        {customer.credit_limit > 0 ? formatINR(customer.credit_limit) : "-"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex flex-col items-end gap-1">
+                          <span className={customer.current_outstanding > 0 ? "text-red-600 font-semibold" : ""}>
+                            {formatINR(customer.current_outstanding)}
+                          </span>
+                          {getCreditStatus(customer.current_outstanding, customer.credit_limit)}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {customer.credit_limit > 0 ? (
+                          <span className={availableCredit < 0 ? "text-red-600 font-semibold" : "text-green-600"}>
+                            {formatINR(availableCredit)}
+                          </span>
+                        ) : (
+                          "-"
+                        )}
+                      </TableCell>
+                      <TableCell>{getStatusBadge(customer.status)}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link href={`/dashboard/customers/${customer.id}`}>
+                              <Eye className="h-4 w-4" />
+                            </Link>
+                          </Button>
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link href={`/dashboard/customers/${customer.id}/edit`}>
+                              <Edit className="h-4 w-4" />
+                            </Link>
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
+              )}
+            </TableBody>
+          </Table>
         </div>
       </div>
 

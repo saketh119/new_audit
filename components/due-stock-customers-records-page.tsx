@@ -12,8 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { 
-  ChevronDown, ChevronRight, Eye, Truck, Search, Package, 
+import {
+  ChevronDown, ChevronRight, Eye, Truck, Search, Package,
   AlertCircle, History, User, CheckCircle2, Clock, FileText,
   Hash, Calendar, Phone, PackagePlus, Trash2
 } from "lucide-react"
@@ -105,11 +105,11 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
-  
+
   // Delivery Dialog
   const [selectedRecord, setSelectedRecord] = useState<CustomerDueStockRecord | null>(null)
   const [isDeliveryDialogOpen, setIsDeliveryDialogOpen] = useState(false)
-  const [deliveryUpdates, setDeliveryUpdates] = useState<Record<string, { 
+  const [deliveryUpdates, setDeliveryUpdates] = useState<Record<string, {
     quantity: string
     delivery_person_name: string
     delivery_person_relation: string
@@ -118,7 +118,7 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
   const [deliveryMethod, setDeliveryMethod] = useState<"manual" | "otp">("manual")
   const [otpValue, setOtpValue] = useState("")
   const [isUpdating, setIsUpdating] = useState(false)
-  
+
   // Customer History Dialog
   const [selectedCustomerHistory, setSelectedCustomerHistory] = useState<CustomerHistory | null>(null)
   const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false)
@@ -218,13 +218,13 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
 
   const handleOpenDeliveryDialog = (record: CustomerDueStockRecord) => {
     setSelectedRecord(record)
-    const initial: Record<string, { 
+    const initial: Record<string, {
       quantity: string
       delivery_person_name: string
       delivery_person_relation: string
       delivery_note: string
     }> = {}
-    
+
     record.customer_due_products?.forEach(p => {
       initial[p.id] = {
         quantity: String(p.quantity_remaining || 0),
@@ -233,7 +233,7 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
         delivery_note: ""
       }
     })
-    
+
     setDeliveryUpdates(initial)
     setDeliveryMethod("manual")
     setOtpValue("")
@@ -247,7 +247,7 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
     }
 
     setLoadingHistory(true)
-    
+
     try {
       // Fetch customer history summary
       const { data: historyData, error: historyError } = await supabase
@@ -262,8 +262,8 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
 
       // Fetch delivery history
       const { data: deliveries, error: deliveryError } = await supabase
-        .rpc("get_customer_delivery_history", { 
-          p_customer_id: record.customer_id 
+        .rpc("get_customer_delivery_history", {
+          p_customer_id: record.customer_id
         })
 
       if (deliveryError) {
@@ -308,7 +308,7 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
 
   const handleUpdateDelivery = async () => {
     if (!selectedRecord) return
-    
+
     // Validate delivery method
     if (deliveryMethod === "otp" && !otpValue) {
       toast.error("Please enter OTP to verify delivery")
@@ -319,12 +319,12 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
 
     try {
       const fulfillments: any[] = []
-      
+
       // Create fulfillment records for each product with quantity > 0
       for (const product of selectedRecord.customer_due_products) {
         const update = deliveryUpdates[product.id]
         const deliveredQty = parseFloat(update?.quantity || "0")
-        
+
         if (deliveredQty > 0) {
           if (deliveredQty > product.quantity_remaining) {
             throw new Error(`Quantity for ${product.product_name} exceeds remaining amount`)
@@ -346,7 +346,7 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
             delivery_note: update.delivery_note || null,
             received_by: update.delivery_person_name || "Customer",
           })
-          
+
           // Update product fulfillment
           const newFulfilled = product.quantity_fulfilled + deliveredQty
           const { error: productError } = await supabase
@@ -357,7 +357,7 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
               updated_at: new Date().toISOString(),
             })
             .eq("id", product.id)
-          
+
           if (productError) throw productError
         }
       }
@@ -383,12 +383,18 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
 
       if (productsError) throw productsError
 
+      const totalDueQty = products.reduce((sum, p) => sum + p.quantity_due, 0)
+      const totalDueValue = products.reduce((sum, p) => sum + (p.quantity_due * p.unit_price), 0)
       const totalFulfilledQty = products.reduce((sum, p) => sum + p.quantity_fulfilled, 0)
       const totalFulfilledValue = products.reduce((sum, p) => sum + (p.quantity_fulfilled * p.unit_price), 0)
-      
+
+      // Calculate remaining values
+      const totalRemainingQty = totalDueQty - totalFulfilledQty
+      const totalRemainingValue = totalDueValue - totalFulfilledValue
+
       const allFulfilled = products.every(p => p.fulfillment_status === "fully_fulfilled")
       const anyFulfilled = products.some(p => p.quantity_fulfilled > 0)
-      
+
       let newStatus: string = "pending"
       if (allFulfilled) {
         newStatus = "fully_fulfilled"
@@ -396,12 +402,16 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
         newStatus = "partially_fulfilled"
       }
 
-      // Update header
+      // Update header with all calculated values
       const { error: headerError } = await supabase
         .from("customer_due_stock")
         .update({
+          total_quantity: totalDueQty,
+          total_value: totalDueValue,
           fulfilled_quantity: totalFulfilledQty,
           fulfilled_value: totalFulfilledValue,
+          remaining_quantity: totalRemainingQty,
+          remaining_value: totalRemainingValue,
           status: newStatus,
           fulfilled_date: allFulfilled ? new Date().toISOString().split('T')[0] : null,
           updated_at: new Date().toISOString(),
@@ -832,9 +842,9 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
                             value={deliveryUpdates[product.id]?.quantity || "0"}
                             onChange={(e) => setDeliveryUpdates({
                               ...deliveryUpdates,
-                              [product.id]: { 
+                              [product.id]: {
                                 ...deliveryUpdates[product.id],
-                                quantity: e.target.value 
+                                quantity: e.target.value
                               }
                             })}
                           />
@@ -861,9 +871,9 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
                               value={deliveryUpdates[product.id]?.delivery_person_name || ""}
                               onChange={(e) => setDeliveryUpdates({
                                 ...deliveryUpdates,
-                                [product.id]: { 
+                                [product.id]: {
                                   ...deliveryUpdates[product.id],
-                                  delivery_person_name: e.target.value 
+                                  delivery_person_name: e.target.value
                                 }
                               })}
                             />
@@ -875,9 +885,9 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
                             value={deliveryUpdates[product.id]?.delivery_person_relation || ""}
                             onValueChange={(v) => setDeliveryUpdates({
                               ...deliveryUpdates,
-                              [product.id]: { 
+                              [product.id]: {
                                 ...deliveryUpdates[product.id],
-                                delivery_person_relation: v 
+                                delivery_person_relation: v
                               }
                             })}
                           >
@@ -907,9 +917,9 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
                           value={deliveryUpdates[product.id]?.delivery_note || ""}
                           onChange={(e) => setDeliveryUpdates({
                             ...deliveryUpdates,
-                            [product.id]: { 
+                            [product.id]: {
                               ...deliveryUpdates[product.id],
-                              delivery_note: e.target.value 
+                              delivery_note: e.target.value
                             }
                           })}
                         />
@@ -1094,8 +1104,8 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
           )}
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => {
                 setIsDeleteDialogOpen(false)
                 setRecordToDelete(null)
@@ -1104,7 +1114,7 @@ export function DueStockCustomersRecordsPage({ data, isManager = false, highligh
             >
               Cancel
             </Button>
-            <Button 
+            <Button
               variant="destructive"
               onClick={handleDeleteRecord}
               disabled={isDeleting}

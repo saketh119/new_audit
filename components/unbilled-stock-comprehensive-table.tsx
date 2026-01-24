@@ -75,13 +75,13 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
       const mobile = record.customer_mobile ?? ""
       const ref = (record.reference_number ?? "").toLowerCase()
 
-      const matchesSearch = 
+      const matchesSearch =
         name.includes(term) ||
         mobile.includes(searchTerm) ||
         ref.includes(term)
-      
+
       const matchesStatus = statusFilter === "all" || (record.billing_status ?? "") === statusFilter
-      
+
       return matchesSearch && matchesStatus
     })
   }, [data, searchTerm, statusFilter])
@@ -103,14 +103,48 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
   // Handle update billing status
   const handleUpdateBillingStatus = async () => {
     if (!selectedRecord) return
-    
+
     setIsUpdating(true)
     try {
-      const newAmountPaid = updateStatus === "billed" 
-        ? selectedRecord.total_bill_value 
-        : parseFloat(updateAmount)
-      
-      const newRemainingDue = Math.max(0, selectedRecord.total_bill_value - newAmountPaid)
+      // Log current values for debugging
+      console.log("=== UPDATE BILLING STATUS DEBUG ===")
+      console.log("Selected Status:", updateStatus)
+      console.log("Current record values:", {
+        total_bill_value: selectedRecord.total_bill_value,
+        advance_amount: selectedRecord.advance_amount,
+        amount_paid: selectedRecord.amount_paid,
+        remaining_due: selectedRecord.remaining_due,
+      })
+      console.log("Amount entered:", updateAmount)
+
+      let newAmountPaid = selectedRecord.amount_paid || 0
+      let newRemainingDue = selectedRecord.remaining_due || 0
+
+      if (updateStatus === "billed") {
+        // Fully billed - pay off everything remaining
+        newAmountPaid = selectedRecord.total_bill_value - selectedRecord.advance_amount
+        newRemainingDue = 0
+      } else if (updateStatus === "partial") {
+        // Partial payment - add the new payment to existing amount_paid
+        const additionalPayment = parseFloat(updateAmount) || 0
+        newAmountPaid = (selectedRecord.amount_paid || 0) + additionalPayment
+        // Remaining = Total - Advance - Amount Paid
+        newRemainingDue = Math.max(0, selectedRecord.total_bill_value - selectedRecord.advance_amount - newAmountPaid)
+      } else if (updateStatus === "returned") {
+        // Returned - reset
+        newAmountPaid = selectedRecord.amount_paid || 0
+        newRemainingDue = 0
+      } else {
+        // Pending - recalculate based on current state
+        newRemainingDue = Math.max(0, selectedRecord.total_bill_value - selectedRecord.advance_amount - newAmountPaid)
+      }
+
+      console.log("New values to save:", {
+        newAmountPaid,
+        newRemainingDue,
+        billing_status: updateStatus,
+      })
+      console.log("===================================")
 
       const { error } = await supabase
         .from("unbilled_stock")
@@ -126,6 +160,7 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
 
       toast.success(`Updated to ${updateStatus}`)
       setIsUpdateDialogOpen(false)
+      setUpdateAmount("")
       router.refresh()
     } catch (err: any) {
       toast.error(err.message || "Failed to update")
@@ -184,7 +219,7 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
     if (!confirm("Are you sure you want to delete this unbilled stock record? This action cannot be undone.")) {
       return
     }
-    
+
     setIsUpdating(true)
     try {
       const { error } = await supabase
@@ -541,7 +576,7 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
                         {product.unit_mrp && (
                           <div className="mt-2 pt-2 border-t">
                             <p className="text-xs text-slate-600">
-                              MRP: {formatINR(product.unit_mrp)} | 
+                              MRP: {formatINR(product.unit_mrp)} |
                               Potential MRP Value: {formatINR((product.quantity_given - (product.quantity_returned ?? 0)) * product.unit_mrp)}
                             </p>
                           </div>

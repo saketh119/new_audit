@@ -191,18 +191,17 @@ export function StoreExpensesTable({ refreshTrigger }: { refreshTrigger?: number
       </div>
 
       {/* Table */}
-      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
-        <div style={{ minWidth: '1800px' }}>
-          <Table className="overflow-visible">
-            <TableHeader>
+      <div className="rounded-md border max-h-[320px] overflow-auto">
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead>Vendor</TableHead>
-              <TableHead>Payment</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="text-center">Actions</TableHead>
+              <TableHead className="w-[90px]">Date</TableHead>
+              <TableHead className="w-[100px]">Category</TableHead>
+              <TableHead className="w-[150px]">Description</TableHead>
+              <TableHead className="w-[100px]">Vendor</TableHead>
+              <TableHead className="w-[80px]">Payment</TableHead>
+              <TableHead className="text-right w-[100px]">Amount</TableHead>
+              <TableHead className="text-center w-[60px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -215,30 +214,30 @@ export function StoreExpensesTable({ refreshTrigger }: { refreshTrigger?: number
             ) : (
               expenses.map((expense) => (
                 <TableRow key={expense.id}>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className="whitespace-nowrap py-2">
                     {new Date(expense.expense_date).toLocaleDateString("en-IN")}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="py-2">
                     <Badge className={getCategoryBadgeColor(expense.category)}>
                       {expense.category.replace(/_/g, " ")}
                     </Badge>
                   </TableCell>
-                  <TableCell className="max-w-xs truncate">
+                  <TableCell className="max-w-[150px] truncate py-2">
                     {expense.description || "-"}
                   </TableCell>
-                  <TableCell>{expense.vendor_name || "-"}</TableCell>
-                  <TableCell className="capitalize">
+                  <TableCell className="py-2">{expense.vendor_name || "-"}</TableCell>
+                  <TableCell className="capitalize py-2">
                     {expense.payment_method?.replace(/_/g, " ") || "-"}
                   </TableCell>
-                  <TableCell className="text-right font-medium">
+                  <TableCell className="text-right font-medium py-2">
                     {formatINR(expense.amount)}
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell className="text-center py-2">
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => handleDelete(expense.id)}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      className="h-7 w-7 text-red-600 hover:text-red-700 hover:bg-red-50"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -248,7 +247,6 @@ export function StoreExpensesTable({ refreshTrigger }: { refreshTrigger?: number
             )}
           </TableBody>
         </Table>
-        </div>
       </div>
     </div>
   )

@@ -11,13 +11,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { 
-  Search, 
-  User, 
-  Package, 
-  Calendar, 
-  X, 
-  Plus, 
+import {
+  Search,
+  User,
+  Package,
+  Calendar,
+  X,
+  Plus,
   Minus,
   Trash2,
   RotateCcw,
@@ -50,23 +50,23 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
   const router = useRouter()
   const productSearchRef = useRef<HTMLInputElement>(null)
   const barcodeInputRef = useRef<HTMLInputElement>(null)
-  
+
   // State Management
   const [isLoading, setIsLoading] = useState(false)
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
   const [showNewStaffDialog, setShowNewStaffDialog] = useState(false)
-  
+
   // Product State
   const [productSearch, setProductSearch] = useState("")
   const [showProductDropdown, setShowProductDropdown] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [lineItems, setLineItems] = useState<LineItem[]>([])
-  
+
   // Barcode State
   const [barcodeValue, setBarcodeValue] = useState("")
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false)
-  
+
   // Form Data
   const [formData, setFormData] = useState({
     usageCategory: "" as "" | "employee" | "owner" | "store",
@@ -119,7 +119,7 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
   // Handle Product Selection
   const handleSelectProduct = (product: Product) => {
     const existingItem = lineItems.find(item => item.product.id === product.id)
-    
+
     if (existingItem) {
       setLineItems(lineItems.map(item =>
         item.product.id === product.id
@@ -133,7 +133,7 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
         quantity: 1
       }])
     }
-    
+
     setProductSearch("")
     setShowProductDropdown(false)
     setHighlightedIndex(0)
@@ -147,7 +147,7 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
-        setHighlightedIndex(prev => 
+        setHighlightedIndex(prev =>
           prev < filteredProducts.length - 1 ? prev + 1 : prev
         )
         break
@@ -190,7 +190,7 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
     const barcode = barcodeValue.trim()
     if (!barcode) return
 
-    const product = products.find(p => 
+    const product = products.find(p =>
       p.product_code?.toLowerCase() === barcode.toLowerCase() ||
       p.barcode === barcode
     )
@@ -300,7 +300,12 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
 
       console.log("Insert successful:", data)
       toast.success("Entry created successfully")
-      setTimeout(() => router.push("/dashboard/manage-stock?tab=staff"), 1500)
+
+      // Delay navigation to allow the user to see the success toast
+      setTimeout(() => {
+        router.push("/dashboard/manage-stock?tab=staff")
+        router.refresh()
+      }, 1500)
     } catch (err: any) {
       console.error("Submit error full:", JSON.stringify(err, null, 2))
       console.error("Submit error message:", err.message)
@@ -311,7 +316,7 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="bg-slate-50">
       {/* Header */}
       <div className="bg-white border-b shadow-sm sticky top-0 z-40">
         <div className="max-w-[1600px] mx-auto px-4 py-3">
@@ -511,9 +516,8 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
                             key={product.id}
                             type="button"
                             onClick={() => handleSelectProduct(product)}
-                            className={`w-full text-left p-3 border-b last:border-b-0 transition-colors ${
-                              index === highlightedIndex ? "bg-blue-50" : "hover:bg-slate-50"
-                            }`}
+                            className={`w-full text-left p-3 border-b last:border-b-0 transition-colors ${index === highlightedIndex ? "bg-blue-50" : "hover:bg-slate-50"
+                              }`}
                           >
                             <div className="font-medium">{product.name}</div>
                             <div className="text-xs text-slate-500 flex gap-3 mt-1">
@@ -654,56 +658,58 @@ export function StaffUsagePosForm({ products, userId }: StaffUsagePosFormProps) 
           </div>
 
           {/* RIGHT SIDE - Summary */}
-          <div className="col-span-4 space-y-4">
-            <Card className="sticky top-20">
-              <CardHeader className="bg-gradient-to-r from-purple-50 to-blue-50 pb-3">
-                <CardTitle className="text-base">Usage Summary</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 pt-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-600">Total Items</span>
-                    <span className="font-semibold">{totals.items}</span>
+          <div className="col-span-4 lg:col-span-4">
+            <div className="sticky top-24 space-y-4">
+              <Card>
+                <CardHeader className="bg-gradient-to-r from-purple-50 to-blue-50 pb-3">
+                  <CardTitle className="text-base">Usage Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Total Items</span>
+                      <span className="font-semibold">{totals.items}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Total Quantity</span>
+                      <span className="font-semibold">{totals.quantity}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Total PV</span>
+                      <span className="font-semibold text-purple-600">{totals.pv.toFixed(2)}</span>
+                    </div>
+
+                    <Separator />
+
+                    <div className="flex justify-between">
+                      <span className="font-medium">Total Value</span>
+                      <span className="text-lg font-bold text-blue-600">{formatINR(totals.value)}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-600">Total Quantity</span>
-                    <span className="font-semibold">{totals.quantity}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-600">Total PV</span>
-                    <span className="font-semibold text-purple-600">{totals.pv.toFixed(2)}</span>
-                  </div>
-                  
+
                   <Separator />
-                  
-                  <div className="flex justify-between">
-                    <span className="font-medium">Total Value</span>
-                    <span className="text-lg font-bold text-blue-600">{formatINR(totals.value)}</span>
+
+                  <div>
+                    <Label className="text-sm">Notes (Optional)</Label>
+                    <Textarea
+                      value={formData.notes}
+                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                      placeholder="Additional notes..."
+                      rows={3}
+                      className="mt-1 text-sm"
+                    />
                   </div>
-                </div>
 
-                <Separator />
-
-                <div>
-                  <Label className="text-sm">Notes (Optional)</Label>
-                  <Textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Additional notes..."
-                    rows={3}
-                    className="mt-1 text-sm"
-                  />
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={isLoading || lineItems.length === 0 || !selectedStaff || !formData.usageCategory || !formData.reason}
-                  className="w-full h-12 text-base font-semibold bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-                >
-                  {isLoading ? "Creating Entry..." : "Create Usage Entry"}
-                </Button>
-              </CardContent>
-            </Card>
+                  <Button
+                    type="submit"
+                    disabled={isLoading || lineItems.length === 0 || !selectedStaff || !formData.usageCategory || !formData.reason}
+                    className="w-full h-12 text-base font-semibold bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                  >
+                    {isLoading ? "Creating Entry..." : "Create Usage Entry"}
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
       </form>

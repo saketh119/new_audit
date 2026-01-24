@@ -123,7 +123,7 @@ export function StaffUsageHistoryView({ onClose }: StaffUsageHistoryProps) {
                   </div>
                 </div>
                 <div className="p-3 bg-yellow-50 rounded-lg">
-                  <div className="text-xs text-yellow-600 mb-1">Pending Amount</div>
+                  <div className="text-xs text-yellow-600 mb-1">Due Amount</div>
                   <div className="text-xl font-bold text-yellow-900">
                     {formatINR(historyData.summary.total_pending_amount)}
                   </div>
@@ -156,13 +156,12 @@ export function StaffUsageHistoryView({ onClose }: StaffUsageHistoryProps) {
                 </div>
                 <div className="h-px bg-slate-200 my-2" />
                 <div
-                  className={`flex justify-between items-center p-4 rounded-lg ${
-                    historyData.summary.final_balance > 0
+                  className={`flex justify-between items-center p-4 rounded-lg ${historyData.summary.final_balance > 0
                       ? "bg-red-50 border border-red-200"
                       : historyData.summary.final_balance < 0
-                      ? "bg-green-50 border border-green-200"
-                      : "bg-gray-50 border border-gray-200"
-                  }`}
+                        ? "bg-green-50 border border-green-200"
+                        : "bg-gray-50 border border-gray-200"
+                    }`}
                 >
                   <div className="flex items-center gap-2">
                     {historyData.summary.final_balance > 0 ? (
@@ -176,18 +175,17 @@ export function StaffUsageHistoryView({ onClose }: StaffUsageHistoryProps) {
                       {historyData.summary.balance_type === "due_from_staff"
                         ? "Amount Due from Staff"
                         : historyData.summary.balance_type === "refund_to_staff"
-                        ? "Refundable to Staff"
-                        : "Settled"}
+                          ? "Refundable to Staff"
+                          : "Settled"}
                     </span>
                   </div>
                   <span
-                    className={`text-2xl font-bold ${
-                      historyData.summary.final_balance > 0
+                    className={`text-2xl font-bold ${historyData.summary.final_balance > 0
                         ? "text-red-700"
                         : historyData.summary.final_balance < 0
-                        ? "text-green-700"
-                        : "text-gray-700"
-                    }`}
+                          ? "text-green-700"
+                          : "text-gray-700"
+                      }`}
                   >
                     {formatINR(Math.abs(historyData.summary.final_balance))}
                   </span>
@@ -213,7 +211,7 @@ export function StaffUsageHistoryView({ onClose }: StaffUsageHistoryProps) {
                   <div className="text-2xl font-bold text-yellow-700">
                     {historyData.status_breakdown.PENDING}
                   </div>
-                  <div className="text-xs text-yellow-600 mt-1">Pending</div>
+                  <div className="text-xs text-yellow-600 mt-1">Due</div>
                 </div>
                 <div className="text-center p-3 bg-orange-50 rounded-lg border border-orange-200">
                   <div className="text-2xl font-bold text-orange-700">

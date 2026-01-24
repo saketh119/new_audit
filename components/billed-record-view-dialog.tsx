@@ -131,21 +131,19 @@ export function BilledRecordViewDialog({
             <div className="grid md:grid-cols-3 gap-2">
               <div className="rounded-lg border border-slate-200 bg-white p-3">
                 <p className="text-xs text-slate-600 mb-1">Status</p>
-                <Badge className={`${
-                  localRecord.status === "closed" 
-                    ? "bg-blue-100 text-blue-800 border-blue-300" 
-                    : "bg-green-100 text-green-800 border-green-300"
-                }`} variant="secondary">
+                <Badge className={`${localRecord.status === "closed"
+                  ? "bg-blue-100 text-blue-800 border-blue-300"
+                  : "bg-green-100 text-green-800 border-green-300"
+                  }`} variant="secondary">
                   {localRecord.status}
                 </Badge>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-3">
                 <p className="text-xs text-slate-600 mb-1">Settlement</p>
-                <Badge className={`${
-                  isFullySettled
-                    ? "bg-green-100 text-green-800 border-green-300"
-                    : "bg-yellow-100 text-yellow-800 border-yellow-300"
-                }`} variant="secondary">
+                <Badge className={`${isFullySettled
+                  ? "bg-green-100 text-green-800 border-green-300"
+                  : "bg-yellow-100 text-yellow-800 border-yellow-300"
+                  }`} variant="secondary">
                   {localRecord.settlement_status || "pending"}
                 </Badge>
               </div>
@@ -250,7 +248,7 @@ export function BilledRecordViewDialog({
                     <div className="rounded bg-green-50 border border-green-200 p-2 flex gap-2 mt-2">
                       <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0 mt-0.5" />
                       <p className="text-xs text-green-700 font-semibold">
-                        ✓ Payment fully settled. No pending amount.
+                        ✓ Payment fully settled. No due amount.
                       </p>
                     </div>
                   )}
@@ -259,7 +257,7 @@ export function BilledRecordViewDialog({
                     <div className="rounded bg-yellow-50 border border-yellow-200 p-2 flex gap-2 mt-2">
                       <AlertCircle className="h-4 w-4 text-yellow-600 flex-shrink-0 mt-0.5" />
                       <p className="text-xs text-yellow-700 font-semibold">
-                        ⚠ Partial payment received. Outstanding balance pending.
+                        ⚠ Partial payment received. Outstanding balance due.
                       </p>
                     </div>
                   )}

@@ -29,11 +29,11 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
   const [selectedAdvances, setSelectedAdvances] = useState<string[]>([])
   const [pendingDeductions, setPendingDeductions] = useState<StaffUsageDeduction[]>([])
   const [selectedDeductions, setSelectedDeductions] = useState<string[]>([])
-  
+
   const currentDate = new Date()
   const currentMonth = currentDate.getMonth() + 1
   const currentYear = currentDate.getFullYear()
-  
+
   const [formData, setFormData] = useState({
     staff_id: "",
     month: currentMonth.toString(),
@@ -57,12 +57,12 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
     if (formData.staff_id) {
       const staff = staffList.find((s) => s.id === formData.staff_id)
       setSelectedStaff(staff || null)
-      
+
       // Auto-load incentive from staff record
       if (staff) {
         setFormData(prev => ({ ...prev, incentive: (staff.incentive || 0).toString() }))
       }
-      
+
       // Load pending advances and deductions
       loadPendingAdvances(formData.staff_id)
       loadPendingDeductions(formData.staff_id)
@@ -106,6 +106,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
             reference_code,
             recovery_method,
             billing_status,
+            billing_method,
             return_status,
             total_value,
             final_bill_amount,
@@ -114,12 +115,14 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
             total_returned_value,
             total_paid_amount,
             remaining_due,
-            products:product_id (name)
+            status,
+            products(name)
           `)
           .eq("staff_id", staffId)
-          .eq("status", "approved")
+          .in("status", ["approved", "pending"])
           .neq("return_status", "full_return")
-          .or("recovery_method.eq.salary_deduction,billing_status.eq.BILLED"),
+          // Find records with salary deduction recovery OR marked as deducted in billing
+          .or("recovery_method.eq.salary_deduction,billing_method.eq.deducted"),
       ])
 
       if (existingRes.error) throw existingRes.error
@@ -130,12 +133,23 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
       const newDeductionRows = (usageRes.data || [])
         .filter((usage: any) => !existingUsageIds.has(usage.id))
         .map((usage: any) => {
-          const totalValue = usage.final_bill_amount ?? usage.total_value ?? 0
-          const advance = usage.advance_amount ?? 0
-          const returns = usage.total_return_value ?? usage.total_returned_value ?? 0
-          const paid = usage.total_paid_amount ?? 0
-          const remainingDue = usage.remaining_due ?? (totalValue - advance - returns - paid)
-          const deductionAmount = Math.max(0, remainingDue)
+          // Re-calculate the most accurate due amount
+          const totalValue = parseFloat(usage.final_bill_amount || usage.total_value || 0)
+          const advance = parseFloat(usage.advance_amount || 0)
+          const returns = parseFloat(usage.total_return_value || usage.total_returned_value || 0)
+          const paid = parseFloat(usage.total_paid_amount || 0)
+
+          // Fallback calculation
+          const calcDue = totalValue - advance - returns - paid
+          // HANDLE NEGATIVE VALUES: If DB has -155.00 but it's marked as 'deducted', 
+          // we treat it as a positive deduction of 155.00
+          const dbRemainingDue = Math.abs(parseFloat(usage.remaining_due || 0))
+
+          // If explicitly marked for deduction, we use the absolute value from DB if it exists,
+          // otherwise we use our calculated due amount.
+          const deductionAmount = Math.max(0, dbRemainingDue > 0 ? dbRemainingDue : calcDue)
+
+          console.log(`Deduction item ${usage.id}: total=${totalValue}, dbRemDue=${usage.remaining_due}, calcDue=${calcDue}, final=${deductionAmount}`)
 
           return {
             staff_id: staffId,
@@ -146,7 +160,10 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
             created_by: userId,
           }
         })
-        .filter((row) => row.deduction_amount > 0)
+        .filter((row: any) => row.deduction_amount > 0)
+
+      console.log("Salary Processing - Pending Deductions Found:", usageRes.data?.length || 0)
+      console.log("Salary Processing - New Deductions for DB:", newDeductionRows.length)
 
       if (newDeductionRows.length > 0) {
         const { error: insertError } = await supabase
@@ -170,10 +187,13 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
           .filter((row: any) => row.deduction_amount > 0)
 
         if (logRows.length > 0) {
-          await supabase
+          const { error: logError } = await supabase
             .from("staff_usage_deduction_log")
             .insert(logRows)
-            .catch((logErr) => console.error("Deduction log backfill error:", logErr))
+
+          if (logError) {
+            console.error("Deduction log backfill error:", logError)
+          }
         }
       }
 
@@ -186,7 +206,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
             staff_name,
             usage_date,
             purpose:reason,
-            products:product_id (name)
+            products(name)
           )
         `)
         .eq("staff_id", staffId)
@@ -231,7 +251,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
     const workingDays = parseInt(formData.working_days) || 0
     const leavesTaken = parseInt(formData.leaves_taken) || 0
     const presentDays = Math.max(0, workingDays - leavesTaken)
-    
+
     const perDaySalary = basicSalary / totalDays
     const grossSalary = perDaySalary * presentDays + incentive
 
@@ -602,7 +622,7 @@ export function SalaryProcessingForm({ staff, userId }: SalaryProcessingFormProp
                       <label htmlFor={`deduction-${deduction.id}`} className="cursor-pointer">
                         <div className="text-sm">
                           <div className="font-medium">
-                            {deduction.staff_usage?.products?.name || "Product"} - {formatINR(deduction.deduction_amount)}
+                            {deduction.staff_usage?.products?.[0]?.name || deduction.staff_usage?.products?.name || "Product"} - {formatINR(deduction.deduction_amount)}
                           </div>
                           <div className="text-xs text-red-700">
                             Date: {new Date(deduction.deduction_date).toLocaleDateString()} | Purpose: {deduction.staff_usage?.purpose || "-"}

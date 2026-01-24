@@ -21,10 +21,11 @@ export function StaffUsageProductBilling({
   readOnly = false,
 }: ProductBillingActionsProps) {
   const [productDetails, setProductDetails] = useState<ProductBillingStatus[]>(products)
+  const [partialQtys, setPartialQtys] = useState<Record<number, string>>({})
 
-  const handleMarkAsBilled = (productId: string) => {
-    const updated = productDetails.map(p => {
-      if (p.product_id === productId) {
+  const handleMarkAsBilled = (index: number) => {
+    const updated = productDetails.map((p, i) => {
+      if (i === index) {
         const quantityToBill = p.quantity_taken - p.quantity_returned - p.quantity_billed
         return {
           ...p,
@@ -40,34 +41,35 @@ export function StaffUsageProductBilling({
     onUpdate(updated)
   }
 
-  const handlePartialBilling = (productId: string, quantity: number) => {
-    const updated = productDetails.map(p => {
-      if (p.product_id === productId) {
+  const handlePartialBilling = (index: number, quantity: number) => {
+    const updated = productDetails.map((p, i) => {
+      if (i === index) {
         const maxBillable = p.quantity_taken - p.quantity_returned - p.quantity_billed
         const billedQty = Math.min(Math.max(0, quantity), maxBillable)
         const totalBilled = p.quantity_billed + billedQty
-        
+
         return {
           ...p,
           quantity_billed: totalBilled,
           billed_amount: totalBilled * p.unit_price,
-          status: totalBilled === p.quantity_taken 
-            ? "billed" as const 
-            : totalBilled > 0 
-            ? "partial" as const 
-            : "pending" as const,
+          status: totalBilled === p.quantity_taken
+            ? "billed" as const
+            : totalBilled > 0
+              ? "partial" as const
+              : "pending" as const,
           billed_date: billedQty > 0 ? new Date().toISOString() : p.billed_date,
         }
       }
       return p
     })
     setProductDetails(updated)
+    setPartialQtys(prev => ({ ...prev, [index]: "" }))
     onUpdate(updated)
   }
 
-  const handleMarkAsReturned = (productId: string) => {
-    const updated = productDetails.map(p => {
-      if (p.product_id === productId) {
+  const handleMarkAsReturned = (index: number) => {
+    const updated = productDetails.map((p, i) => {
+      if (i === index) {
         const quantityToReturn = p.quantity_taken - p.quantity_billed - p.quantity_returned
         return {
           ...p,
@@ -83,28 +85,29 @@ export function StaffUsageProductBilling({
     onUpdate(updated)
   }
 
-  const handlePartialReturn = (productId: string, quantity: number) => {
-    const updated = productDetails.map(p => {
-      if (p.product_id === productId) {
+  const handlePartialReturn = (index: number, quantity: number) => {
+    const updated = productDetails.map((p, i) => {
+      if (i === index) {
         const maxReturnable = p.quantity_taken - p.quantity_billed - p.quantity_returned
         const returnedQty = Math.min(Math.max(0, quantity), maxReturnable)
         const totalReturned = p.quantity_returned + returnedQty
-        
+
         return {
           ...p,
           quantity_returned: totalReturned,
           returned_value: totalReturned * p.unit_price,
-          status: totalReturned === p.quantity_taken 
+          status: totalReturned === p.quantity_taken
             ? "returned" as const
-            : totalReturned > 0 || p.quantity_billed > 0 
-            ? "partial" as const 
-            : "pending" as const,
+            : totalReturned > 0 || p.quantity_billed > 0
+              ? "partial" as const
+              : "pending" as const,
           return_date: returnedQty > 0 ? new Date().toISOString() : p.return_date,
         }
       }
       return p
     })
     setProductDetails(updated)
+    setPartialQtys(prev => ({ ...prev, [index]: "" }))
     onUpdate(updated)
   }
 
@@ -153,18 +156,19 @@ export function StaffUsageProductBilling({
               <TableHead className="text-center font-semibold">Returned</TableHead>
               <TableHead className="text-center font-semibold">Pending</TableHead>
               <TableHead className="text-right font-semibold">Unit Price</TableHead>
-              <TableHead className="text-center font-semibold">Status</TableHead>
-              {!readOnly && <TableHead className="text-center font-semibold">Actions</TableHead>}
+              <TableHead className="text-center font-semibold text-blue-600">Action Qty</TableHead>
+              <TableHead className="text-center font-semibold">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {productDetails.map((product) => {
+            {productDetails.map((product, index) => {
               const pendingQty = product.quantity_taken - product.quantity_billed - product.quantity_returned
               const canBill = pendingQty > 0
               const canReturn = pendingQty > 0
+              const actionQty = parseFloat(partialQtys[index] || "0") || 0
 
               return (
-                <TableRow key={product.product_id}>
+                <TableRow key={`${product.product_id}-${index}`}>
                   <TableCell className="font-medium">
                     {product.product_name}
                   </TableCell>
@@ -181,30 +185,61 @@ export function StaffUsageProductBilling({
                     </span>
                   </TableCell>
                   <TableCell className="text-right">{formatINR(product.unit_price)}</TableCell>
-                  <TableCell className="text-center">{getStatusBadge(product.status)}</TableCell>
+                  <TableCell className="text-center">
+                    <Input
+                      type="number"
+                      min="0"
+                      max={pendingQty}
+                      step="any"
+                      value={partialQtys[index] || ""}
+                      onChange={(e) => setPartialQtys({ ...partialQtys, [index]: e.target.value })}
+                      className="w-20 mx-auto h-8 text-center"
+                      disabled={readOnly || pendingQty <= 0}
+                    />
+                  </TableCell>
                   {!readOnly && (
                     <TableCell>
-                      <div className="flex items-center justify-center gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleMarkAsBilled(product.product_id)}
-                          disabled={!canBill}
-                          className="h-7 px-2 text-xs"
-                        >
-                          <Check className="h-3 w-3 mr-1" />
-                          Bill
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleMarkAsReturned(product.product_id)}
-                          disabled={!canReturn}
-                          className="h-7 px-2 text-xs"
-                        >
-                          <Undo2 className="h-3 w-3 mr-1" />
-                          Return
-                        </Button>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="default"
+                            onClick={() => handlePartialBilling(index, actionQty)}
+                            disabled={!canBill || actionQty <= 0 || actionQty > pendingQty}
+                            className="h-7 px-2 text-[10px] bg-green-600 hover:bg-green-700"
+                          >
+                            Bill Qty
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="default"
+                            onClick={() => handlePartialReturn(index, actionQty)}
+                            disabled={!canReturn || actionQty <= 0 || actionQty > pendingQty}
+                            className="h-7 px-2 text-[10px] bg-blue-600 hover:bg-blue-700"
+                          >
+                            Return Qty
+                          </Button>
+                        </div>
+                        <div className="flex items-center justify-center gap-1 mt-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleMarkAsBilled(index)}
+                            disabled={!canBill}
+                            className="h-6 px-2 text-[10px] border-green-200 hover:bg-green-50 text-green-700"
+                          >
+                            Bill All
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleMarkAsReturned(index)}
+                            disabled={!canReturn}
+                            className="h-6 px-2 text-[10px] border-blue-200 hover:bg-blue-50 text-blue-700"
+                          >
+                            Return All
+                          </Button>
+                        </div>
                       </div>
                     </TableCell>
                   )}
@@ -230,7 +265,7 @@ export function StaffUsageProductBilling({
           <div className="text-sm font-bold text-blue-700">{formatINR(totals.returnedValue)}</div>
         </div>
         <div>
-          <div className="text-xs text-slate-600 mb-1">Pending Amount</div>
+          <div className="text-xs text-slate-600 mb-1">Due Amount</div>
           <div className="text-sm font-bold text-yellow-700">{formatINR(totals.pendingAmount)}</div>
         </div>
       </div>

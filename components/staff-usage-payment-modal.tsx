@@ -23,6 +23,7 @@ import { IndianRupee } from "@/components/ui/rupee-icon"
 
 interface StaffUsagePaymentModalProps {
   staffUsageId: string
+  staffUsageIds?: string[]
   isOpen: boolean
   onClose: () => void
   staffUsageData?: {
@@ -37,6 +38,7 @@ interface StaffUsagePaymentModalProps {
 
 export function StaffUsagePaymentModal({
   staffUsageId,
+  staffUsageIds,
   isOpen,
   onClose,
   staffUsageData,
@@ -90,6 +92,7 @@ export function StaffUsagePaymentModal({
           payment_mode: paymentMode,
           reference_number: referenceNumber,
           notes,
+          item_ids: staffUsageIds || [staffUsageId],
         }),
       })
 

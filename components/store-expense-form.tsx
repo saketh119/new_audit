@@ -75,7 +75,7 @@ export function StoreExpenseForm({ onSuccess }: StoreExpenseFormProps) {
         const response = await fetch(
           `/api/store-expenses/advance?category=${formData.category}&for_month=${expenseMonth}`
         )
-        
+
         if (response.ok) {
           const data = await response.json()
           if (data.advance) {
@@ -102,7 +102,7 @@ export function StoreExpenseForm({ onSuccess }: StoreExpenseFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!formData.category || !formData.amount) {
       alert("Please fill in category and amount")
       return
@@ -208,26 +208,26 @@ export function StoreExpenseForm({ onSuccess }: StoreExpenseFormProps) {
             </div>
           </div>
 
-          {/* Advance Payment Card */}
-          {advancePayment && (
-            <Card className="bg-green-50 border-green-200">
-              <CardContent className="pt-6">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="h-5 w-5 text-green-600 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-green-800">Advance Payment Available</p>
-                    <p className="text-sm text-green-700 mt-1">
-                      ₹{advancePayment.amount.toLocaleString()} was paid in advance for this category on{' '}
-                      {new Date(advancePayment.payment_date).toLocaleDateString('en-IN', { 
-                        day: 'numeric', 
-                        month: 'long', 
-                        year: 'numeric' 
-                      })}
-                    </p>
-                  </div>
+          {/* Advance Payment Amount Field - Always visible when category selected */}
+          {formData.category && formData.expense_date && (
+            <div className="p-4 rounded-lg border-2 bg-slate-50">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-slate-700">Advance Paid for this Month & Category</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {new Date(formData.expense_date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} • {EXPENSE_CATEGORIES.find(c => c.value === formData.category)?.label}
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
+                <div className={`text-2xl font-bold ${advancePayment ? 'text-green-600' : 'text-slate-400'}`}>
+                  ₹{advancePayment ? advancePayment.amount.toLocaleString() : '0'}
+                </div>
+              </div>
+              {advancePayment && (
+                <p className="text-xs text-green-600 mt-2">
+                  Paid on {new Date(advancePayment.payment_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </p>
+              )}
+            </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

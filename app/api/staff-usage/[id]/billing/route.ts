@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { revalidatePath } from "next/cache"
 
 export async function POST(
   request: NextRequest,
@@ -17,12 +18,19 @@ export async function POST(
     }
 
     const body = await request.json()
-    const { 
-      billing_status, 
-      invoice_number, 
+    const {
+      billing_status,
+      invoice_number,
       billed_at,
-      product_billing_details // Array of product-level billing info
+      product_billing_details, // Array of product-level billing info
+      item_ids // Array of all item IDs in the group
     } = body
+
+    // Get all IDs to update (use item_ids if provided, otherwise just the single id)
+    const idsToUpdate: string[] = item_ids && Array.isArray(item_ids) && item_ids.length > 0
+      ? item_ids
+      : [id]
+
 
     // Validate billing status (new values: BILLED, PARTIAL_BILLED)
     if (!["BILLED", "PARTIAL_BILLED", "billed", "deducted"].includes(billing_status)) {
@@ -50,7 +58,7 @@ export async function POST(
     // Calculate totals based on product billing details
     let totalBilledAmount = 0
     let totalReturnedValue = 0
-    
+
     if (product_billing_details && Array.isArray(product_billing_details)) {
       totalBilledAmount = product_billing_details.reduce(
         (sum: number, item: any) => sum + (item.billed_amount || 0),
@@ -64,11 +72,11 @@ export async function POST(
 
     // Update staff_usage record with new billing status
     const updateData: any = {
-      billing_status: billing_status === "billed" || billing_status === "deducted" 
-        ? "BILLED" 
+      billing_status: billing_status === "billed" || billing_status === "deducted"
+        ? "BILLED"
         : billing_status,
-      billed_date: billing_status === "BILLED" || billing_status === "billed" 
-        ? new Date().toISOString() 
+      billed_date: billing_status === "BILLED" || billing_status === "billed"
+        ? new Date().toISOString()
         : null,
       billing_method: billing_status === "deducted" ? "deducted" : (billing_status === "billed" ? "paid" : null),
       billed_at: billed_at ? new Date(billed_at) : new Date().toISOString(),
@@ -84,13 +92,13 @@ export async function POST(
       updateData.product_billing_details = product_billing_details
       updateData.total_billed_amount = totalBilledAmount
       updateData.total_returned_value = totalReturnedValue
-      
+
       // Recalculate final bill amount
       const totalValue = staffUsage.total_value || 0
       const advanceAmount = staffUsage.advance_amount || 0
       const finalBill = totalValue - totalReturnedValue - advanceAmount
       const remainingDue = finalBill - totalBilledAmount
-      
+
       updateData.final_bill_amount = Math.max(0, finalBill)
       updateData.remaining_due = remainingDue
     }
@@ -98,7 +106,7 @@ export async function POST(
     const { data: updated, error } = await supabase
       .from("staff_usage")
       .update(updateData)
-      .eq("id", id)
+      .in("id", idsToUpdate)
       .select()
 
     if (error) {
@@ -119,25 +127,25 @@ export async function POST(
         .maybeSingle()
 
       if (!existingDeduction) {
-      const finalBill = staffUsage.final_bill_amount || staffUsage.total_value || 0
-      const paidAmount = staffUsage.total_paid_amount || 0
-      const deductionAmount = Math.max(0, finalBill - paidAmount) // Use remaining due
-      
-      const { error: deductionError } = await supabase
-        .from("staff_usage_deductions")
-        .insert({
-          staff_id: staffUsage.staff_id,
-          staff_usage_id: id,
-          deduction_amount: deductionAmount,
-          deduction_date: new Date().toISOString().split('T')[0],
-          status: "pending",
-          created_by: user.id,
-        })
+        const finalBill = staffUsage.final_bill_amount || staffUsage.total_value || 0
+        const paidAmount = staffUsage.total_paid_amount || 0
+        const deductionAmount = Math.max(0, finalBill - paidAmount) // Use remaining due
 
-      if (deductionError) {
-        console.error("Deduction record error:", deductionError)
-        // Don't fail the entire operation, just log the error
-      }
+        const { error: deductionError } = await supabase
+          .from("staff_usage_deductions")
+          .insert({
+            staff_id: staffUsage.staff_id,
+            staff_usage_id: id,
+            deduction_amount: deductionAmount,
+            deduction_date: new Date().toISOString().split('T')[0],
+            status: "pending",
+            created_by: user.id,
+          })
+
+        if (deductionError) {
+          console.error("Deduction record error:", deductionError)
+          // Don't fail the entire operation, just log the error
+        }
 
         // Log the deduction intent for audit/visibility
         const productNames = Array.isArray(staffUsage.product_billing_details)
@@ -146,7 +154,7 @@ export async function POST(
             ? [staffUsage.products.name]
             : []
 
-        await supabase
+        const { error: logError } = await supabase
           .from("staff_usage_deduction_log")
           .insert({
             staff_usage_id: id,
@@ -157,18 +165,21 @@ export async function POST(
             source: "billing_deduction",
             created_by: user.id,
           })
-          .catch((logErr) => {
-            console.error("Deduction log error:", logErr)
-          })
+
+        if (logError) {
+          console.error("Deduction log error:", logError)
+        }
       }
     }
 
-    const statusMessage = 
+    const statusMessage =
       billing_status === "BILLED" || billing_status === "billed"
         ? "Marked as billed successfully"
         : billing_status === "PARTIAL_BILLED"
-        ? "Partial billing recorded successfully"
-        : "Marked for salary deduction successfully"
+          ? "Partial billing recorded successfully"
+          : "Marked for salary deduction successfully"
+
+    revalidatePath("/dashboard/manage-stock")
 
     return NextResponse.json(
       {

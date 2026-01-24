@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase/client"
 import type { Product } from "@/lib/types"
@@ -19,16 +19,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { 
-  Search, 
-  User, 
-  Phone, 
-  Package, 
-  Calendar, 
-  AlertCircle, 
-  CheckCircle2, 
-  X, 
-  Plus, 
+import {
+  Search,
+  User,
+  Phone,
+  Package,
+  Calendar,
+  AlertCircle,
+  CheckCircle2,
+  X,
+  Plus,
   Minus,
   Trash2,
   UserPlus,
@@ -73,19 +73,19 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
   const productSearchRef = useRef<HTMLInputElement>(null)
   const customerSearchRef = useRef<HTMLInputElement>(null)
   const barcodeInputRef = useRef<HTMLInputElement>(null)
-  
+
   // State Management
   const [isLoading, setIsLoading] = useState(false)
   const [showNewCustomerDialog, setShowNewCustomerDialog] = useState(false)
   const [showPaymentDialog, setShowPaymentDialog] = useState(false)
   const [showLimitWarning, setShowLimitWarning] = useState(false)
-  
+
   // Customer State
   const [customerSearch, setCustomerSearch] = useState("")
   const [customers, setCustomers] = useState<Customer[]>([])
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
-  
+
   // New Customer Form
   const [newCustomer, setNewCustomer] = useState({
     name: "",
@@ -93,17 +93,17 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
     customerId: "",
     uplineName: ""
   })
-  
+
   // Product State
   const [productSearch, setProductSearch] = useState("")
   const [showProductDropdown, setShowProductDropdown] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [lineItems, setLineItems] = useState<LineItem[]>([])
-  
+
   // Barcode State
   const [barcodeValue, setBarcodeValue] = useState("")
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false)
-  
+
   // Form Data
   const [formData, setFormData] = useState({
     staffName: "",
@@ -111,10 +111,12 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
     billDueDate: "",
     notes: ""
   })
-  
+
   // Payment State
   const [paymentModes, setPaymentModes] = useState<PaymentMode[]>([])
   const [advanceAmount, setAdvanceAmount] = useState<number>(0)
+  const [cashInputValue, setCashInputValue] = useState("")
+  const [upiInputValue, setUpiInputValue] = useState("")
 
   // Filtered Products for Search
   const filteredProducts = products.filter(p => {
@@ -202,7 +204,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
         ...data,
         total_unbilled_value: 0
       })
-      
+
       setNewCustomer({ name: "", mobile: "", customerId: "", uplineName: "" })
       setShowNewCustomerDialog(false)
       toast.success("Customer created successfully")
@@ -214,7 +216,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
   // Handle Product Selection
   const handleSelectProduct = (product: Product) => {
     const existingItem = lineItems.find(item => item.product.id === product.id)
-    
+
     if (existingItem) {
       // Increase quantity if already exists
       setLineItems(lineItems.map(item =>
@@ -230,11 +232,11 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
         quantity: 1
       }])
     }
-    
+
     setProductSearch("")
     setShowProductDropdown(false)
     setHighlightedIndex(0)
-    
+
     // Focus back to search
     setTimeout(() => productSearchRef.current?.focus(), 100)
   }
@@ -246,7 +248,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
-        setHighlightedIndex(prev => 
+        setHighlightedIndex(prev =>
           prev < filteredProducts.length - 1 ? prev + 1 : prev
         )
         break
@@ -289,7 +291,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
     const barcode = barcodeValue.trim()
     if (!barcode) return
 
-    const product = products.find(p => 
+    const product = products.find(p =>
       p.product_code?.toLowerCase() === barcode.toLowerCase() ||
       p.barcode === barcode
     )
@@ -323,7 +325,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
   // Add Payment Mode
   const addPaymentMode = (type: 'cash' | 'upi', amount: number) => {
     if (amount <= 0) return
-    
+
     const existingMode = paymentModes.find(pm => pm.type === type)
     if (existingMode) {
       setPaymentModes(paymentModes.map(pm =>
@@ -389,7 +391,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
       console.log("Line items:", lineItems)
       console.log("Form data:", formData)
       console.log("Totals:", totals)
-      
+
       const referenceNumber = `UB-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
       console.log("Generated reference number:", referenceNumber)
 
@@ -407,7 +409,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
         total_value: totals.value,
         total_bill_value: totals.value,
         advance_amount: totals.advance,
-        amount_paid: totals.advance,
+        amount_paid: 0,  // amount_paid is for additional payments AFTER the initial advance
         remaining_due: totals.due,
         billing_status: "pending",
         notes: formData.notes || null,
@@ -466,7 +468,12 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
 
       console.log("Submission successful! Redirecting...")
       toast.success("Entry created successfully")
-      setTimeout(() => router.push("/dashboard/manage-stock?tab=unbilled"), 1500)
+
+      // Delay navigation to allow the user to see the success toast
+      setTimeout(() => {
+        router.push("/dashboard/manage-stock?tab=unbilled")
+        router.refresh()
+      }, 1500)
     } catch (err: any) {
       console.error("Submission error:", err)
       console.error("Error details:", JSON.stringify(err, null, 2))
@@ -476,7 +483,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="bg-slate-50">
       {/* Header */}
       <div className="bg-white border-b shadow-sm sticky top-0 z-40">
         <div className="max-w-[1600px] mx-auto px-4 py-3">
@@ -542,9 +549,8 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                         ))}
                       </select>
                     ) : (
-                      <div className={`mt-1 p-3 rounded-lg border ${
-                        exceedsLimit ? "bg-red-50 border-red-200" : "bg-green-50 border-green-200"
-                      }`}>
+                      <div className={`mt-1 p-3 rounded-lg border ${exceedsLimit ? "bg-red-50 border-red-200" : "bg-green-50 border-green-200"
+                        }`}>
                         <div className="flex items-start justify-between">
                           <div>
                             <p className="font-medium text-slate-900">{selectedCustomer.name}</p>
@@ -555,9 +561,8 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                           </div>
                           <div className="flex items-center gap-2">
                             <div className="text-right">
-                              <p className={`font-bold ${
-                                exceedsLimit ? "text-red-700" : "text-green-700"
-                              }`}>
+                              <p className={`font-bold ${exceedsLimit ? "text-red-700" : "text-green-700"
+                                }`}>
                                 {formatINR(Math.max(0, remainingLimit))}
                               </p>
                               <p className="text-xs text-slate-500">Remaining</p>
@@ -579,7 +584,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                       </div>
                     )}
                   </div>
-                  
+
                   <Button
                     type="button"
                     variant="outline"
@@ -629,7 +634,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                       />
                     )}
                   </div>
-                  
+
                   <div>
                     <Label className="text-sm">Given Date <span className="text-red-600">*</span></Label>
                     <Input
@@ -690,9 +695,8 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                             key={product.id}
                             type="button"
                             onClick={() => handleSelectProduct(product)}
-                            className={`w-full text-left p-3 border-b last:border-b-0 transition-colors ${
-                              index === highlightedIndex ? "bg-blue-50" : "hover:bg-slate-50"
-                            }`}
+                            className={`w-full text-left p-3 border-b last:border-b-0 transition-colors ${index === highlightedIndex ? "bg-blue-50" : "hover:bg-slate-50"
+                              }`}
                           >
                             <div className="font-medium">{product.name}</div>
                             <div className="text-xs text-slate-500 flex gap-3 mt-1">
@@ -833,117 +837,119 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
           </div>
 
           {/* RIGHT SIDE - Cart & Summary */}
-          <div className="col-span-4 space-y-4">
-            {/* Summary Card */}
-            <Card className="sticky top-20">
-              <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 pb-3">
-                <CardTitle className="text-base">Order Summary</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 pt-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-600">Total Items</span>
-                    <span className="font-semibold">{totals.items}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-600">Total Quantity</span>
-                    <span className="font-semibold">{totals.quantity}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-600">Total PV</span>
-                    <span className="font-semibold text-purple-600">{totals.pv.toFixed(2)}</span>
-                  </div>
-                  
-                  <Separator />
-                  
-                  <div className="flex justify-between">
-                    <span className="font-medium">Total Value</span>
-                    <span className="text-lg font-bold text-blue-600">{formatINR(totals.value)}</span>
-                  </div>
-                </div>
-
-                <Separator />
-
-                {/* Payment Section */}
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <Label className="text-sm">Advance Payment</Label>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowPaymentDialog(true)}
-                      className="gap-2 h-7 text-xs"
-                    >
-                      <CreditCard className="h-3 w-3" />
-                      Add Payment
-                    </Button>
-                  </div>
-
-                  {paymentModes.length > 0 && (
-                    <div className="space-y-1">
-                      {paymentModes.map((pm, index) => (
-                        <div key={index} className="flex justify-between items-center text-xs bg-slate-50 p-2 rounded">
-                          <div className="flex items-center gap-2">
-                            {pm.type === 'cash' ? (
-                              <Banknote className="h-3 w-3 text-green-600" />
-                            ) : (
-                              <Smartphone className="h-3 w-3 text-blue-600" />
-                            )}
-                            <span className="capitalize">{pm.type}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold">{formatINR(pm.amount)}</span>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setPaymentModes(paymentModes.filter((_, i) => i !== index))}
-                              className="h-5 w-5 p-0"
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
+          <div className="col-span-4 lg:col-span-4">
+            <div className="sticky top-24 space-y-4">
+              {/* Summary Card */}
+              <Card>
+                <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 pb-3">
+                  <CardTitle className="text-base">Order Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Total Items</span>
+                      <span className="font-semibold">{totals.items}</span>
                     </div>
-                  )}
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Total Quantity</span>
+                      <span className="font-semibold">{totals.quantity}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Total PV</span>
+                      <span className="font-semibold text-purple-600">{totals.pv.toFixed(2)}</span>
+                    </div>
 
-                  <div className="flex justify-between items-center p-2 bg-amber-50 rounded">
-                    <span className="text-sm font-medium">Advance Received</span>
-                    <span className="text-lg font-bold text-amber-700">{formatINR(totals.advance)}</span>
+                    <Separator />
+
+                    <div className="flex justify-between">
+                      <span className="font-medium">Total Value</span>
+                      <span className="text-lg font-bold text-blue-600">{formatINR(totals.value)}</span>
+                    </div>
                   </div>
-                  
-                  <div className="flex justify-between items-center p-2 bg-green-50 rounded">
-                    <span className="text-sm font-medium">Remaining Due</span>
-                    <span className="text-lg font-bold text-green-700">{formatINR(totals.due)}</span>
+
+                  <Separator />
+
+                  {/* Payment Section */}
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <Label className="text-sm">Advance Payment</Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowPaymentDialog(true)}
+                        className="gap-2 h-7 text-xs"
+                      >
+                        <CreditCard className="h-3 w-3" />
+                        Add Payment
+                      </Button>
+                    </div>
+
+                    {paymentModes.length > 0 && (
+                      <div className="space-y-1">
+                        {paymentModes.map((pm, index) => (
+                          <div key={index} className="flex justify-between items-center text-xs bg-slate-50 p-2 rounded">
+                            <div className="flex items-center gap-2">
+                              {pm.type === 'cash' ? (
+                                <Banknote className="h-3 w-3 text-green-600" />
+                              ) : (
+                                <Smartphone className="h-3 w-3 text-blue-600" />
+                              )}
+                              <span className="capitalize">{pm.type}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold">{formatINR(pm.amount)}</span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setPaymentModes(paymentModes.filter((_, i) => i !== index))}
+                                className="h-5 w-5 p-0"
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex justify-between items-center p-2 bg-amber-50 rounded">
+                      <span className="text-sm font-medium">Advance Received</span>
+                      <span className="text-lg font-bold text-amber-700">{formatINR(totals.advance)}</span>
+                    </div>
+
+                    <div className="flex justify-between items-center p-2 bg-green-50 rounded">
+                      <span className="text-sm font-medium">Remaining Due</span>
+                      <span className="text-lg font-bold text-green-700">{formatINR(totals.due)}</span>
+                    </div>
                   </div>
-                </div>
 
-                <Separator />
+                  <Separator />
 
-                {/* Notes */}
-                <div>
-                  <Label className="text-sm">Notes (Optional)</Label>
-                  <Textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Additional notes..."
-                    rows={3}
-                    className="mt-1 text-sm"
-                  />
-                </div>
+                  {/* Notes */}
+                  <div>
+                    <Label className="text-sm">Notes (Optional)</Label>
+                    <Textarea
+                      value={formData.notes}
+                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                      placeholder="Additional notes..."
+                      rows={3}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
 
-                {/* Submit Button */}
-                <Button
-                  type="submit"
-                  disabled={isLoading || lineItems.length === 0 || !selectedCustomer || !formData.staffName}
-                  className="w-full h-12 text-base font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-                >
-                  {isLoading ? "Creating Entry..." : "Create Entry"}
-                </Button>
-              </CardContent>
-            </Card>
+                  {/* Submit Button */}
+                  <Button
+                    type="submit"
+                    disabled={isLoading || lineItems.length === 0 || !selectedCustomer || !formData.staffName}
+                    className="w-full h-12 text-base font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                  >
+                    {isLoading ? "Creating Entry..." : "Create Entry"}
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
       </form>
@@ -960,7 +966,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
               Create a new customer that will be reusable for future entries
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-5 py-4 px-6">
             <div>
               <Label className="text-sm font-medium mb-2 block">Customer Name <span className="text-red-600">*</span></Label>
@@ -971,7 +977,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                 className="h-10 border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
               />
             </div>
-            
+
             <div>
               <Label className="text-sm font-medium mb-2 block">Mobile Number <span className="text-red-600">*</span></Label>
               <Input
@@ -982,7 +988,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                 className="h-10 border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
               />
             </div>
-            
+
             <div>
               <Label className="text-sm font-medium mb-2 block">Customer ID (Optional)</Label>
               <Input
@@ -992,7 +998,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                 className="h-10 border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
               />
             </div>
-            
+
             <div>
               <Label className="text-sm font-medium mb-2 block">Upline / Distributor Name <span className="text-red-600">*</span></Label>
               <Input
@@ -1005,8 +1011,8 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
           </div>
 
           <DialogFooter className="px-6">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => {
                 setShowNewCustomerDialog(false)
                 setNewCustomer({ name: "", mobile: "", customerId: "", uplineName: "" })
@@ -1027,68 +1033,129 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-green-600" />
-              Add Payment
+              Add Advance Payment
             </DialogTitle>
             <DialogDescription>
-              You can add multiple payment modes (Cash + UPI)
+              Add advance amount received from customer (Cash + UPI)
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4 py-4">
-            {['cash', 'upi'].map((type) => {
-              const [inputValue, setInputValue] = React.useState('')
-              
-              return (
-                <div key={type} className="p-4 border rounded-lg">
-                  <div className="flex items-center gap-2 mb-2">
-                    {type === 'cash' ? (
-                      <Banknote className="h-5 w-5 text-green-600" />
-                    ) : (
-                      <Smartphone className="h-5 w-5 text-blue-600" />
-                    )}
-                    <Label className="text-base capitalize">{type}</Label>
-                  </div>
-                  <div className="flex gap-2">
-                    <Input
-                      type="number"
-                      step="0.01"
-                      placeholder="Enter amount"
-                      value={inputValue}
-                      onChange={(e) => setInputValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          const amount = parseFloat(inputValue)
-                          if (amount > 0) {
-                            addPaymentMode(type as 'cash' | 'upi', amount)
-                            setInputValue('')
-                            toast.success(`${type.toUpperCase()} payment added`)
-                          }
-                        }
-                      }}
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        const amount = parseFloat(inputValue)
-                        if (amount > 0) {
-                          addPaymentMode(type as 'cash' | 'upi', amount)
-                          setInputValue('')
-                          toast.success(`${type.toUpperCase()} payment added`)
-                        } else {
-                          toast.error('Please enter a valid amount')
-                        }
-                      }}
-                      className="gap-1"
-                    >
-                      <Plus className="h-4 w-4" />
-                      Add
-                    </Button>
+            {/* Cash Payment */}
+            <div className="p-4 border rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <Banknote className="h-5 w-5 text-green-600" />
+                <Label className="text-base">Cash</Label>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  step="1"
+                  min="0"
+                  placeholder="Enter cash amount"
+                  value={cashInputValue}
+                  onChange={(e) => setCashInputValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      const amount = parseFloat(cashInputValue)
+                      if (amount > 0) {
+                        addPaymentMode('cash', amount)
+                        setCashInputValue('')
+                        toast.success('Cash payment added')
+                      }
+                    }
+                  }}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  onClick={() => {
+                    const amount = parseFloat(cashInputValue || '0')
+                    if (amount > 0) {
+                      addPaymentMode('cash', amount)
+                      setCashInputValue('')
+                      toast.success('Cash payment added')
+                    } else {
+                      toast.error('Please enter a valid amount')
+                    }
+                  }}
+                  className="gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add
+                </Button>
+              </div>
+            </div>
+
+            {/* UPI Payment */}
+            <div className="p-4 border rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <Smartphone className="h-5 w-5 text-blue-600" />
+                <Label className="text-base">UPI</Label>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  step="1"
+                  min="0"
+                  placeholder="Enter UPI amount"
+                  value={upiInputValue}
+                  onChange={(e) => setUpiInputValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      const amount = parseFloat(upiInputValue)
+                      if (amount > 0) {
+                        addPaymentMode('upi', amount)
+                        setUpiInputValue('')
+                        toast.success('UPI payment added')
+                      }
+                    }
+                  }}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  onClick={() => {
+                    const amount = parseFloat(upiInputValue || '0')
+                    if (amount > 0) {
+                      addPaymentMode('upi', amount)
+                      setUpiInputValue('')
+                      toast.success('UPI payment added')
+                    } else {
+                      toast.error('Please enter a valid amount')
+                    }
+                  }}
+                  className="gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add
+                </Button>
+              </div>
+            </div>
+
+            {/* Show current payments in dialog */}
+            {paymentModes.length > 0 && (
+              <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                <p className="text-sm font-medium text-green-800 mb-2">Added Payments:</p>
+                <div className="space-y-1">
+                  {paymentModes.map((pm, index) => (
+                    <div key={index} className="flex justify-between text-sm">
+                      <span className="capitalize flex items-center gap-2">
+                        {pm.type === 'cash' ? <Banknote className="h-3 w-3" /> : <Smartphone className="h-3 w-3" />}
+                        {pm.type}
+                      </span>
+                      <span className="font-semibold">{formatINR(pm.amount)}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between text-sm font-bold pt-2 border-t border-green-300 mt-2">
+                    <span>Total Advance</span>
+                    <span className="text-green-700">{formatINR(advanceAmount)}</span>
                   </div>
                 </div>
-              )
-            })}
+              </div>
+            )}
           </div>
 
           <DialogFooter>
@@ -1111,7 +1178,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
               This transaction will exceed the customer's credit limit. Do you want to proceed?
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-3 py-4">
             {selectedCustomer && (
               <div className="grid grid-cols-2 gap-4 text-sm">
@@ -1136,8 +1203,8 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
           </div>
 
           <DialogFooter className="gap-2">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => {
                 setShowLimitWarning(false)
                 setIsLoading(false)
@@ -1145,7 +1212,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
             >
               Cancel
             </Button>
-            <Button 
+            <Button
               variant="destructive"
               onClick={() => {
                 setShowLimitWarning(false)

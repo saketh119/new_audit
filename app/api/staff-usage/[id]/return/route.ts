@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { revalidatePath } from "next/cache"
 
 export async function POST(
   request: NextRequest,
@@ -24,14 +25,19 @@ export async function POST(
       return_status,
       return_notes,
       return_date,
-      product_billing_details, // Updated product-level details with returns
+      product_billing_details,
+      item_ids,
     } = body
 
-    // Fetch current staff_usage record
+    const idsToUpdate = item_ids && Array.isArray(item_ids) && item_ids.length > 0
+      ? item_ids
+      : [id]
+
+    // Fetch current staff_usage record (from any of the IDs to get aggregate status)
     const { data: staffUsage, error: fetchError } = await supabase
       .from("staff_usage")
       .select("*")
-      .eq("id", id)
+      .eq("id", idsToUpdate[0])
       .single()
 
     if (fetchError || !staffUsage) {
@@ -43,25 +49,32 @@ export async function POST(
 
     // Determine new billing status based on return
     let newBillingStatus = staffUsage.billing_status || "PENDING"
-    
+
     // If all products returned, status becomes RETURN
     const allReturned = product_billing_details?.every(
       (item: any) => item.quantity_returned === item.quantity_taken
     )
-    
+
     // If some products billed and some returned, status becomes PARTIAL_BILLED
     const someBilled = product_billing_details?.some((item: any) => item.quantity_billed > 0)
     const someReturned = product_billing_details?.some((item: any) => item.quantity_returned > 0)
-    
+
     if (allReturned) {
       newBillingStatus = "RETURN"
     } else if (someBilled && someReturned) {
       newBillingStatus = "PARTIAL_BILLED"
     }
 
-    // Calculate final amounts
-    const finalBill = await calculateFinalBill(supabase, id, total_return_value)
-    const remainingDue = await calculateRemainingDue(supabase, id, total_return_value)
+    // Calculate final amounts inline (functions were not defined)
+    const totalValue = staffUsage.total_value || 0
+    const advanceAmount = staffUsage.advance_amount || 0
+    const totalPaid = staffUsage.total_paid_amount || 0
+    const existingReturnValue = staffUsage.total_return_value || 0
+
+    // Final bill = total value - returns - advance
+    const finalBill = Math.max(0, totalValue - total_return_value - advanceAmount)
+    // Remaining due = final bill - what's been paid
+    const remainingDue = Math.max(0, finalBill - totalPaid)
 
     // Update staff_usage record
     const updateData: any = {
@@ -81,10 +94,10 @@ export async function POST(
       updateData.total_returned_value = total_return_value
     }
 
-        const { data: updated, error } = await supabase
+    const { data: updated, error } = await supabase
       .from("staff_usage")
       .update(updateData)
-      .eq("id", id)
+      .in("id", idsToUpdate)
       .select()
 
     if (error) {
@@ -112,6 +125,8 @@ export async function POST(
     if (insertError) {
       console.error("Insert error:", insertError)
     }
+
+    revalidatePath("/dashboard/manage-stock")
 
     return NextResponse.json(
       { data: updated, message: "Return processed successfully" },

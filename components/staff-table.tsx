@@ -29,7 +29,7 @@ export function StaffTable({ data, isManager }: StaffTableProps) {
       staff.designation.toLowerCase().includes(search.toLowerCase()) ||
       staff.department?.toLowerCase().includes(search.toLowerCase())
 
-    const matchesActive = 
+    const matchesActive =
       filterActive === "all" ||
       (filterActive === "active" && staff.is_active) ||
       (filterActive === "inactive" && !staff.is_active)
@@ -39,7 +39,7 @@ export function StaffTable({ data, isManager }: StaffTableProps) {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this staff member? This will also delete all related salary records.")) return
-    
+
     setDeletingId(id)
     try {
       const response = await fetch(`/api/salary/staff/${id}`, {
@@ -75,11 +75,10 @@ export function StaffTable({ data, isManager }: StaffTableProps) {
             <button
               key={filter}
               onClick={() => setFilterActive(filter as any)}
-              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                filterActive === filter
+              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${filterActive === filter
                   ? "bg-slate-900 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
+                }`}
             >
               {filter.charAt(0).toUpperCase() + filter.slice(1)}
             </button>
@@ -87,95 +86,95 @@ export function StaffTable({ data, isManager }: StaffTableProps) {
         </div>
       </div>
 
-      <div className="rounded-md border max-h-[320px] overflow-x-scroll overflow-y-scroll w-full">
-        <div style={{ minWidth: '1800px' }}>
+      <div className="rounded-md border max-h-[320px] overflow-x-auto overflow-y-scroll w-full">
+        <div style={{ minWidth: '900px' }}>
           <Table className="overflow-visible">
             <TableHeader>
-            <TableRow>
-              <TableHead>Employee</TableHead>
-              <TableHead>Designation</TableHead>
-              <TableHead>Department</TableHead>
-              <TableHead>Joining Date</TableHead>
-              <TableHead className="text-right">Basic Salary</TableHead>
-              <TableHead className="text-right">Monthly Salary</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-center w-28">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center text-slate-500 py-8">
-                  No staff members found
-                </TableCell>
+                <TableHead>Employee</TableHead>
+                <TableHead>Designation</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>Joining Date</TableHead>
+                <TableHead className="text-right">Basic Salary</TableHead>
+                <TableHead className="text-right">Monthly Salary</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-center w-28">Actions</TableHead>
               </TableRow>
-            ) : (
-              filtered.map((staff) => (
-                <TableRow key={staff.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 text-slate-400" />
-                      <div>
-                        <div>{staff.name}</div>
-                        {staff.employee_code && (
-                          <div className="text-xs text-slate-500">{staff.employee_code}</div>
-                        )}
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center text-slate-500 py-8">
+                    No staff members found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map((staff) => (
+                  <TableRow key={staff.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        <User className="h-4 w-4 text-slate-400" />
+                        <div>
+                          <div>{staff.name}</div>
+                          {staff.employee_code && (
+                            <div className="text-xs text-slate-500">{staff.employee_code}</div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>{staff.designation}</TableCell>
-                  <TableCell>
-                    <span className="text-slate-600">{staff.department || "—"}</span>
-                  </TableCell>
-                  <TableCell>{new Date(staff.joining_date).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-right">{formatINR(staff.basic_salary)}</TableCell>
-                  <TableCell className="text-right font-semibold">{formatINR(staff.monthly_salary)}</TableCell>
-                  <TableCell>
-                    {staff.is_active ? (
-                      <Badge className="bg-green-500">Active</Badge>
-                    ) : (
-                      <Badge variant="secondary">Inactive</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex items-center justify-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setViewingStaff(staff)}
-                        className="hover:bg-slate-100"
-                      >
-                        <Eye className="h-4 w-4 text-slate-600" />
-                      </Button>
-                      {isManager && (
-                        <>
-                          <Link href={`/dashboard/salary/staff/${staff.id}/edit`}>
+                    </TableCell>
+                    <TableCell>{staff.designation}</TableCell>
+                    <TableCell>
+                      <span className="text-slate-600">{staff.department || "—"}</span>
+                    </TableCell>
+                    <TableCell>{new Date(staff.joining_date).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-right">{formatINR(staff.basic_salary)}</TableCell>
+                    <TableCell className="text-right font-semibold">{formatINR(staff.monthly_salary)}</TableCell>
+                    <TableCell>
+                      {staff.is_active ? (
+                        <Badge className="bg-green-500">Active</Badge>
+                      ) : (
+                        <Badge variant="secondary">Inactive</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setViewingStaff(staff)}
+                          className="hover:bg-slate-100"
+                        >
+                          <Eye className="h-4 w-4 text-slate-600" />
+                        </Button>
+                        {isManager && (
+                          <>
+                            <Link href={`/dashboard/salary/staff/${staff.id}/edit`}>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="hover:bg-blue-50"
+                              >
+                                <Edit className="h-4 w-4 text-blue-500" />
+                              </Button>
+                            </Link>
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="hover:bg-blue-50"
+                              onClick={() => handleDelete(staff.id)}
+                              disabled={deletingId === staff.id}
+                              className="hover:bg-red-50"
                             >
-                              <Edit className="h-4 w-4 text-blue-500" />
+                              <Trash2 className="h-4 w-4 text-red-500" />
                             </Button>
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(staff.id)}
-                            disabled={deletingId === staff.id}
-                            className="hover:bg-red-50"
-                          >
-                            <Trash2 className="h-4 w-4 text-red-500" />
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -192,7 +191,7 @@ export function StaffTable({ data, isManager }: StaffTableProps) {
               Staff Details
             </DialogTitle>
           </DialogHeader>
-          
+
           {viewingStaff && (
             <div className="space-y-4">
               {/* Basic Info */}

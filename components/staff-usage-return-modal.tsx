@@ -24,6 +24,7 @@ import type { StaffUsage } from "@/lib/types"
 
 interface StaffUsageReturnModalProps {
   staffUsageId: string
+  staffUsageIds?: string[]
   isOpen: boolean
   onClose: () => void
   staffUsageData?: StaffUsage & {
@@ -41,6 +42,7 @@ interface StaffUsageReturnModalProps {
 
 export function StaffUsageReturnModal({
   staffUsageId,
+  staffUsageIds,
   isOpen,
   onClose,
   staffUsageData,
@@ -51,30 +53,31 @@ export function StaffUsageReturnModal({
   const [isLoading, setIsLoading] = useState(false)
 
   // Parse items from staffUsageData
-  const baseQuantity = staffUsageData?.quantity ?? 1
-  const baseUnitPrice = staffUsageData?.unit_price ?? 0
+  // First check if products is an array with individual quantities/prices per item
   const products = staffUsageData?.products
 
   const items = Array.isArray(products)
-    ? products.map((p) => ({
-        id: p.id,
-        product_id: p.id,
-        product_name: p.name,
-        quantity: baseQuantity,
-        unit_price: baseUnitPrice,
-        unit: p.unit,
-      }))
+    ? products.map((p: any) => ({
+      id: p.id,
+      product_id: p.id,
+      product_name: p.name,
+      // Use quantity from product object if available, else from staffUsageData, else default 1
+      quantity: p.quantity ?? staffUsageData?.quantity ?? 1,
+      // Use unit_price from product object if available, else from staffUsageData, else 0
+      unit_price: p.unit_price ?? staffUsageData?.unit_price ?? 0,
+      unit: p.unit || '',
+    }))
     : products
       ? [
-          {
-            id: products.id,
-            product_id: products.id,
-            product_name: products.name,
-            quantity: baseQuantity,
-            unit_price: baseUnitPrice,
-            unit: products.unit,
-          },
-        ]
+        {
+          id: products.id,
+          product_id: products.id,
+          product_name: products.name,
+          quantity: (products as any).quantity ?? staffUsageData?.quantity ?? 1,
+          unit_price: (products as any).unit_price ?? staffUsageData?.unit_price ?? 0,
+          unit: products.unit || '',
+        },
+      ]
       : []
 
   const returnValue = Object.entries(selectedItems).reduce((sum, [itemId, qty]) => {
@@ -147,6 +150,7 @@ export function StaffUsageReturnModal({
         return_status: isFullReturn ? "full_return" : "partial_return",
         return_notes: returnNotes,
         return_date: new Date().toISOString(),
+        item_ids: staffUsageIds || [staffUsageId],
       }
 
       const response = await fetch(`/api/staff-usage/${staffUsageId}/return`, {
@@ -201,46 +205,46 @@ export function StaffUsageReturnModal({
             {items.length === 0 ? (
               <p className="text-sm text-slate-500 mt-2">No products available to return</p>
             ) : (
-            <div className="space-y-2 mt-2">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-start gap-3 p-2 rounded border border-slate-200 hover:bg-slate-50"
-                >
-                  <Checkbox
-                    checked={selectedItems.hasOwnProperty(item.id)}
-                    onCheckedChange={() => toggleItem(item.id)}
-                    className="mt-1"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm">{item.product_name}</span>
-                      <Badge variant="outline" className="text-xs">
-                        {item.unit}
-                      </Badge>
+              <div className="space-y-2 mt-2">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-start gap-3 p-2 rounded border border-slate-200 hover:bg-slate-50"
+                  >
+                    <Checkbox
+                      checked={selectedItems.hasOwnProperty(item.id)}
+                      onCheckedChange={() => toggleItem(item.id)}
+                      className="mt-1"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-sm">{item.product_name}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {item.unit}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Unit Price: {formatINR(item.unit_price)} × {item.quantity} = {formatINR(item.quantity * item.unit_price)}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-600">
-                      Unit Price: {formatINR(item.unit_price)} × {item.quantity} = {formatINR(item.quantity * item.unit_price)}
-                    </p>
+                    {selectedItems.hasOwnProperty(item.id) && (
+                      <div className="flex items-center gap-1 whitespace-nowrap">
+                        <span className="text-xs">Return:</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          max={item.quantity}
+                          value={selectedItems[item.id]}
+                          onChange={(e) => updateQuantity(item.id, parseInt(e.target.value) || 0)}
+                          className="w-12 h-8 text-xs text-center"
+                          onWheel={(e) => e.currentTarget.blur()}
+                        />
+                        <span className="text-xs text-slate-600">{item.unit}</span>
+                      </div>
+                    )}
                   </div>
-                  {selectedItems.hasOwnProperty(item.id) && (
-                    <div className="flex items-center gap-1 whitespace-nowrap">
-                      <span className="text-xs">Return:</span>
-                      <Input
-                        type="number"
-                        min="0"
-                        max={item.quantity}
-                        value={selectedItems[item.id]}
-                        onChange={(e) => updateQuantity(item.id, parseInt(e.target.value) || 0)}
-                        className="w-12 h-8 text-xs text-center"
-                        onWheel={(e) => e.currentTarget.blur()}
-                      />
-                      <span className="text-xs text-slate-600">{item.unit}</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
             )}
           </div>
 

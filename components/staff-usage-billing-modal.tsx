@@ -22,6 +22,7 @@ import type { ProductBillingStatus } from "@/lib/types"
 
 interface BillingModalProps {
   staffUsageId: string
+  staffUsageIds?: string[] // All item IDs in the group for batch update
   isOpen: boolean
   onClose: () => void
   staffUsageData?: any
@@ -30,6 +31,7 @@ interface BillingModalProps {
 
 export function StaffUsageBillingModal({
   staffUsageId,
+  staffUsageIds,
   isOpen,
   onClose,
   staffUsageData,
@@ -47,19 +49,34 @@ export function StaffUsageBillingModal({
   useEffect(() => {
     if (staffUsageData && isOpen) {
       // Check if product_billing_details already exist
-      if (staffUsageData.product_billing_details) {
+      if (staffUsageData.product_billing_details && staffUsageData.product_billing_details.length > 0) {
         setProductBillingDetails(staffUsageData.product_billing_details)
+      } else if (staffUsageData.items && staffUsageData.items.length > 0) {
+        // Multi-product entry - load from items array
+        const initialDetails: ProductBillingStatus[] = staffUsageData.items.map((item: any) => ({
+          product_id: item.product_id || item.products?.id,
+          product_name: item.product_name || item.products?.name || "Product",
+          quantity_taken: item.quantity || 0,
+          quantity_billed: item.quantity_billed || 0,
+          quantity_returned: item.quantity_returned || 0,
+          unit_price: item.unit_price || item.products?.distributor_price || 0,
+          billed_amount: item.billed_amount || 0,
+          returned_value: item.returned_value || 0,
+          status: item.billing_status || "pending",
+        }))
+        setProductBillingDetails(initialDetails)
       } else {
-        // Create initial product billing status
+        // Fallback: Create initial product billing status from single product fields
+        const quantity = staffUsageData.quantity || staffUsageData.total_quantity || 0
         const initialDetails: ProductBillingStatus[] = [{
           product_id: staffUsageData.product_id || staffUsageData.products?.id,
-          product_name: staffUsageData.products?.name || "Product",
-          quantity_taken: staffUsageData.quantity || 0,
-          quantity_billed: 0,
-          quantity_returned: 0,
-          unit_price: staffUsageData.unit_price || 0,
-          billed_amount: 0,
-          returned_value: 0,
+          product_name: staffUsageData.products?.name || staffUsageData.product_name || "Product",
+          quantity_taken: quantity,
+          quantity_billed: staffUsageData.quantity_billed || 0,
+          quantity_returned: staffUsageData.quantity_returned || 0,
+          unit_price: staffUsageData.unit_price || staffUsageData.products?.distributor_price || 0,
+          billed_amount: staffUsageData.billed_amount || 0,
+          returned_value: staffUsageData.returned_value || 0,
           status: "pending",
         }]
         setProductBillingDetails(initialDetails)
@@ -91,7 +108,7 @@ export function StaffUsageBillingModal({
 
     setIsLoading(true)
     try {
-      const billingStatus = billingMode === "partial" 
+      const billingStatus = billingMode === "partial"
         ? calculateBillingStatus(productBillingDetails)
         : "BILLED"
 
@@ -99,12 +116,13 @@ export function StaffUsageBillingModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          billing_status: billingMode === "full" 
+          billing_status: billingMode === "full"
             ? (billingType === "paid" ? "BILLED" : "deducted")
             : billingStatus,
           invoice_number: billingMode === "full" && billingType === "paid" ? invoiceNumber : null,
           billed_at: new Date().toISOString(),
           product_billing_details: billingMode === "partial" ? productBillingDetails : null,
+          item_ids: staffUsageIds || [staffUsageId], // Send all item IDs for batch update
         }),
       })
 
@@ -114,13 +132,13 @@ export function StaffUsageBillingModal({
       }
 
       const successMessage = billingMode === "full"
-        ? (billingType === "paid" 
+        ? (billingType === "paid"
           ? `Billed successfully - Invoice: ${invoiceNumber}`
           : "Marked for salary deduction")
         : "Partial billing updated successfully"
 
       toast.success(successMessage)
-      
+
       setBillingType(null)
       setInvoiceNumber("")
       setBillingMode("full")
@@ -181,7 +199,7 @@ export function StaffUsageBillingModal({
             /* Full Billing Options */
             <div className="space-y-3">
               <Label className="text-sm font-medium">Select Billing Option</Label>
-              
+
               <div className="space-y-2">
                 <button
                   type="button"
@@ -189,18 +207,17 @@ export function StaffUsageBillingModal({
                     setBillingType("paid")
                     setInvoiceNumber("")
                   }}
-                  className={`w-full p-4 border-2 rounded-lg text-left transition-all hover:border-blue-300 ${
-                    billingType === "paid"
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-slate-200 bg-white"
-                  }`}
+                  className={`w-full p-4 border-2 rounded-lg text-left transition-all hover:border-blue-300 ${billingType === "paid"
+                    ? "border-blue-500 bg-blue-50"
+                    : "border-slate-200 bg-white"
+                    }`}
                 >
                   <div className="flex items-start gap-3">
                     <FileText className={`h-5 w-5 mt-0.5 ${billingType === "paid" ? "text-blue-600" : "text-slate-400"}`} />
                     <div className="flex-1">
                       <p className="font-medium text-slate-900">Paid (Billed)</p>
                       <p className="text-xs text-slate-600">Staff has paid the bill amount - Invoice required</p>
-                      
+
                       {billingType === "paid" && (
                         <div className="mt-3 space-y-2">
                           <Label htmlFor="invoice" className="text-xs">
@@ -226,18 +243,17 @@ export function StaffUsageBillingModal({
                     setBillingType("salary_deduction")
                     setInvoiceNumber("")
                   }}
-                  className={`w-full p-4 border-2 rounded-lg text-left transition-all hover:border-green-300 ${
-                    billingType === "salary_deduction"
-                      ? "border-green-500 bg-green-50"
-                      : "border-slate-200 bg-white"
-                  }`}
+                  className={`w-full p-4 border-2 rounded-lg text-left transition-all hover:border-green-300 ${billingType === "salary_deduction"
+                    ? "border-green-500 bg-green-50"
+                    : "border-slate-200 bg-white"
+                    }`}
                 >
                   <div className="flex items-start gap-3">
                     <Wallet className={`h-5 w-5 mt-0.5 ${billingType === "salary_deduction" ? "text-green-600" : "text-slate-400"}`} />
                     <div className="flex-1">
                       <p className="font-medium text-slate-900">Deduct from Salary</p>
                       <p className="text-xs text-slate-600">Amount will be deducted from staff salary</p>
-                      
+
                       {billingType === "salary_deduction" && (
                         <Badge className="bg-green-600 text-white text-xs mt-2">
                           Will be deducted in next salary cycle
@@ -266,8 +282,8 @@ export function StaffUsageBillingModal({
               Reset
             </Button>
           )}
-          <Button 
-            onClick={handleSubmit} 
+          <Button
+            onClick={handleSubmit}
             disabled={isLoading || (billingMode === "full" && !billingType)}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

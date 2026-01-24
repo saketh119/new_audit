@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase/client"
-import type { Product, Customer } from "@/lib/types"
+import type { Product } from "@/lib/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -53,17 +53,17 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
   const router = useRouter()
   const customerSearchRef = useRef<HTMLInputElement>(null)
   const productSearchRef = useRef<HTMLInputElement>(null)
-  
+
   // State Management
   const [isLoading, setIsLoading] = useState(false)
   const [entryMode, setEntryMode] = useState<'product_wise' | 'invoice_level'>('product_wise')
-  
+
   // Customer State
   const [customerSearch, setCustomerSearch] = useState("")
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
   const [showNewCustomerDialog, setShowNewCustomerDialog] = useState(false)
-  
+
   // New Customer Form
   const [newCustomer, setNewCustomer] = useState({
     name: "",
@@ -71,13 +71,13 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
     customerCode: "",
     uplineName: ""
   })
-  
+
   // Product State
   const [productSearch, setProductSearch] = useState("")
   const [showProductDropdown, setShowProductDropdown] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [lineItems, setLineItems] = useState<LineItem[]>([])
-  
+
   // Form Data
   const [formData, setFormData] = useState({
     invoiceNumber: "",
@@ -90,10 +90,10 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
   // Filtered Customers for Search
   const filteredCustomers = useMemo(() => {
     if (!customerSearch.trim()) return []
-    
+
     const query = customerSearch.toLowerCase()
     return customers
-      .filter(c => 
+      .filter(c =>
         c.name.toLowerCase().includes(query) ||
         c.mobile_number?.toLowerCase().includes(query) ||
         c.customer_code?.toLowerCase().includes(query)
@@ -104,7 +104,7 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
   // Filtered Products for Search
   const filteredProducts = useMemo(() => {
     if (!productSearch.trim()) return []
-    
+
     const query = productSearch.toLowerCase()
     return products
       .filter(p =>
@@ -127,7 +127,7 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
 
       if (e.key === "ArrowDown") {
         e.preventDefault()
-        setHighlightedIndex(prev => 
+        setHighlightedIndex(prev =>
           prev < filteredProducts.length - 1 ? prev + 1 : prev
         )
       } else if (e.key === "ArrowUp") {
@@ -306,9 +306,12 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
       }
 
       toast.success("Entry created successfully")
-      setIsLoading(false)
-      router.push("/dashboard/due-stock")
-      router.refresh()
+
+      // Delay navigation to allow the user to see the success toast
+      setTimeout(() => {
+        router.push("/dashboard/due-stock?tab=customer_records")
+        router.refresh()
+      }, 1500)
     } catch (err: any) {
       console.error("Submission error:", err)
       const errorMessage = err?.message || err?.hint || "Failed to create entry"
@@ -326,7 +329,7 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="bg-slate-50">
       {/* Header */}
       <div className="bg-white border-b shadow-sm sticky top-0 z-40">
         <div className="max-w-[1600px] mx-auto px-4 py-3">
@@ -478,9 +481,8 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
                             key={product.id}
                             type="button"
                             onClick={() => handleSelectProduct(product)}
-                            className={`w-full text-left p-3 border-b last:border-b-0 transition-colors ${
-                              index === highlightedIndex ? "bg-blue-50" : "hover:bg-slate-50"
-                            }`}
+                            className={`w-full text-left p-3 border-b last:border-b-0 transition-colors ${index === highlightedIndex ? "bg-blue-50" : "hover:bg-slate-50"
+                              }`}
                           >
                             <div className="font-medium">{product.name}</div>
                             <div className="text-xs text-slate-500 flex gap-3 mt-1">
@@ -584,126 +586,128 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
           </div>
 
           {/* RIGHT SIDE - Invoice & Summary */}
-          <div className="col-span-4 space-y-4">
-            {/* Summary Card */}
-            {entryMode === 'product_wise' && (
-              <Card className="sticky top-20">
-                <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 pb-3">
-                  <CardTitle className="text-base">Order Summary</CardTitle>
+          <div className="col-span-4 lg:col-span-4">
+            <div className="sticky top-24 space-y-4">
+              {/* Summary Card */}
+              {entryMode === 'product_wise' && (
+                <Card>
+                  <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 pb-3">
+                    <CardTitle className="text-base">Order Summary</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 pt-4">
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-600">Total Items</span>
+                        <span className="font-semibold">{totals.items}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-600">Total Quantity</span>
+                        <span className="font-semibold">{totals.quantity}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-600">Total PV</span>
+                        <span className="font-semibold text-purple-600">{totals.pv.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-base font-bold text-blue-600 pt-2 border-t">
+                        <span>Total Value</span>
+                        <span>{formatINR(totals.value)}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Invoice & Delivery Details */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Invoice & Delivery Details</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3 pt-4">
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-600">Total Items</span>
-                      <span className="font-semibold">{totals.items}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-600">Total Quantity</span>
-                      <span className="font-semibold">{totals.quantity}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-600">Total PV</span>
-                      <span className="font-semibold text-purple-600">{totals.pv.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-base font-bold text-blue-600 pt-2 border-t">
-                      <span>Total Value</span>
-                      <span>{formatINR(totals.value)}</span>
-                    </div>
+                <CardContent className="space-y-3">
+                  <div>
+                    <Label className="text-sm mb-2">Invoice Number</Label>
+                    <Input
+                      value={formData.invoiceNumber}
+                      onChange={(e) => setFormData({ ...formData, invoiceNumber: e.target.value })}
+                      placeholder="Invoice number"
+                      className="text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-sm mb-2">Invoice Date</Label>
+                    <Input
+                      type="date"
+                      value={formData.invoiceDate}
+                      onChange={(e) => setFormData({ ...formData, invoiceDate: e.target.value })}
+                      className="text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-sm mb-2">Expected Delivery Date</Label>
+                    <Input
+                      type="date"
+                      value={formData.expectedDeliveryDate}
+                      onChange={(e) => setFormData({ ...formData, expectedDeliveryDate: e.target.value })}
+                      className="text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-sm mb-2">Reason <span className="text-red-600">*</span></Label>
+                    <Select value={formData.reason} onValueChange={(value) => setFormData({ ...formData, reason: value })}>
+                      <SelectTrigger className="text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {REASON_OPTIONS.map(option => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm mb-2">Notes (Optional)</Label>
+                    <Textarea
+                      value={formData.notes}
+                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                      placeholder="Additional notes..."
+                      rows={3}
+                      className="text-sm"
+                    />
                   </div>
                 </CardContent>
               </Card>
-            )}
 
-            {/* Invoice & Delivery Details */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Invoice & Delivery Details</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div>
-                  <Label className="text-sm mb-2">Invoice Number</Label>
-                  <Input
-                    value={formData.invoiceNumber}
-                    onChange={(e) => setFormData({ ...formData, invoiceNumber: e.target.value })}
-                    placeholder="Invoice number"
-                    className="text-sm"
-                  />
-                </div>
+              {/* Action Buttons */}
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={resetForm}
+                  disabled={isLoading}
+                  className="w-full gap-2"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Reset Form
+                </Button>
 
-                <div>
-                  <Label className="text-sm mb-2">Invoice Date</Label>
-                  <Input
-                    type="date"
-                    value={formData.invoiceDate}
-                    onChange={(e) => setFormData({ ...formData, invoiceDate: e.target.value })}
-                    className="text-sm"
-                  />
-                </div>
+                <Button
+                  type="submit"
+                  disabled={isLoading || !selectedCustomer || (entryMode === 'product_wise' && lineItems.length === 0)}
+                  className="w-full h-12 text-base font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                >
+                  {isLoading ? "Creating Entry..." : "Create Due Stock Entry"}
+                </Button>
+              </div>
 
-                <div>
-                  <Label className="text-sm mb-2">Expected Delivery Date</Label>
-                  <Input
-                    type="date"
-                    value={formData.expectedDeliveryDate}
-                    onChange={(e) => setFormData({ ...formData, expectedDeliveryDate: e.target.value })}
-                    className="text-sm"
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-sm mb-2">Reason <span className="text-red-600">*</span></Label>
-                  <Select value={formData.reason} onValueChange={(value) => setFormData({ ...formData, reason: value })}>
-                    <SelectTrigger className="text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {REASON_OPTIONS.map(option => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm mb-2">Notes (Optional)</Label>
-                  <Textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Additional notes..."
-                    rows={3}
-                    className="text-sm"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Action Buttons */}
-            <div className="space-y-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={resetForm}
-                disabled={isLoading}
-                className="w-full gap-2"
-              >
-                <RotateCcw className="h-4 w-4" />
-                Reset Form
-              </Button>
-
-              <Button
-                type="submit"
-                disabled={isLoading || !selectedCustomer || (entryMode === 'product_wise' && lineItems.length === 0)}
-                className="w-full h-12 text-base font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-              >
-                {isLoading ? "Creating Entry..." : "Create Due Stock Entry"}
-              </Button>
-            </div>
-
-            {/* Audit Notice */}
-            <div className="bg-blue-50 border-2 border-blue-200 rounded-md p-3 text-xs text-blue-800">
-              <strong>Audit Integration:</strong> All entries are automatically included in audit calculations as customer due stock.
+              {/* Audit Notice */}
+              <div className="bg-blue-50 border-2 border-blue-200 rounded-md p-3 text-xs text-blue-800">
+                <strong>Audit Integration:</strong> All entries are automatically included in audit calculations as customer due stock.
+              </div>
             </div>
           </div>
         </div>

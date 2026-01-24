@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { revalidatePath } from "next/cache"
 
 export async function POST(
   request: NextRequest,
@@ -25,13 +26,18 @@ export async function POST(
       reference_number,
       notes,
       is_full_payment,
+      item_ids,
     } = body
 
-    // Get current staff usage record
+    const idsToUpdate = item_ids && Array.isArray(item_ids) && item_ids.length > 0
+      ? item_ids
+      : [id]
+
+    // Get current staff usage record (from any of the IDs to get aggregate status)
     const { data: staffUsage, error: fetchError } = await supabase
       .from("staff_usage")
       .select("*")
-      .eq("id", id)
+      .eq("id", idsToUpdate[0])
       .single()
 
     if (fetchError || !staffUsage) {
@@ -45,7 +51,7 @@ export async function POST(
     const newTotalPaid = (staffUsage.total_paid_amount || 0) + amount_paid
     const finalBill = staffUsage.final_bill_amount || 0
     const newRemainingDue = Math.max(0, finalBill - newTotalPaid)
-    
+
     // Determine payment status
     let paymentStatus = "pending"
     if (newTotalPaid >= finalBill) {
@@ -65,7 +71,7 @@ export async function POST(
       recorded_at: new Date().toISOString(),
     })
 
-    // Update staff_usage record
+    // Update staff_usage records
     const { data: updated, error: updateError } = await supabase
       .from("staff_usage")
       .update({
@@ -74,7 +80,7 @@ export async function POST(
         payment_history: paymentHistory,
         last_payment_date: new Date(payment_date),
       })
-      .eq("id", id)
+      .in("id", idsToUpdate)
       .select()
 
     if (updateError) {
@@ -96,10 +102,12 @@ export async function POST(
       recorded_by: user.email,
     })
 
+    revalidatePath("/dashboard/manage-stock")
+
     return NextResponse.json(
-      { 
-        data: updated, 
-        message: is_full_payment 
+      {
+        data: updated,
+        message: is_full_payment
           ? "Payment recorded - Account fully paid!"
           : "Payment recorded successfully"
       },

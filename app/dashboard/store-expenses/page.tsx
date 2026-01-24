@@ -4,6 +4,7 @@ import { useState } from "react"
 import { StoreExpenseForm } from "@/components/store-expense-form"
 import { StoreExpensesTable } from "@/components/store-expenses-table"
 import { StoreExpenseAdvanceForm } from "@/components/store-expense-advance-form"
+import { StoreExpenseAdvancesTable } from "@/components/store-expense-advances-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Receipt } from "lucide-react"
 import { IndianRupee } from "@/components/ui/rupee-icon"
@@ -43,7 +44,7 @@ export default function StoreExpensesPage() {
 
         <TabsContent value="advance" className="space-y-6">
           <StoreExpenseAdvanceForm onSuccess={handleSuccess} />
-          {/* TODO: Add advance payments table if needed */}
+          <StoreExpenseAdvancesTable refreshTrigger={refreshTrigger} />
         </TabsContent>
       </Tabs>
     </div>

@@ -5,7 +5,7 @@ export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    
+
     if (!user) {
       return NextResponse.json(
         { message: "Unauthorized" },
@@ -82,31 +82,39 @@ export async function GET(request: NextRequest) {
       0
     )
 
-    const totalBilledAmount = usageRecords
-      .filter(r => r.billing_status === "BILLED")
-      .reduce((sum, record) => sum + (record.total_billed_amount || record.total_value || 0), 0)
+    // For group-level totals, we need to avoid double-counting records in the same group
+    const seenGroupIds = new Set<string>()
+    let totalBilledAmount = 0
+    let totalAdvanceReceived = 0
+    let totalReturnedValue = 0
+    let totalPaidAmount = 0
 
+    usageRecords.forEach(record => {
+      // Group by reference_code (best) or a combination of staff, date, and recovery method
+      const groupKey = record.reference_code ||
+        `${record.staff_id}-${record.usage_date}-${record.recovery_method || 'none'}`
+
+      if (!seenGroupIds.has(groupKey)) {
+        seenGroupIds.add(groupKey)
+        totalBilledAmount += (record.total_billed_amount || 0)
+        totalAdvanceReceived += (record.advance_amount || 0)
+        totalReturnedValue += (record.total_returned_value || record.total_return_value || 0)
+        totalPaidAmount += (record.total_paid_amount || 0)
+      }
+    })
+
+    // For pending amount, we can sum the specific rows that are pending
     const totalPendingAmount = usageRecords
-      .filter(r => r.billing_status === "PENDING")
+      .filter(r => r.billing_status === "PENDING" || !r.billing_status)
       .reduce((sum, record) => sum + (record.total_value || 0), 0)
 
-    const totalAdvanceReceived = usageRecords.reduce(
-      (sum, record) => sum + (record.advance_amount || 0),
-      0
-    )
-
-    const totalReturnedValue = usageRecords.reduce(
-      (sum, record) => sum + (record.total_returned_value || record.total_return_value || 0),
-      0
-    )
-
     // Calculate final balance (what staff owes or should receive)
-    // Positive = Staff owes money
-    // Negative = Staff should receive refund
-    const finalBalance = 
-      totalUsageValue - 
-      totalReturnedValue - 
-      totalBilledAmount - 
+    // Formula: Total Value - Returns - Billed (Deducted) - Paid (Cash) - Advance
+    const finalBalance =
+      totalUsageValue -
+      totalReturnedValue -
+      totalBilledAmount -
+      totalPaidAmount -
       totalAdvanceReceived
 
     // Status breakdown

@@ -63,6 +63,14 @@ export default async function ManageStockPage() {
     .order("created_at", { ascending: false })
     .limit(10000)
 
+  // Debug logging - check server console
+  console.log("=== STAFF USAGE DEBUG ===")
+  console.log("User ID:", user.id)
+  console.log("Staff Usage Error:", staffUsageError)
+  console.log("Staff Usage Count:", staffUsage?.length || 0)
+  console.log("First record (if any):", staffUsage?.[0])
+  console.log("=========================")
+
   // Fetch expired/damaged
   const { data: expiredDamaged, error: expDamError } = await supabase
     .from("expired_damaged_stock")
@@ -94,33 +102,33 @@ export default async function ManageStockPage() {
 
       <SimpleTabs
         tabs={[
-              {
-                key: "unbilled",
-                label: (<><Package className="mr-2 h-4 w-4" /> Unbilled Stock</>),
-                card: {
-                  title: "Unbilled Stock",
-                  description: "Stock received from supplier but invoice not yet recorded in billing",
-                  icon: <Package className="h-5 w-5" />,
-                },
-              },
-              {
-                key: "staff",
-                label: (<><Users className="mr-2 h-4 w-4" /> Staff Usage</>),
-                card: {
-                  title: "Staff Usage",
-                  description: "Products used by staff for demos, samples, or personal use with approval",
-                  icon: <Users className="h-5 w-5" />,
-                },
-              },
-              {
-                key: "expired",
-                label: (<><AlertCircle className="mr-2 h-4 w-4" /> Near-Expiry / Expired / Damaged Products</>),
-                card: {
-                  title: "Near-Expiry / Expired / Damaged Products",
-                  description: "Losses from near-expiry, expired products, damages, theft, or missing stock",
-                  icon: <AlertCircle className="h-5 w-5" />,
-                },
-              },
+          {
+            key: "unbilled",
+            label: (<><Package className="mr-2 h-4 w-4" /> Unbilled Stock</>),
+            card: {
+              title: "Unbilled Stock",
+              description: "Stock received from supplier but invoice not yet recorded in billing",
+              icon: <Package className="h-5 w-5" />,
+            },
+          },
+          {
+            key: "staff",
+            label: (<><Users className="mr-2 h-4 w-4" /> Staff Usage</>),
+            card: {
+              title: "Staff Usage",
+              description: "Products used by staff for demos, samples, or personal use with approval",
+              icon: <Users className="h-5 w-5" />,
+            },
+          },
+          {
+            key: "expired",
+            label: (<><AlertCircle className="mr-2 h-4 w-4" /> Near-Expiry / Expired / Damaged Products</>),
+            card: {
+              title: "Near-Expiry / Expired / Damaged Products",
+              description: "Losses from near-expiry, expired products, damages, theft, or missing stock",
+              icon: <AlertCircle className="h-5 w-5" />,
+            },
+          },
         ]}
         defaultActive="unbilled"
         initialMode="cards"

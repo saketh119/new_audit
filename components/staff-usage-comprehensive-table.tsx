@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import React, { useState, useMemo, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import type { StaffUsage } from "@/lib/types"
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
-import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, Undo2, ChevronDown, ChevronRight } from "lucide-react"
+import { Search, Check, X, Eye, Trash2, User, Phone, Calendar, Package, ChevronDown, ChevronRight } from "lucide-react"
 import { IndianRupee } from "@/components/ui/rupee-icon"
 import { format } from "date-fns"
 import { supabase } from "@/lib/supabase/client"
@@ -47,6 +47,12 @@ interface StaffUsageItem {
   billing_status?: "BILLED" | "PENDING" | "PARTIAL_BILLED" | "RETURN"
   billed_date?: string
   stock_taken_date?: string
+  billing_method?: string
+  total_paid_amount?: number
+  total_billed_amount?: number
+  total_returned_value?: number
+  total_return_value?: number
+  advance_amount?: number
 }
 
 interface GroupedStaffUsage {
@@ -74,6 +80,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
   const [statusFilter, setStatusFilter] = useState("all")
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
 
   // Modal states
   const [returnModal, setReturnModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
@@ -82,15 +89,35 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
   const [billingModal, setBillingModal] = useState<{ isOpen: boolean; staffUsageId: string | null }>({ isOpen: false, staffUsageId: null })
 
   // Centralized financial computation for a group's items
-  const computeFinancials = (items: any[]) => {
-    const activeItems = (items || []).filter((item: any) => (item as any).return_status !== "full_return")
-    const totalValue = activeItems.reduce((sum, item) => sum + ((item as any).total_value || 0), 0)
-    const totalReturnValue = activeItems.reduce((sum, item) => sum + ((item as any).total_return_value || 0), 0)
-    const totalAdvance = activeItems.reduce((sum, item) => sum + (((item as any).advance_amount || 0)), 0)
-    const totalPaid = activeItems.reduce((sum, item) => sum + ((item as any).total_paid_amount || 0), 0)
+  const computeFinancials = (items: StaffUsageItem[]) => {
+    const activeItems = (items || []).filter((item) => item.return_status !== "full_return")
+
+    // Row-level fields: Sum these up
+    const totalValue = activeItems.reduce((sum, item) => sum + (item.total_value || 0), 0)
+
+    // Group-level fields: These are shared across all rows in the group
+    // We take from the first item to avoid double-counting during aggregation
+    const firstItem = activeItems[0] || items[0] || {}
+    const totalReturnValue = firstItem.total_returned_value || firstItem.total_return_value || 0
+    const totalAdvance = firstItem.advance_amount || 0
+    const totalPaid = firstItem.total_paid_amount || 0
+    const totalBilled = firstItem.total_billed_amount || 0
+
+    // Final Bill is what NEEDS to be paid (Total - Returns - Advance)
     const finalBillAmount = Math.max(0, totalValue - totalAdvance - totalReturnValue)
-    const remainingDue = Math.max(0, finalBillAmount - totalPaid)
-    return { activeItems, totalValue, totalReturnValue, totalAdvance, totalPaid, finalBillAmount, remainingDue }
+    // Remaining Due is what is NOT yet handled (Final Bill - Paid - Billed)
+    const remainingDue = Math.max(0, finalBillAmount - totalPaid - totalBilled)
+
+    return {
+      activeItems,
+      totalValue,
+      totalReturnValue,
+      totalAdvance,
+      totalPaid,
+      totalBilled,
+      finalBillAmount,
+      remainingDue
+    }
   }
 
   // Group records by staff + usage_date
@@ -98,7 +125,9 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
     const groups: Record<string, GroupedStaffUsage> = {}
 
     data.forEach(item => {
-      const groupKey = `${item.staff_name}|${item.usage_date}`
+      // Include recovery_method in key so different recovery options are kept separate
+      const recoveryMethod = item.recovery_method || 'none'
+      const groupKey = `${item.staff_name}|${item.usage_date}|${recoveryMethod}`
       if (!groups[groupKey]) {
         groups[groupKey] = {
           groupId: groupKey,
@@ -209,13 +238,17 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
     return labels[reason] || reason
   }
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (ids: string | string[]) => {
     if (!confirm("Delete this entry?")) return
 
-    setLoading(id)
+    const idArray = Array.isArray(ids) ? ids : [ids]
+    setLoading(idArray[0])
     try {
-      const { error } = await supabase.from("staff_usage").delete().eq("id", id)
-      if (error) throw error
+      const results = await Promise.all(
+        idArray.map(id => supabase.from("staff_usage").delete().eq("id", id))
+      )
+      const hasError = results.some(r => r.error)
+      if (hasError) throw new Error("Failed to delete")
       router.refresh()
     } catch (error) {
       console.error("Error deleting:", error)
@@ -360,6 +393,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
               <TableHead className="w-10 sticky top-0 bg-slate-50"></TableHead>
               <TableHead className="sticky top-0 bg-slate-50 w-[180px]">Staff Details</TableHead>
               <TableHead className="sticky top-0 bg-slate-50 w-[130px]">Date</TableHead>
+              <TableHead className="sticky top-0 bg-slate-50 w-[100px]">Recovery</TableHead>
               <TableHead className="text-right sticky top-0 bg-slate-50 w-[90px]">Quantity</TableHead>
               <TableHead className="text-right sticky top-0 bg-slate-50 w-[110px]">Value</TableHead>
               <TableHead className="sticky top-0 bg-slate-50 w-[100px]">Approval</TableHead>
@@ -369,8 +403,8 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
           </TableHeader>
           <TableBody>
             {filteredData.length === 0 ? (
-              <TableRow>8
-                <TableCell colSpan={7} className="text-center py-8 text-slate-500">
+              <TableRow>
+                <TableCell colSpan={9} className="text-center py-8 text-slate-500">
                   No records found
                 </TableCell>
               </TableRow>
@@ -414,6 +448,27 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                         <Calendar className="h-3 w-3 text-slate-400" />
                         {format(new Date(group.usage_date), "MMM dd, yyyy")}
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      {(() => {
+                        const method = group.items[0]?.recovery_method
+                        if (!method) return <span className="text-xs text-slate-400">Not set</span>
+                        const colors: Record<string, string> = {
+                          salary_deduction: "bg-orange-100 text-orange-700 border-orange-200",
+                          billed: "bg-blue-100 text-blue-700 border-blue-200",
+                          approved_consumption: "bg-green-100 text-green-700 border-green-200",
+                        }
+                        const labels: Record<string, string> = {
+                          salary_deduction: "Salary Deduction",
+                          billed: "Billed",
+                          approved_consumption: "Approved",
+                        }
+                        return (
+                          <Badge variant="outline" className={`text-xs ${colors[method] || ''}`}>
+                            {labels[method] || method}
+                          </Badge>
+                        )
+                      })()}
                     </TableCell>
                     <TableCell className="text-right font-medium">
                       {group.total_quantity.toFixed(2)}
@@ -472,12 +527,12 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </Button>
-                        
+
                         {group.status === "rejected" ? (
                           <span className="text-xs text-slate-500 px-2">Rejected</span>
                         ) : group.items.some(i => (i as any).billing_status === "BILLED") ? (
-                          <Badge className={group.items[0].billing_method === "deducted" ? "bg-green-600" : "bg-blue-600"}>
-                            {group.items[0].billing_method === "deducted" ? "Deducted from Salary" : "Paid (Billed)"}
+                          <Badge className={(group.items[0] as any).billing_method === "deducted" ? "bg-green-600" : "bg-blue-600"}>
+                            {(group.items[0] as any).billing_method === "deducted" ? "Deducted from Salary" : "Paid (Billed)"}
                           </Badge>
                         ) : (
                           <>
@@ -506,19 +561,6 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                               </>
                             )}
 
-                            {group.status === "approved" && group.items.some(i => (i as any).return_status !== "full_return") && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setReturnModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                                className="h-7 px-2 text-xs border-orange-200 text-orange-700 hover:bg-orange-50"
-                                title="Record return"
-                              >
-                                <Undo2 className="h-3 w-3 mr-1" />
-                                Return
-                              </Button>
-                            )}
-
                             {group.items.some(i => (i as any).remaining_due > 0) && group.items.every(i => (i as any).return_status !== "full_return") && (
                               <Button
                                 size="sm"
@@ -532,20 +574,23 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                               </Button>
                             )}
 
-                            {group.status === "approved" && !group.items.some(i => (i as any).billing_status === "BILLED" || (i as any).billing_status === "PARTIAL_BILLED") && group.items.every(i => (i as any).return_status !== "full_return") && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setBillingModal({ isOpen: true, staffUsageId: group.items[0].id })}
-                                className="h-7 px-2 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
-                                title="Mark as billed"
-                              >
-                                Mark Billed
-                              </Button>
-                            )}
+                            {/* Show Mark Billed until ALL items are fully billed OR ALL items are fully returned */}
+                            {group.status === "approved" &&
+                              !group.items.every(i => (i as any).billing_status === "BILLED") &&
+                              !group.items.every(i => (i as any).return_status === "full_return") && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setBillingModal({ isOpen: true, staffUsageId: group.items[0].id })}
+                                  className="h-7 px-2 text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
+                                  title="Mark as billed / Record return"
+                                >
+                                  Mark Billed
+                                </Button>
+                              )}
                           </>
                         )}
-                        
+
                         <Button
                           size="sm"
                           variant="destructive"
@@ -563,7 +608,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                   {/* Expanded Product Details */}
                   {expandedRows.has(group.groupId) && (
                     <TableRow className="bg-slate-50">
-                      <TableCell colSpan={7}>
+                      <TableCell colSpan={9}>
                         <div className="p-6">
                           <h4 className="font-semibold mb-4 flex items-center gap-2">
                             <Package className="h-4 w-4" />
@@ -575,9 +620,8 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
                               return (
                                 <div
                                   key={idx}
-                                  className={`p-3 border rounded-lg grid grid-cols-2 md:grid-cols-5 gap-4 ${
-                                    isReturned ? "bg-orange-50 border-orange-200" : "bg-white"
-                                  }`}
+                                  className={`p-3 border rounded-lg grid grid-cols-2 md:grid-cols-5 gap-4 ${isReturned ? "bg-orange-50 border-orange-200" : "bg-white"
+                                    }`}
                                 >
                                   <div>
                                     <p className="text-xs text-slate-600">Product</p>
@@ -643,7 +687,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
         const group = filteredData.find(g => g.items.some(i => i.id === returnModal.staffUsageId))
         const firstItem = group?.items[0]
         const groupItems = group?.items || []
-        
+
         // Create a combined products array from all items
         const allProducts = groupItems.map((item: any) => ({
           id: item.id,
@@ -653,16 +697,17 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
           unit_price: item.unit_price || 0,
           total_value: item.total_value || 0,
         }))
-        
+
         const totalValue = groupItems.reduce((sum, item) => sum + ((item as any).total_value || 0), 0)
         const advanceAmount = (groupItems[0] as any)?.advance_amount || 0
         const totalPaidAmount = groupItems.reduce((sum, item) => sum + ((item as any).total_paid_amount || 0), 0)
         const finalBillAmount = totalValue - advanceAmount
         const remainingDue = Math.max(0, finalBillAmount - totalPaidAmount)
-        
+
         return (
           <StaffUsageReturnModal
             staffUsageId={returnModal.staffUsageId}
+            staffUsageIds={group?.items?.map(i => i.id)}
             isOpen={returnModal.isOpen}
             onClose={() => setReturnModal({ isOpen: false, staffUsageId: null })}
             staffUsageData={{
@@ -677,7 +722,11 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
             } as any}
             onSuccess={() => {
               setReturnModal({ isOpen: false, staffUsageId: null })
-              router.refresh()
+              setTimeout(() => {
+                startTransition(() => {
+                  router.refresh()
+                })
+              }, 100)
             }}
           />
         )
@@ -687,10 +736,11 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
         const group = filteredData.find(g => g.items.some(i => i.id === paymentModal.staffUsageId))
         const firstItem = group?.items[0]
         const f = computeFinancials(group?.items || [])
-        
+
         return (
           <StaffUsagePaymentModal
             staffUsageId={paymentModal.staffUsageId}
+            staffUsageIds={group?.items?.map(i => i.id)}
             isOpen={paymentModal.isOpen}
             onClose={() => setPaymentModal({ isOpen: false, staffUsageId: null })}
             staffUsageData={{
@@ -705,7 +755,11 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
             } as any}
             onSuccess={() => {
               setPaymentModal({ isOpen: false, staffUsageId: null })
-              router.refresh()
+              setTimeout(() => {
+                startTransition(() => {
+                  router.refresh()
+                })
+              }, 100)
             }}
           />
         )
@@ -715,7 +769,7 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
         const group = filteredData.find(g => g.items.some(i => i.id === detailsModal.staffUsageId))
         const firstItem = group?.items[0]
         const f = computeFinancials(group?.items || [])
-        
+
         return (
           <StaffUsageDetailsModal
             staffUsageId={detailsModal.staffUsageId}
@@ -739,15 +793,32 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
         const group = filteredData.find(g => g.items.some(i => i.id === billingModal.staffUsageId))
         const firstItem = group?.items[0]
         const f = computeFinancials(group?.items || [])
-        
+
+        // Transform items to match what billing modal expects
+        const billingItems = (group?.items || []).map((item: any) => ({
+          product_id: item.product_id || item.products?.id,
+          product_name: item.products?.name || item.product_name || "Product",
+          quantity: item.quantity_used || item.quantity || 0,
+          quantity_billed: item.quantity_billed || 0,
+          quantity_returned: item.quantity_returned || 0,
+          unit_price: item.unit_price || 0,
+          billed_amount: item.billed_amount || 0,
+          returned_value: item.total_return_value || 0,
+          billing_status: item.billing_status || "pending",
+          products: item.products,
+        }))
+
         return (
           <StaffUsageBillingModal
             staffUsageId={billingModal.staffUsageId}
+            staffUsageIds={group?.items?.map(i => i.id)} // Pass all item IDs for batch update
             isOpen={billingModal.isOpen}
             onClose={() => setBillingModal({ isOpen: false, staffUsageId: null })}
             staffUsageData={{
               ...firstItem,
               staff_name: group?.staff_name,
+              items: billingItems,
+              total_quantity: group?.total_quantity,
               total_value: f.totalValue,
               advance_amount: f.totalAdvance,
               total_return_value: f.totalReturnValue,
@@ -757,7 +828,11 @@ export function StaffUsageComprehensiveTable({ data, currentUserId, userRole }: 
             } as any}
             onSuccess={() => {
               setBillingModal({ isOpen: false, staffUsageId: null })
-              router.refresh()
+              setTimeout(() => {
+                startTransition(() => {
+                  router.refresh()
+                })
+              }, 100)
             }}
           />
         )
