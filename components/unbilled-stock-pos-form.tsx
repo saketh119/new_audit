@@ -371,7 +371,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
     }
 
     if (!formData.staffName || !formData.staffName.trim()) {
-      toast.error("Please enter staff/store name")
+      toast.error("Please select a staff member")
       return
     }
 
@@ -600,7 +600,7 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-sm">Staff / Store Name <span className="text-red-600">*</span></Label>
+                    <Label className="text-sm">Staff Name <span className="text-red-600">*</span></Label>
                     {staffMembers.length > 0 ? (
                       <select
                         value={formData.staffName}
@@ -612,7 +612,6 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                         {staffMembers.map((staff) => (
                           <option key={staff.id} value={staff.name}>{staff.name}</option>
                         ))}
-                        <option value="__custom__" className="font-semibold border-t">+ Enter Custom Name</option>
                       </select>
                     ) : (
                       <Input
@@ -620,16 +619,6 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
                         onChange={(e) => setFormData({ ...formData, staffName: e.target.value })}
                         placeholder="Enter staff name"
                         className="mt-1"
-                        required
-                      />
-                    )}
-                    {formData.staffName === "__custom__" && staffMembers.length > 0 && (
-                      <Input
-                        value={formData.staffName === "__custom__" ? "" : formData.staffName}
-                        onChange={(e) => setFormData({ ...formData, staffName: e.target.value })}
-                        placeholder="Enter custom staff name"
-                        className="mt-2"
-                        autoFocus
                         required
                       />
                     )}

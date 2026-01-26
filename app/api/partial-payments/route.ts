@@ -85,7 +85,7 @@ export async function GET() {
           .from("customers")
           .select("id, name, mobile")
           .in("id", customerIds)
-        
+
         if (customers) {
           customers.forEach((c) => {
             customerMap[c.id] = c

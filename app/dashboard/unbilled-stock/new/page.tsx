@@ -13,16 +13,17 @@ export default async function NewUnbilledStockPage() {
   }
 
   const { data: products } = await supabase.from("products").select("*").order("name")
-  
-  // Fetch staff members from users table or a staff table if you have one
+
+  // Fetch staff members from staff table
   const { data: staffMembers } = await supabase
-    .from("users")
-    .select("id, full_name")
-    .order("full_name")
-  
+    .from("staff")
+    .select("id, name")
+    .eq("is_active", true)
+    .order("name")
+
   const formattedStaff = staffMembers?.map(s => ({
     id: s.id,
-    name: s.full_name || 'Unknown'
+    name: s.name || 'Unknown'
   })) || []
 
   return <UnbilledStockPosForm products={products || []} userId={user.id} staffMembers={formattedStaff} />

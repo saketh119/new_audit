@@ -41,7 +41,16 @@ interface UnbilledStockRecord {
   amount_paid: number
   remaining_due: number
   billing_status: string
+  staff_name: string
   unbilled_stock_products: Product[]
+  unbilled_stock_payments: Array<{
+    id: string
+    payment_mode: string
+    amount: number
+    payment_date: string
+    payment_reference?: string
+    notes?: string
+  }>
 }
 
 interface Props {
@@ -355,10 +364,16 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
                     <TableCell>
                       <div className="max-w-[180px]">
                         <p className="font-medium text-slate-900 truncate">{record.customer_name}</p>
-                        <p className="text-xs text-slate-500 flex items-center gap-1">
-                          <Phone className="h-3 w-3" />
-                          {record.customer_mobile}
-                        </p>
+                        <div className="flex flex-col gap-0.5 mt-1">
+                          <p className="text-xs text-slate-500 flex items-center gap-1">
+                            <Phone className="h-3 w-3" />
+                            {record.customer_mobile}
+                          </p>
+                          <p className="text-[10px] text-blue-600 flex items-center gap-1">
+                            <User className="h-3 w-3" />
+                            Staff: {record.staff_name || "N/A"}
+                          </p>
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -481,7 +496,7 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
                   </h4>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-xs text-slate-600">Name</p>
+                      <p className="text-xs text-slate-600 font-semibold text-blue-700">For Customer</p>
                       <p className="font-medium text-slate-900">{selectedRecord.customer_name}</p>
                     </div>
                     <div>
@@ -497,6 +512,10 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
                     <div>
                       <p className="text-xs text-slate-600">Status</p>
                       <div>{getStatusBadge(selectedRecord.billing_status, selectedRecord.remaining_due)}</div>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-600">Facilitated By (Staff)</p>
+                      <p className="font-medium text-slate-900">{selectedRecord.staff_name || "N/A"}</p>
                     </div>
                   </div>
                 </div>
@@ -514,6 +533,16 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
                     <p className="text-xl font-bold text-green-900">
                       {formatINR(selectedRecord.advance_amount)}
                     </p>
+                    {selectedRecord.unbilled_stock_payments && selectedRecord.unbilled_stock_payments.length > 0 && (
+                      <div className="mt-2 pt-2 border-t border-green-200/50 space-y-1">
+                        {selectedRecord.unbilled_stock_payments.map((p) => (
+                          <div key={p.id} className="flex justify-between items-center text-[10px]">
+                            <span className="uppercase font-mono text-green-700">{p.payment_mode}</span>
+                            <span className="font-bold text-green-800">{formatINR(p.amount)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="p-5 bg-amber-50 rounded-xl border border-amber-200">
                     <p className="text-xs text-amber-700 font-medium mb-2">Due Amount</p>
@@ -522,6 +551,33 @@ export function UnbilledStockComprehensiveTable({ data }: Props) {
                     </p>
                   </div>
                 </div>
+
+                {/* Payment Breakdown */}
+                {selectedRecord.unbilled_stock_payments && selectedRecord.unbilled_stock_payments.length > 0 && (
+                  <div className="p-5 bg-white border rounded-xl">
+                    <h4 className="text-sm font-semibold text-slate-700 mb-4 flex items-center gap-2">
+                      <Wallet className="h-4 w-4 text-blue-600" />
+                      Payment Breakdown
+                    </h4>
+                    <div className="space-y-2">
+                      {selectedRecord.unbilled_stock_payments.map((payment) => (
+                        <div key={payment.id} className="flex items-center justify-between text-sm py-2 border-b last:border-0 border-slate-100">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="uppercase font-mono text-[10px]">
+                              {payment.payment_mode}
+                            </Badge>
+                            <span className="text-slate-500">{format(new Date(payment.payment_date), "MMM dd, yyyy")}</span>
+                          </div>
+                          <span className="font-bold text-slate-900">{formatINR(payment.amount)}</span>
+                        </div>
+                      ))}
+                      <div className="flex items-center justify-between pt-2 border-t mt-2 font-bold text-slate-900">
+                        <span>Total Records Paid</span>
+                        <span>{formatINR(selectedRecord.unbilled_stock_payments.reduce((sum, p) => sum + p.amount, 0))}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Products List */}
                 <div>

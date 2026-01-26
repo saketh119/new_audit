@@ -33,6 +33,14 @@ export default async function UnbilledStockPage() {
         unit_mrp,
         total_value,
         potential_mrp_value
+      ),
+      unbilled_stock_payments (
+        id,
+        payment_mode,
+        amount,
+        payment_date,
+        payment_reference,
+        notes
       )
     `,
     )

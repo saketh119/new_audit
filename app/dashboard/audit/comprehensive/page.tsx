@@ -123,11 +123,11 @@ export default function ComprehensiveAuditPage() {
 
   const loadSessionData = async () => {
     if (!sessionId) return
-    
+
     try {
       const response = await fetch(`/api/audit/session/${sessionId}`)
       const data = await response.json()
-      
+
       if (data.success) {
         setSession(data.session)
         setProducts(data.products)
@@ -190,7 +190,7 @@ export default function ComprehensiveAuditPage() {
     if (!barcodeInput.trim()) return
 
     // Find product by barcode OR product_code
-    const product = products.find(p => 
+    const product = products.find(p =>
       p.barcode?.toLowerCase() === barcodeInput.toLowerCase() ||
       p.product_code?.toLowerCase() === barcodeInput.toLowerCase()
     )
@@ -235,9 +235,9 @@ export default function ComprehensiveAuditPage() {
     const matchesSearch = searchTerm === "" ||
       p.product_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.product_code.toLowerCase().includes(searchTerm.toLowerCase())
-    
+
     const matchesFilter = filterStatus === 'all' || p.result_status === filterStatus
-    
+
     return matchesSearch && matchesFilter
   })
 
@@ -277,13 +277,13 @@ export default function ComprehensiveAuditPage() {
                   <FileSpreadsheet className="h-16 w-16 text-blue-600" />
                 </div>
               </div>
-              
+
               <div>
                 <h2 className="text-2xl font-bold text-slate-900 mb-2">
                   Upload Stock Summary Excel
                 </h2>
                 <p className="text-slate-600 max-w-2xl mx-auto">
-                  Upload your Excel file with P.Code, Product Name, System Quantity, and DP (Distributor Price). 
+                  Upload your Excel file with P.Code, Product Name, System Quantity, and DP (Distributor Price).
                   The system will match products and enable audit.
                 </p>
               </div>
@@ -351,8 +351,8 @@ export default function ComprehensiveAuditPage() {
                 </p>
               </div>
 
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 onClick={() => setShowExcelUpload(true)}
                 className="text-lg px-8 py-6"
               >
@@ -426,7 +426,7 @@ export default function ComprehensiveAuditPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
-            <BarcodeAuditScanner 
+            <BarcodeAuditScanner
               auditSessionId={session.id}
               onProductScanned={(productId, physicalQty) => {
                 // Refresh data after scanning
@@ -484,7 +484,7 @@ export default function ComprehensiveAuditPage() {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Deduction */}
                 <div>
                   <p className="text-sm font-semibold text-red-700 mb-2">Deduction:</p>
@@ -493,14 +493,14 @@ export default function ComprehensiveAuditPage() {
                     <div className="text-xs text-red-700">Auto-fetch</div>
                   </div>
                 </div>
-                
+
                 {/* Formula */}
                 <div className="bg-slate-100 rounded-lg p-3 border border-slate-300">
                   <p className="text-xs font-bold text-slate-900 mb-1">AUDIT FORMULA:</p>
                   <p className="text-xs text-slate-700 leading-relaxed">
-                    <strong>Physical Stock</strong> = Store + Unbilled + Staff Usage + Warehouse Due<br/>
-                    <strong>Final Physical</strong> = Physical Stock - Customer Due<br/>
-                    <strong>Audit Difference</strong> = System Stock - Final Physical<br/>
+                    <strong>Physical Stock</strong> = Store + Unbilled + Staff Usage + Warehouse Due<br />
+                    <strong>Final Physical</strong> = Physical Stock - Customer Due<br />
+                    <strong>Audit Difference</strong> = System Stock - Final Physical<br />
                     <strong>Result:</strong> Exact Match | Shortage | Excess (in Qty + Value)
                   </p>
                 </div>
@@ -540,23 +540,19 @@ export default function ComprehensiveAuditPage() {
                 </div>
 
                 {/* Short / Excess Qty */}
-                <div className={`rounded-lg p-4 border ${
-                  products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 
-                    ? 'bg-red-100 border-red-200' 
-                    : 'bg-green-100 border-green-200'
-                }`}>
-                  <p className={`text-xs font-semibold mb-1 ${
-                    products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-700' : 'text-green-700'
-                  }`}>Short / Excess Qty</p>
-                  <p className={`text-2xl font-bold ${
-                    products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-900' : 'text-green-900'
+                <div className={`rounded-lg p-4 border ${products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0
+                  ? 'bg-red-100 border-red-200'
+                  : 'bg-green-100 border-green-200'
                   }`}>
+                  <p className={`text-xs font-semibold mb-1 ${products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                    }`}>Short / Excess Qty</p>
+                  <p className={`text-2xl font-bold ${products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-900' : 'text-green-900'
+                    }`}>
                     {products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? '-' : '+'}
                     {Math.abs(products.reduce((sum, p) => sum + (p.audit_difference || 0), 0)).toFixed(0)}
                   </p>
-                  <p className={`text-xs mt-1 ${
-                    products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-600' : 'text-green-600'
-                  }`}>
+                  <p className={`text-xs mt-1 ${products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-600' : 'text-green-600'
+                    }`}>
                     {products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'Shortage' : 'Excess'}
                   </p>
                 </div>
@@ -619,14 +615,12 @@ export default function ComprehensiveAuditPage() {
                     </div>
                     <div className="text-2xl font-bold text-slate-400">=</div>
                     <div className="text-center">
-                      <p className={`text-xs ${
-                        products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-600' : 'text-green-600'
-                      }`}>
+                      <p className={`text-xs ${products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-600' : 'text-green-600'
+                        }`}>
                         {products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'Shortage' : 'Excess'}
                       </p>
-                      <p className={`text-xl font-bold ${
-                        products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-700' : 'text-green-700'
-                      }`}>
+                      <p className={`text-xl font-bold ${products.reduce((sum, p) => sum + (p.audit_difference || 0), 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                        }`}>
                         {Math.abs(products.reduce((sum, p) => sum + (p.audit_difference || 0), 0)).toFixed(0)}
                       </p>
                     </div>
@@ -740,8 +734,8 @@ export default function ComprehensiveAuditPage() {
                     {filteredProducts.map((product) => (
                       <TableRow key={product.id} className={
                         product.result_status === 'shortage' ? 'bg-red-50' :
-                        product.result_status === 'excess' ? 'bg-blue-50' :
-                        'bg-green-50'
+                          product.result_status === 'excess' ? 'bg-blue-50' :
+                            'bg-green-50'
                       }>
                         <TableCell className="font-mono text-xs">
                           {product.product_code}
@@ -754,7 +748,7 @@ export default function ComprehensiveAuditPage() {
                           <div className="text-xs text-slate-500">DP: {formatINR(product.distributor_price)}</div>
                         </TableCell>
                         <TableCell className="text-right font-mono">{product.system_qty.toFixed(2)}</TableCell>
-                        
+
                         {/* 1. Stock in Store - MANUAL ENTRY */}
                         <TableCell className="text-right bg-yellow-50">
                           {session?.is_locked ? (
@@ -771,30 +765,30 @@ export default function ComprehensiveAuditPage() {
                             />
                           )}
                         </TableCell>
-                        
+
                         {/* 2. Unbilled Stock - AUTO-FETCH */}
                         <TableCell className="text-right font-mono bg-blue-50" title="Auto-fetched from unbilled stock table">
                           {product.unbilled_qty.toFixed(2)}
                           {product.unbilled_qty > 0 && <span className="text-blue-600 ml-1">✓</span>}
                         </TableCell>
-                        
+
                         {/* 3. Staff Usage - AUTO-FETCH */}
                         <TableCell className="text-right font-mono bg-purple-50" title="Auto-fetched from staff usage table">
                           {product.staff_usage_qty.toFixed(2)}
                           {product.staff_usage_qty > 0 && <span className="text-purple-600 ml-1">✓</span>}
                         </TableCell>
-                        
+
                         {/* 4. Warehouse Due - AUTO-FETCH */}
                         <TableCell className="text-right font-mono bg-green-50" title="Auto-fetched from warehouse table">
                           {product.warehouse_due_qty.toFixed(2)}
                           {product.warehouse_due_qty > 0 && <span className="text-green-600 ml-1">✓</span>}
                         </TableCell>
-                        
+
                         {/* CALCULATED: Physical Stock */}
                         <TableCell className="text-right font-mono font-medium bg-slate-100">
                           {product.physical_stock_qty.toFixed(2)}
                         </TableCell>
-                        
+
                         {/* 5. Customer Due - AUTO-FETCH (DEDUCTION) */}
                         <TableCell className="text-right font-mono bg-red-50" title="Deduction: Auto-fetched from customer due table">
                           {product.customer_due_qty > 0 ? (
@@ -804,18 +798,16 @@ export default function ComprehensiveAuditPage() {
                           )}
                         </TableCell>
                         <TableCell className="text-right font-bold font-mono">{product.final_physical_qty.toFixed(2)}</TableCell>
-                        <TableCell className={`text-right font-bold font-mono ${
-                          product.audit_difference > 0 ? 'text-red-600' :
+                        <TableCell className={`text-right font-bold font-mono ${product.audit_difference > 0 ? 'text-red-600' :
                           product.audit_difference < 0 ? 'text-blue-600' :
-                          'text-green-600'
-                        }`}>
+                            'tt-green-600'
+                          }`}>
                           {product.audit_difference.toFixed(2)}
                         </TableCell>
-                        <TableCell className={`text-right font-bold ${
-                          product.financial_impact > 0 ? 'text-red-600' :
+                        <TableCell className={`text-right font-bold ${product.financial_impact > 0 ? 'text-red-600' :
                           product.financial_impact < 0 ? 'text-blue-600' :
-                          'text-green-600'
-                        }`}>
+                            'tt-green-600'
+                          }`}>
                           {formatINR(Math.abs(product.financial_impact))}
                         </TableCell>
                         <TableCell>
@@ -823,11 +815,11 @@ export default function ComprehensiveAuditPage() {
                             product.result_status === 'exact_match' ? 'default' : 'secondary'
                           } className={
                             product.result_status === 'exact_match' ? 'bg-green-600' :
-                            product.result_status === 'shortage' ? 'bg-red-600' :
-                            'bg-blue-600'
+                              product.result_status === 'shortage' ? 'bg-red-600' :
+                                'bg-blue-600'
                           }>
                             {product.result_status === 'exact_match' ? '✓ Match' :
-                             product.result_status === 'shortage' ? 'Shortage' : 'Excess'}
+                              product.result_status === 'shortage' ? 'Shortage' : 'Excess'}
                           </Badge>
                         </TableCell>
                       </TableRow>
@@ -890,24 +882,20 @@ export default function ComprehensiveAuditPage() {
                 </div>
 
                 {/* Net Loss / Gain */}
-                <div className={`rounded-lg p-4 border-2 ${
-                  (session?.net_impact || 0) >= 0 
-                    ? 'bg-red-200 border-red-400' 
-                    : 'bg-green-200 border-green-400'
-                }`}>
-                  <p className={`text-xs font-semibold mb-1 ${
-                    (session?.net_impact || 0) >= 0 ? 'text-red-800' : 'text-green-800'
+                <div className={`rounded-lg p-4 border-2 ${(session?.net_impact || 0) >= 0
+                  ? 'bg-red-200 border-red-400'
+                  : 'bg-green-200 border-green-400'
                   }`}>
+                  <p className={`text-xs font-semibold mb-1 ${(session?.net_impact || 0) >= 0 ? 'text-red-800' : 'text-green-800'
+                    }`}>
                     {(session?.net_impact || 0) >= 0 ? 'Net Loss (₹)' : 'Net Gain (₹)'}
                   </p>
-                  <p className={`text-2xl font-bold ${
-                    (session?.net_impact || 0) >= 0 ? 'text-red-900' : 'text-green-900'
-                  }`}>
+                  <p className={`text-2xl font-bold ${(session?.net_impact || 0) >= 0 ? 'text-red-900' : 'text-green-900'
+                    }`}>
                     {formatINR(Math.abs(session?.net_impact || 0))}
                   </p>
-                  <p className={`text-xs mt-1 ${
-                    (session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
-                  }`}>
+                  <p className={`text-xs mt-1 ${(session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                    }`}>
                     = Shortage - Excess
                   </p>
                 </div>
@@ -927,19 +915,16 @@ export default function ComprehensiveAuditPage() {
                     <p className="text-xl font-bold text-blue-900">{formatINR(session?.total_physical_value || 0)}</p>
                   </div>
                   <div className="text-3xl font-bold text-slate-400">=</div>
-                  <div className={`text-center px-6 py-3 rounded-lg border-2 ${
-                    (session?.net_impact || 0) >= 0 
-                      ? 'bg-red-100 border-red-300' 
-                      : 'bg-green-100 border-green-300'
-                  }`}>
-                    <p className={`text-xs mb-1 ${
-                      (session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                  <div className={`text-center px-6 py-3 rounded-lg border-2 ${(session?.net_impact || 0) >= 0
+                    ? 'bg-red-100 border-red-300'
+                    : 'bg-green-100 border-green-300'
                     }`}>
+                    <p className={`text-xs mb-1 ${(session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                      }`}>
                       {(session?.net_impact || 0) >= 0 ? 'Net Loss' : 'Net Gain'}
                     </p>
-                    <p className={`text-xl font-bold ${
-                      (session?.net_impact || 0) >= 0 ? 'text-red-900' : 'text-green-900'
-                    }`}>
+                    <p className={`text-xl font-bold ${(session?.net_impact || 0) >= 0 ? 'text-red-900' : 'text-green-900'
+                      }`}>
                       {formatINR(Math.abs(session?.net_impact || 0))}
                     </p>
                   </div>
@@ -1104,15 +1089,13 @@ export default function ComprehensiveAuditPage() {
               </CardContent>
             </Card>
 
-            <Card className={`bg-gradient-to-br border-2 ${
-              (session?.net_impact || 0) >= 0 
-                ? 'from-red-50 to-red-100 border-red-300' 
-                : 'from-green-50 to-green-100 border-green-300'
-            }`}>
+            <Card className={`bg-gradient-to-br border-2 ${(session?.net_impact || 0) >= 0
+              ? 'from-red-50 to-red-100 border-red-300'
+              : 'from-green-50 to-green-100 border-green-300'
+              }`}>
               <CardHeader>
-                <CardTitle className={`flex items-center gap-2 ${
-                  (session?.net_impact || 0) >= 0 ? 'text-red-800' : 'text-green-800'
-                }`}>
+                <CardTitle className={`flex items-center gap-2 ${(session?.net_impact || 0) >= 0 ? 'text-red-800' : 'text-green-800'
+                  }`}>
                   <BarChart3 className="h-5 w-5" />
                   Net Financial Impact
                 </CardTitle>
@@ -1123,14 +1106,12 @@ export default function ComprehensiveAuditPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className={`text-4xl font-bold ${
-                  (session?.net_impact || 0) >= 0 ? 'text-red-600' : 'text-green-600'
-                }`}>
+                <div className={`text-4xl font-bold ${(session?.net_impact || 0) >= 0 ? 'text-red-600' : 'text-green-600'
+                  }`}>
                   {formatINR(Math.abs(session?.net_impact || 0))}
                 </div>
-                <p className={`text-sm mt-1 ${
-                  (session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
-                }`}>
+                <p className={`text-sm mt-1 ${(session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                  }`}>
                   {(session?.net_impact || 0) >= 0 ? 'Total Loss' : 'Total Gain'}
                 </p>
                 <p className="text-xs text-slate-600 mt-2">All calculations: Qty × DP</p>
@@ -1210,37 +1191,31 @@ export default function ComprehensiveAuditPage() {
                 </div>
 
                 {/* Summary Row */}
-                <div className={`flex items-center justify-between p-4 rounded-lg border-2 ${
-                  (session?.net_impact || 0) >= 0 
-                    ? 'bg-red-100 border-red-400' 
-                    : 'bg-green-100 border-green-400'
-                }`}>
+                <div className={`flex items-center justify-between p-4 rounded-lg border-2 ${(session?.net_impact || 0) >= 0
+                  ? 'bg-red-100 border-red-400'
+                  : 'bg-green-100 border-green-400'
+                  }`}>
                   <div className="flex items-center gap-3">
-                    <BarChart3 className={`h-6 w-6 ${
-                      (session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
-                    }`} />
+                    <BarChart3 className={`h-6 w-6 ${(session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                      }`} />
                     <div>
-                      <p className={`font-bold text-lg ${
-                        (session?.net_impact || 0) >= 0 ? 'text-red-900' : 'text-green-900'
-                      }`}>
+                      <p className={`font-bold text-lg ${(session?.net_impact || 0) >= 0 ? 'text-red-900' : 'text-green-900'
+                        }`}>
                         NET FINANCIAL IMPACT
                       </p>
-                      <p className={`text-sm ${
-                        (session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
-                      }`}>
+                      <p className={`text-sm ${(session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                        }`}>
                         = Total Shortage - Total Excess
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className={`text-3xl font-bold ${
-                      (session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
-                    }`}>
+                    <p className={`text-3xl font-bold ${(session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                      }`}>
                       {formatINR(Math.abs(session?.net_impact || 0))}
                     </p>
-                    <p className={`text-sm font-medium ${
-                      (session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
-                    }`}>
+                    <p className={`text-sm font-medium ${(session?.net_impact || 0) >= 0 ? 'text-red-700' : 'text-green-700'
+                      }`}>
                       {(session?.net_impact || 0) >= 0 ? 'LOSS' : 'GAIN'}
                     </p>
                   </div>
@@ -1268,7 +1243,7 @@ export default function ComprehensiveAuditPage() {
                   <li><strong>Net Impact:</strong> Overall financial health (Loss if positive, Gain if negative)</li>
                 </ul>
                 <p className="mt-3 pt-3 border-t border-amber-300">
-                  <strong>Why DP-based?</strong> Distributor Price represents actual cost to business, 
+                  <strong>Why DP-based?</strong> Distributor Price represents actual cost to business,
                   providing accurate financial impact assessment for decision-making and accounting.
                 </p>
               </div>

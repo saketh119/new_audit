@@ -6,7 +6,7 @@ export interface AdvanceCashDetail {
   payer_name: string
   amount: number
   date: string
-  module: "Unbilled Stock" | "Staff Usage"
+  module: "Unbilled Stock" | "Staff Usage" | "Customer Due"
   payer_mobile?: string | null
   reference?: string | null
 }
