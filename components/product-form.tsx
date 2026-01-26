@@ -221,8 +221,6 @@ export function ProductForm() {
             type="number"
             step="1"
             min="0"
-            step="1"
-            min="0"
             value={formData.distributor_price}
             onChange={(e) => setFormData({ ...formData, distributor_price: e.target.value })}
             onWheel={(e) => e.currentTarget.blur()}
@@ -235,9 +233,6 @@ export function ProductForm() {
           <Input
             id="cost_price"
             type="number"
-            step="1"
-            min="0"
-            required
             step="1"
             min="0"
             required
@@ -254,9 +249,6 @@ export function ProductForm() {
           <Input
             id="selling_price"
             type="number"
-            step="1"
-            min="0"
-            required
             step="1"
             min="0"
             required

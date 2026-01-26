@@ -16,25 +16,26 @@ export default function DynamicOrdersPage() {
       </div>
 
       <SimpleTabs
-        defaultValue="create"
+        defaultActive="create"
         tabs={[
           {
-            value: "create",
+            key: "create",
             label: "Create Order",
-            content: <DynamicOrderForm />
           },
           {
-            value: "track",
+            key: "track",
             label: "Track Orders",
-            content: <DynamicOrdersTrackingTable />
           },
           {
-            value: "receipt",
+            key: "receipt",
             label: "Record Receipt",
-            content: <DynamicOrderReceiptForm />
           }
         ]}
-      />
+      >
+        <DynamicOrderForm />
+        <DynamicOrdersTrackingTable />
+        <DynamicOrderReceiptForm />
+      </SimpleTabs>
     </div>
   )
 }

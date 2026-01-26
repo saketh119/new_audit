@@ -46,17 +46,17 @@ export function DynamicOrderForm() {
   const [manualWarehouseName, setManualWarehouseName] = useState("")
   const [orderDate, setOrderDate] = useState(new Date().toISOString().split("T")[0])
   const [notes, setNotes] = useState("")
-  
+
   // Product search and selection
   const [searchQuery, setSearchQuery] = useState("")
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [orderItems, setOrderItems] = useState<OrderLineItem[]>([])
-  
+
   // Excel upload
   const [isUploading, setIsUploading] = useState(false)
-  
+
   // Saving state
   const [isSaving, setIsSaving] = useState(false)
 
@@ -100,7 +100,7 @@ export function DynamicOrderForm() {
   }
 
   const loadProducts = async () => {
-    const { data, error} = await supabase
+    const { data, error } = await supabase
       .from("products")
       .select("id, name, product_code, distributor_price, current_stock, unit, pv")
       .order("name")
@@ -292,14 +292,14 @@ export function DynamicOrderForm() {
     try {
       // Get current user
       const { data: { user }, error: userError } = await supabase.auth.getUser()
-      
+
       if (userError || !user) {
         throw new Error("User not authenticated")
       }
 
       // First, create or get a warehouse entry for manual warehouse name
       let warehouseId = null
-      
+
       // Check if warehouse exists (use maybeSingle to avoid error when not found)
       const { data: existingWarehouses } = await supabase
         .from("warehouses")
@@ -425,21 +425,21 @@ export function DynamicOrderForm() {
         type: typeof err,
         constructor: err?.constructor?.name
       })
-      
+
       if (err?.stack) {
         console.error("Stack trace:", err.stack)
       }
-      
+
       // Try to get any enumerable properties
-      const allProps = {}
+      const allProps: Record<string, any> = {}
       for (let key in err) {
         allProps[key] = err[key]
       }
       console.error("All error properties:", allProps)
-      
+
       // Build comprehensive error message
       let errorMessage = "Failed to save order"
-      
+
       if (err instanceof Error) {
         errorMessage = err.message
       } else if (typeof err === 'string') {
@@ -451,7 +451,7 @@ export function DynamicOrderForm() {
       } else if (err?.hint) {
         errorMessage = err.hint
       }
-      
+
       toast.error(errorMessage)
     } finally {
       setIsSaving(false)
@@ -535,188 +535,188 @@ export function DynamicOrderForm() {
                 Add Products
               </CardTitle>
             </div>
-          <div className="space-y-4 p-6 bg-white rounded-lg border border-slate-200">
-            {/* Excel Upload */}
-            <div className="flex items-center gap-4 p-4 bg-white rounded-lg border border-slate-200">
-              <div className="flex-shrink-0 w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center">
-                <Upload className="h-6 w-6" />
+            <div className="space-y-4 p-6 bg-white rounded-lg border border-slate-200">
+              {/* Excel Upload */}
+              <div className="flex items-center gap-4 p-4 bg-white rounded-lg border border-slate-200">
+                <div className="flex-shrink-0 w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center">
+                  <Upload className="h-6 w-6" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-semibold text-slate-900">Upload Excel File</p>
+                  <p className="text-sm text-slate-600">
+                    Excel should have columns: product_code or product_name, quantity
+                  </p>
+                </div>
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls"
+                    onChange={handleExcelUpload}
+                    className="hidden"
+                    disabled={isUploading}
+                  />
+                  <Button
+                    variant="outline"
+                    disabled={isUploading}
+                    asChild
+                  >
+                    <span>{isUploading ? "Uploading..." : "Choose File"}</span>
+                  </Button>
+                </label>
               </div>
-              <div className="flex-1">
-                <p className="font-semibold text-slate-900">Upload Excel File</p>
-                <p className="text-sm text-slate-600">
-                  Excel should have columns: product_code or product_name, quantity
-                </p>
-              </div>
-              <label className="cursor-pointer">
-                <input
-                  type="file"
-                  accept=".xlsx,.xls"
-                  onChange={handleExcelUpload}
-                  className="hidden"
-                  disabled={isUploading}
-                />
-                <Button 
-                  variant="outline" 
-                  disabled={isUploading} 
-                  asChild
-                >
-                  <span>{isUploading ? "Uploading..." : "Choose File"}</span>
-                </Button>
-              </label>
-            </div>
 
-          {/* Manual Search */}
-          <div className="space-y-2">
-            <Label htmlFor="productSearch" className="text-sm font-medium text-slate-700">
-              Search Products Manually
-            </Label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 z-10" />
-              <Input
-                id="productSearch"
-                placeholder="Search by product name or code..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                className="pl-10"
-              />
+              {/* Manual Search */}
+              <div className="space-y-2">
+                <Label htmlFor="productSearch" className="text-sm font-medium text-slate-700">
+                  Search Products Manually
+                </Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 z-10" />
+                  <Input
+                    id="productSearch"
+                    placeholder="Search by product name or code..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={handleSearchKeyDown}
+                    className="pl-10"
+                  />
 
-              {showDropdown && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-[100] max-h-80 overflow-y-auto">
-                  {filteredProducts.map((product, index) => (
-                    <div
-                      key={product.id}
-                      className={`p-4 cursor-pointer border-b last:border-b-0 transition-colors $\{
+                  {showDropdown && (
+                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-[100] max-h-80 overflow-y-auto">
+                      {filteredProducts.map((product, index) => (
+                        <div
+                          key={product.id}
+                          className={`p-4 cursor-pointer border-b last:border-b-0 transition-colors $\{
                         index === selectedIndex ? "bg-blue-50 border-blue-200" : "hover:bg-slate-50"
                       }`}
-                      onClick={() => handleSelectProduct(product)}
-                      onMouseEnter={() => setSelectedIndex(index)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">{product.name}</p>
-                          <p className="text-sm text-slate-500">{product.product_code || 'No code'}</p>
+                          onClick={() => handleSelectProduct(product)}
+                          onMouseEnter={() => setSelectedIndex(index)}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="font-medium">{product.name}</p>
+                              <p className="text-sm text-slate-500">{product.product_code || 'No code'}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-medium text-blue-600">{formatINR(product.distributor_price || 0)}</p>
+                              <p className="text-xs text-slate-500">Stock: {product.current_stock}</p>
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <p className="font-medium text-blue-600">{formatINR(product.distributor_price || 0)}</p>
-                          <p className="text-xs text-slate-500">Stock: {product.current_stock}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Order Items - Card Grid Layout */}
+              {orderItems.length > 0 && (
+                <div className="space-y-3 mt-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-base font-semibold text-slate-800">Order Items ({orderItems.length})</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setOrderItems([])}
+                      className="rounded-xl hover:bg-red-50 hover:border-red-400"
+                    >
+                      Clear All
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 max-h-[350px] overflow-y-auto pr-1 scroll-smooth">
+                    {orderItems.map((item) => (
+                      <div
+                        key={item.product.id}
+                        className="p-2 bg-white border border-slate-200 rounded-lg hover:border-green-300 hover:shadow-sm transition-all relative"
+                      >
+                        {/* Delete Button */}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="absolute top-1 right-1 h-5 w-5 p-0 rounded-full hover:bg-red-100 text-slate-400 hover:text-red-600"
+                          onClick={() => removeItem(item.product.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+
+                        {/* Product Code & Name */}
+                        <div className="mb-1.5 pr-6">
+                          <p className="text-[9px] font-mono text-slate-500 bg-slate-50 px-1.5 py-0.5 rounded inline-block mb-0.5">
+                            [{item.product.product_code || 'N/A'}]
+                          </p>
+                          <h3 className="text-xs font-semibold text-slate-900 leading-tight line-clamp-3 min-h-[2.5rem]">
+                            {item.product.name}
+                          </h3>
+                        </div>
+
+                        {/* Product Info - DP (locked) */}
+                        <div className="mb-1.5 pb-1.5 border-b border-slate-100">
+                          <div className="flex justify-between items-center">
+                            <span className="text-[10px] text-slate-600">DP:</span>
+                            <span className="text-base font-bold text-blue-600">
+                              ₹{item.unit_price || 0}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Quantity Controls */}
+                        <div className="flex items-center justify-center gap-1 mb-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-6 w-6 p-0 rounded"
+                            onClick={() => updateQuantity(item.product.id, Math.max(1, item.quantity_ordered - 1))}
+                          >
+                            <Minus className="h-2.5 w-2.5" />
+                          </Button>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={item.quantity_ordered}
+                            onChange={(e) => updateQuantity(item.product.id, Math.max(1, parseFloat(e.target.value) || 1))}
+                            className="w-12 text-center h-6 text-xs font-bold rounded border focus:border-green-400 focus:ring-1 focus:ring-green-200"
+                            min="1"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-6 w-6 p-0 rounded"
+                            onClick={() => updateQuantity(item.product.id, item.quantity_ordered + 1)}
+                          >
+                            <Plus className="h-2.5 w-2.5" />
+                          </Button>
+                        </div>
+
+                        {/* Total Price */}
+                        <div className="bg-green-50 border border-green-200 rounded px-2 py-1 text-center">
+                          <p className="text-xs font-bold text-green-800">
+                            {formatINR(item.total_value)}
+                          </p>
+                          <p className="text-[9px] text-slate-600">Total</p>
                         </div>
                       </div>
+                    ))}
+                  </div>
+
+                  {/* Order Summary */}
+                  <div className="flex items-center justify-end gap-4 pt-4 border-t">
+                    <div className="text-center px-5 py-2 bg-blue-100 rounded-xl border-2 border-blue-300 shadow-sm">
+                      <p className="text-xs text-blue-700 font-semibold mb-0.5">Total Qty</p>
+                      <p className="text-2xl font-bold text-blue-900">{totals.totalQty.toFixed(2)}</p>
                     </div>
-                  ))}
+                    <div className="text-center px-5 py-2 bg-green-100 rounded-xl border-2 border-green-300 shadow-sm">
+                      <p className="text-xs text-green-700 font-semibold mb-0.5">Total Amount</p>
+                      <p className="text-2xl font-bold text-green-900">{formatINR(totals.totalValue)}</p>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Order Items - Card Grid Layout */}
-          {orderItems.length > 0 && (
-            <div className="space-y-3 mt-4">
-              <div className="flex items-center justify-between">
-                <Label className="text-base font-semibold text-slate-800">Order Items ({orderItems.length})</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOrderItems([])}
-                  className="rounded-xl hover:bg-red-50 hover:border-red-400"
-                >
-                  Clear All
-                </Button>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 max-h-[350px] overflow-y-auto pr-1 scroll-smooth">
-                {orderItems.map((item) => (
-                  <div
-                    key={item.product.id}
-                    className="p-2 bg-white border border-slate-200 rounded-lg hover:border-green-300 hover:shadow-sm transition-all relative"
-                  >
-                    {/* Delete Button */}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute top-1 right-1 h-5 w-5 p-0 rounded-full hover:bg-red-100 text-slate-400 hover:text-red-600"
-                      onClick={() => removeItem(item.product.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-
-                    {/* Product Code & Name */}
-                    <div className="mb-1.5 pr-6">
-                      <p className="text-[9px] font-mono text-slate-500 bg-slate-50 px-1.5 py-0.5 rounded inline-block mb-0.5">
-                        [{item.product.product_code || 'N/A'}]
-                      </p>
-                      <h3 className="text-xs font-semibold text-slate-900 leading-tight line-clamp-3 min-h-[2.5rem]">
-                        {item.product.name}
-                      </h3>
-                    </div>
-
-                    {/* Product Info - DP (locked) */}
-                    <div className="mb-1.5 pb-1.5 border-b border-slate-100">
-                      <div className="flex justify-between items-center">
-                        <span className="text-[10px] text-slate-600">DP:</span>
-                        <span className="text-base font-bold text-blue-600">
-                          ₹{item.unit_price || 0}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Quantity Controls */}
-                    <div className="flex items-center justify-center gap-1 mb-1.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-6 w-6 p-0 rounded"
-                        onClick={() => updateQuantity(item.product.id, Math.max(1, item.quantity_ordered - 1))}
-                      >
-                        <Minus className="h-2.5 w-2.5" />
-                      </Button>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        value={item.quantity_ordered}
-                        onChange={(e) => updateQuantity(item.product.id, Math.max(1, parseFloat(e.target.value) || 1))}
-                        className="w-12 text-center h-6 text-xs font-bold rounded border focus:border-green-400 focus:ring-1 focus:ring-green-200"
-                        min="1"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-6 w-6 p-0 rounded"
-                        onClick={() => updateQuantity(item.product.id, item.quantity_ordered + 1)}
-                      >
-                        <Plus className="h-2.5 w-2.5" />
-                      </Button>
-                    </div>
-
-                    {/* Total Price */}
-                    <div className="bg-green-50 border border-green-200 rounded px-2 py-1 text-center">
-                      <p className="text-xs font-bold text-green-800">
-                        {formatINR(item.total_value)}
-                      </p>
-                      <p className="text-[9px] text-slate-600">Total</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              
-              {/* Order Summary */}
-              <div className="flex items-center justify-end gap-4 pt-4 border-t">
-                <div className="text-center px-5 py-2 bg-blue-100 rounded-xl border-2 border-blue-300 shadow-sm">
-                  <p className="text-xs text-blue-700 font-semibold mb-0.5">Total Qty</p>
-                  <p className="text-2xl font-bold text-blue-900">{totals.totalQty.toFixed(2)}</p>
-                </div>
-                <div className="text-center px-5 py-2 bg-green-100 rounded-xl border-2 border-green-300 shadow-sm">
-                  <p className="text-xs text-green-700 font-semibold mb-0.5">Total Amount</p>
-                  <p className="text-2xl font-bold text-green-900">{formatINR(totals.totalValue)}</p>
-                </div>
-              </div>
-            </div>
-          )}
-          </div>
           </div>
         </CardContent>
       </Card>

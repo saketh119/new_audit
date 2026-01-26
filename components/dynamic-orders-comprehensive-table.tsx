@@ -66,43 +66,71 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
   // View order details
   const handleViewOrder = async (order: DynamicOrderRecord) => {
     setSelectedOrder(order)
-    
-    // Load order products
-    const { data: products, error } = await supabase
-      .from("dynamic_order_products")
-      .select("*")
-      .eq("order_id", order.id)
-      .order("product_name", { ascending: true })
 
-    if (!error && products) {
-      setOrderProducts(products)
+    // Load order products
+    const { data, error } = await supabase
+      .from("dynamic_order_products")
+      .select(`
+        *,
+        products (
+          name,
+          product_code
+        )
+      `)
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: true })
+
+    if (!error && data) {
+      const formattedProducts = data.map((p: any) => {
+        const product = Array.isArray(p.products) ? p.products[0] : p.products
+        return {
+          ...p,
+          product_name: product?.name || "Unknown Product",
+          product_code: product?.product_code || ""
+        }
+      })
+      setOrderProducts(formattedProducts)
     }
-    
+
     setIsViewSheetOpen(true)
   }
 
   // Open receipt dialog
   const handleOpenReceiptDialog = async (order: DynamicOrderRecord) => {
     setSelectedOrder(order)
-    
+
     // Load order products
-    const { data: products, error } = await supabase
+    const { data, error } = await supabase
       .from("dynamic_order_products")
-      .select("*")
+      .select(`
+        *,
+        products (
+          name,
+          product_code
+        )
+      `)
       .eq("order_id", order.id)
       .eq("status", "pending")
-      .order("product_name", { ascending: true })
+      .order("created_at", { ascending: true })
 
-    if (!error && products) {
-      setOrderProducts(products)
+    if (!error && data) {
+      const formattedProducts = data.map((p: any) => {
+        const product = Array.isArray(p.products) ? p.products[0] : p.products
+        return {
+          ...p,
+          product_name: product?.name || "Unknown Product",
+          product_code: product?.product_code || ""
+        }
+      })
+      setOrderProducts(formattedProducts)
       // Initialize receipt values with pending quantities
       const initialValues: Record<string, string> = {}
-      products.forEach(p => {
+      formattedProducts.forEach((p: any) => {
         initialValues[p.id] = "0"
       })
       setReceiptValues(initialValues)
     }
-    
+
     setIsReceiptDialogOpen(true)
   }
 
@@ -204,12 +232,12 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
       const orderNum = (order.order_number ?? "").toLowerCase()
       const warehouseName = (order.warehouse_name ?? "").toLowerCase()
 
-      const matchesSearch = 
+      const matchesSearch =
         orderNum.includes(term) ||
         warehouseName.includes(term)
-      
+
       const matchesStatus = statusFilter === "all" || (order.status ?? "") === statusFilter
-      
+
       return matchesSearch && matchesStatus
     })
   }, [data, searchTerm, statusFilter])
@@ -256,7 +284,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
             <div className="text-2xl font-bold text-slate-900">{stats.total}</div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-blue-600">Ordered</CardTitle>
@@ -265,7 +293,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
             <div className="text-2xl font-bold text-blue-900">{stats.ordered}</div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-amber-600">Partial</CardTitle>
@@ -274,7 +302,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
             <div className="text-2xl font-bold text-amber-900">{stats.partial}</div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-green-600">Completed</CardTitle>
@@ -283,7 +311,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
             <div className="text-2xl font-bold text-green-900">{stats.completed}</div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-red-600">Pending Value</CardTitle>
@@ -305,7 +333,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
             className="pl-10"
           />
         </div>
-        
+
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="Filter by status" />
@@ -393,7 +421,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
             <SheetTitle>Order Details</SheetTitle>
             <SheetDescription>Complete information about this order</SheetDescription>
           </SheetHeader>
-          
+
           {selectedOrder && (
             <div className="mt-6 space-y-6">
               {/* Order Info */}
@@ -453,11 +481,11 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                         </div>
                         <Badge variant="outline" className={
                           product.pending_qty === 0 ? "bg-green-50 text-green-700" :
-                          product.quantity_received > 0 ? "bg-amber-50 text-amber-700" :
-                          "bg-blue-50 text-blue-700"
+                            product.quantity_received > 0 ? "bg-amber-50 text-amber-700" :
+                              "bg-blue-50 text-blue-700"
                         }>
                           {product.pending_qty === 0 ? "Complete" :
-                           product.quantity_received > 0 ? "Partial" : "Pending"}
+                            product.quantity_received > 0 ? "Partial" : "Pending"}
                         </Badge>
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-sm">
@@ -500,7 +528,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
           <DialogHeader>
             <DialogTitle>Record Stock Receipt</DialogTitle>
           </DialogHeader>
-          
+
           {selectedOrder && (
             <div className="space-y-4">
               <div className="p-4 bg-slate-50 rounded-lg">
@@ -600,7 +628,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
               </div>
             </div>
           )}
-          
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsReceiptDialogOpen(false)}>
               Cancel

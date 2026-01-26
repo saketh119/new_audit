@@ -107,19 +107,22 @@ export function DynamicOrdersTrackingTable() {
       return
     }
 
-    const formattedProducts: OrderProduct[] = (data || []).map(p => ({
-      id: p.id,
-      product_id: p.product_id,
-      product_name: p.products?.name || "",
-      product_code: p.products?.product_code || "",
-      quantity_ordered: p.quantity_ordered,
-      quantity_received: p.quantity_received,
-      quantity_pending: p.quantity_pending,
-      unit_price: p.unit_price,
-      ordered_value: p.ordered_value,
-      received_value: p.received_value,
-      has_mismatch: p.has_mismatch
-    }))
+    const formattedProducts: OrderProduct[] = (data || []).map(p => {
+      const product = Array.isArray(p.products) ? p.products[0] : p.products
+      return {
+        id: p.id,
+        product_id: p.product_id,
+        product_name: product?.name || "",
+        product_code: product?.product_code || "",
+        quantity_ordered: p.quantity_ordered,
+        quantity_received: p.quantity_received,
+        quantity_pending: p.quantity_pending,
+        unit_price: p.unit_price,
+        ordered_value: p.ordered_value,
+        received_value: p.received_value,
+        has_mismatch: p.has_mismatch
+      }
+    })
 
     setOrderProducts(prev => ({ ...prev, [orderId]: formattedProducts }))
   }
@@ -151,7 +154,7 @@ export function DynamicOrdersTrackingTable() {
   }
 
   const filteredOrders = orders.filter(order => {
-    const matchesSearch = 
+    const matchesSearch =
       order.order_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
       order.warehouse_name.toLowerCase().includes(searchQuery.toLowerCase())
 

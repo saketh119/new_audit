@@ -42,7 +42,7 @@ export function DynamicOrderReceiptForm() {
   const [pendingOrders, setPendingOrders] = useState<PendingOrder[]>([])
   const [selectedOrderId, setSelectedOrderId] = useState("")
   const [orderProducts, setOrderProducts] = useState<OrderProduct[]>([])
-  
+
   // Receipt details
   const [receivedType, setReceivedType] = useState<string>("")
   const [courierName, setCourierName] = useState("")
@@ -52,7 +52,7 @@ export function DynamicOrderReceiptForm() {
   const [stockCheckedDate, setStockCheckedDate] = useState(new Date().toISOString().split("T")[0])
   const [notes, setNotes] = useState("")
   const [hasShortage, setHasShortage] = useState(false)
-  
+
   const [isSaving, setIsSaving] = useState(false)
   const [isLoadingProducts, setIsLoadingProducts] = useState(false)
 
@@ -119,11 +119,11 @@ export function DynamicOrderReceiptForm() {
     }
 
     const formattedProducts: OrderProduct[] = data.map((p: any) => {
-      // Handle both possible data structures
-      const productData = p.products
+      // Handle both possible data structures (Supabase joins can return object or array)
+      const productData = Array.isArray(p.products) ? p.products[0] : p.products
       const productName = productData?.name || productData?.product_name || "Unknown Product"
       const productCode = productData?.product_code || ""
-      
+
       return {
         id: p.id,
         product_id: p.product_id,
@@ -233,7 +233,7 @@ export function DynamicOrderReceiptForm() {
       }
 
       // 3. Check for shortages and create Warehouse Due entries automatically
-      const shortageProducts = orderProducts.filter(p => 
+      const shortageProducts = orderProducts.filter(p =>
         p.received_qty_input > 0 && p.received_qty_input < p.quantity_pending
       )
 
@@ -317,7 +317,7 @@ export function DynamicOrderReceiptForm() {
       setStockCheckedDate(new Date().toISOString().split("T")[0])
       setNotes("")
       setOrderProducts([])
-      
+
       await loadPendingOrders()
 
     } catch (err: any) {
