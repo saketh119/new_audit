@@ -65,10 +65,25 @@ export default async function DashboardPage() {
     const total_inventory_value = products?.reduce((sum, p) =>
       sum + (p.current_stock * (p.distributor_price || p.cost_price || 0)), 0) || 0
 
-    // Get finance metrics
-    const { data: bills } = await adminClient
-      .from('bills')
-      .select('total_amount, paid_amount, created_at')
+    // Get finance metrics - Revenue from billed sales
+    const { data: billedUnbilled } = await adminClient
+      .from('unbilled_stock')
+      .select('total_bill_value, total_value, created_at')
+      .in('status', ['billed', 'closed'])
+      .gte('created_at', thirtyDaysAgo.toISOString())
+
+    const { data: billedStaffUsage } = await adminClient
+      .from('staff_usage')
+      .select('*')
+      .in('billing_status', ['BILLED', 'PARTIAL_BILLED'])
+      .eq('status', 'approved')
+      .or('return_status.is.null,return_status.neq.full_return')
+      .gte('created_at', thirtyDaysAgo.toISOString())
+
+    const { data: fulfilledDueStock } = await adminClient
+      .from('customer_due_stock')
+      .select('total_value, remaining_value, remaining_quantity, created_at')
+      .or('status.eq.fully_fulfilled,and(remaining_value.eq.0,remaining_quantity.eq.0)')
       .gte('created_at', thirtyDaysAgo.toISOString())
 
     const { data: expenses } = await adminClient
@@ -76,33 +91,74 @@ export default async function DashboardPage() {
       .select('amount, expense_date')
       .gte('expense_date', thirtyDaysAgo.toISOString())
 
-    const { data: pendingBills } = await adminClient
+    const { data: pendingBillsData } = await adminClient
       .from('bills')
       .select('total_amount, paid_amount')
 
-    const { data: unbilledStock } = await adminClient
+    const { data: unbilledStockData } = await adminClient
       .from('unbilled_stock')
       .select('due_amount, total_value, status')
-      .eq('is_billed', false)
       .eq('status', 'pending')
 
-    const monthly_revenue = bills?.reduce((sum, b) => sum + (b.total_amount || 0), 0) || 0
-    const monthly_expenses = expenses?.reduce((sum, e) => sum + (e.amount || 0), 0) || 0
+    // Revenue calculation: Sum of billed unbilled stock, billed staff usage, and fulfilled due stock
+    const revenueFromUnbilled = billedUnbilled?.reduce((sum, b) => sum + (parseFloat(String(b.total_bill_value || b.total_value || 0))), 0) || 0
+
+    // STRICT STAFF REVENUE CALCULATION matching RevenueDetailsView
+    // NOTE: DB Filters matched exactly to RevenuePage. Logic matches RevenueDetailsView fallback.
+    const revenueFromStaff = billedStaffUsage?.reduce((sum, s) => {
+      // 0. Base Status Checks (Redundant with DB checks but safe to keep)
+      if (s.status !== 'approved') return sum
+      if (s.return_status === 'full_return') return sum
+
+      // 1. Filter out invalid partials
+      if (s.billing_status === 'PARTIAL_BILLED') {
+        let decisionMade = false;
+        // JSON Check
+        if (s.product_billing_details && Array.isArray(s.product_billing_details)) {
+          const myDetail = s.product_billing_details.find((d: any) => d.product_id === s.product_id)
+          if (myDetail) {
+            decisionMade = true;
+            if (!myDetail.quantity_billed || myDetail.quantity_billed <= 0) {
+              return sum; // Found in JSON, but quantity 0 -> SKIP
+            }
+            // If Found and Qty > 0 -> KEEP (Continue to Amount Calc)
+          }
+        }
+
+        if (!decisionMade) {
+          // Fallback Identifier Check (Matches RevenuePage Logic which falls through to this)
+          const hasIdentifier = !!s.invoice_number || !!s.billing_reference
+          const hasAmount = (s.total_billed_amount && s.total_billed_amount > 0) || (s.total_paid_amount && s.total_paid_amount > 0)
+          if (!hasIdentifier || !hasAmount) return sum // Skip
+        }
+      }
+
+      // 2. Calculate Amount - EXACT MATCH with RevenueDetailsView.tsx
+      const amount = s.billing_status === 'PARTIAL_BILLED'
+        ? (parseFloat(String(s.total_billed_amount || s.total_paid_amount || 0)))
+        : (parseFloat(String(s.total_bill_amount || s.total_value || 0)))
+
+      return sum + amount
+    }, 0) || 0
+    const revenueFromDueStock = fulfilledDueStock?.reduce((sum, d) => sum + (parseFloat(String(d.total_value || 0))), 0) || 0
+
+    const monthly_revenue = revenueFromUnbilled + revenueFromStaff + revenueFromDueStock
+    const monthly_expenses = expenses?.reduce((sum, e) => sum + (parseFloat(String(e.amount || 0))), 0) || 0
     const monthly_profit = monthly_revenue - monthly_expenses
     const profit_margin = monthly_revenue > 0 ? (monthly_profit / monthly_revenue) * 100 : 0
 
     // Calculate pending bills (total unpaid amount from all bills)
-    const pending_bills = pendingBills?.reduce((sum, b) => {
-      const totalAmount = b.total_amount || 0
-      const paidAmount = b.paid_amount || 0
+    const pending_bills = pendingBillsData?.reduce((sum, b) => {
+      const totalAmount = parseFloat(String(b.total_amount || 0))
+      const paidAmount = parseFloat(String(b.paid_amount || 0))
       const unpaid = totalAmount - paidAmount
       return sum + (unpaid > 0 ? unpaid : 0)
     }, 0) || 0
 
     // Calculate unbilled stock value (sum of due_amount from pending unbilled stock)
-    const unbilled_stock_value = unbilledStock?.reduce((sum, u) => {
+    const unbilled_stock_value = unbilledStockData?.reduce((sum, u) => {
       // Use due_amount if available, otherwise use total_value as fallback
-      const amount = u.due_amount || u.total_value || 0
+      const amount = parseFloat(String(u.due_amount || u.total_value || 0))
       return sum + amount
     }, 0) || 0
 
@@ -148,20 +204,28 @@ export default async function DashboardPage() {
     // Fetch advance cash from unbilled_stock
     const { data: unbilledAdvances } = await adminClient
       .from('unbilled_stock')
-      .select('advance_amount')
+      .select('advance_amount, amount_paid')
       .gt('advance_amount', 0)
 
-    const unbilledTotal = unbilledAdvances?.reduce((sum, item) =>
+
+    const unbilledTotal = unbilledAdvances?.filter(item =>
+      (parseFloat(String(item.amount_paid)) || 0) <= (parseFloat(String(item.advance_amount)) || 0)
+    ).reduce((sum, item) =>
       sum + (parseFloat(String(item.advance_amount)) || 0), 0) || 0
+
 
     // Fetch advance cash from staff_usage
     const { data: staffAdvances } = await adminClient
       .from('staff_usage')
-      .select('advance_amount')
+      .select('advance_amount, total_paid_amount')
       .gt('advance_amount', 0)
 
-    const staffTotal = staffAdvances?.reduce((sum, item) =>
+
+    const staffTotal = staffAdvances?.filter(item =>
+      !(parseFloat(String(item.total_paid_amount)) > 0)
+    ).reduce((sum, item) =>
       sum + (parseFloat(String(item.advance_amount)) || 0), 0) || 0
+
 
     advanceCashTotal = unbilledTotal + staffTotal
   } catch (error) {

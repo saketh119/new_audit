@@ -21,6 +21,7 @@ export async function GET() {
         customer_name,
         customer_id,
         customer_mobile,
+        advance_amount,
         amount_paid,
         due_amount,
         total_value,
@@ -30,6 +31,7 @@ export async function GET() {
         settlement_status
       `)
       .gt("due_amount", 0)
+
       .order("created_at", { ascending: false })
 
     if (unbilledError && unbilledError.code !== "PGRST116") {
@@ -47,10 +49,12 @@ export async function GET() {
         invoice_number,
         invoice_date,
         total_value,
+        remaining_value,
         reason,
         status,
         created_at
       `)
+      .gt("remaining_value", 0)
       .order("created_at", { ascending: false })
 
     if (customerDueError && customerDueError.code !== "PGRST116") {
@@ -97,7 +101,8 @@ export async function GET() {
     // Calculate totals
     const unbilledTotal =
       unbilledPayments?.reduce((sum, p) => sum + (parseFloat(String(p.amount_paid)) || 0), 0) || 0
-    const customerDueTotal = customerDuePayments?.reduce((sum, p) => sum + (parseFloat(String(p.total_value)) || 0), 0) || 0
+    const customerDueTotal =
+      customerDuePayments?.reduce((sum, p) => sum + (parseFloat(String(p.remaining_value)) || 0), 0) || 0
     const dynamicOrderTotal =
       dynamicOrderPayments?.reduce((sum, p) => sum + (parseFloat(String(p.amount_paid)) || 0), 0) || 0
 
@@ -105,16 +110,27 @@ export async function GET() {
 
     return NextResponse.json({
       data: {
-        unbilled_payments: (unbilledPayments || []).map((p) => ({
-          ...p,
-          type: "unbilled_stock",
-          payment_date: p.created_at,
-          remaining_amount: parseFloat(String(p.due_amount)) || 0,
-        })),
+        unbilled_payments: (unbilledPayments || [])
+          .filter(p => {
+            const amountPaid = parseFloat(String(p.amount_paid)) || 0
+            const advanceAmount = parseFloat(String(p.advance_amount)) || 0
+            // Include if amount paid is strictly greater than initial advance
+            // Or if there was no advance but some payment was made
+            return amountPaid > advanceAmount || (advanceAmount === 0 && amountPaid > 0)
+          })
+          .map((p) => ({
+            ...p,
+            type: "unbilled_stock",
+            payment_date: p.created_at,
+            remaining_amount: parseFloat(String(p.due_amount)) || 0,
+          })),
+
         customer_due_payments: (customerDuePayments || []).map((p) => ({
           ...p,
           type: "customer_due_stock",
           payment_date: p.created_at,
+          amount_paid: parseFloat(String(p.total_value)) || 0,
+          remaining_amount: parseFloat(String(p.remaining_value)) || 0,
         })),
         dynamic_order_payments: (dynamicOrderPayments || []).map((p: any) => {
           const customerData = p.customer_id ? customerMap[p.customer_id] : null

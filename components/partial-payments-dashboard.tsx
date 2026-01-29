@@ -78,7 +78,7 @@ export function PartialPaymentsDashboard() {
         <CardHeader className="pb-4">
           <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-emerald-600" />
-            Advance & Partial Payments
+            Partial Payments
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -96,7 +96,7 @@ export function PartialPaymentsDashboard() {
         <CardHeader className="pb-4">
           <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-red-600" />
-            Advance & Partial Payments
+            Partial Payments
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -137,11 +137,10 @@ export function PartialPaymentsDashboard() {
           </thead>
           <tbody>
             {payments.map((payment, idx) => (
-              <tr 
+              <tr
                 key={payment.id}
-                className={`border-b border-slate-100 hover:bg-slate-50 transition-colors ${
-                  idx % 2 === 0 ? "bg-white" : "bg-slate-50/50"
-                }`}
+                className={`border-b border-slate-100 hover:bg-slate-50 transition-colors ${idx % 2 === 0 ? "bg-white" : "bg-slate-50/50"
+                  }`}
               >
                 <td className="px-4 py-3">
                   <div className="flex flex-col gap-1">
@@ -185,15 +184,14 @@ export function PartialPaymentsDashboard() {
                 </td>
                 <td className="px-4 py-3 text-center">
                   {payment.status ? (
-                    <Badge 
+                    <Badge
                       variant="outline"
-                      className={`text-xs font-semibold ${
-                        payment.status.toLowerCase().includes("pending")
-                          ? "bg-yellow-50 text-yellow-800 border-yellow-300"
-                          : payment.status.toLowerCase().includes("fulfilled")
+                      className={`text-xs font-semibold ${payment.status.toLowerCase().includes("pending")
+                        ? "bg-yellow-50 text-yellow-800 border-yellow-300"
+                        : payment.status.toLowerCase().includes("fulfilled")
                           ? "bg-green-50 text-green-800 border-green-300"
                           : "bg-blue-50 text-blue-800 border-blue-300"
-                      }`}
+                        }`}
                     >
                       {payment.status}
                     </Badge>
@@ -221,7 +219,7 @@ export function PartialPaymentsDashboard() {
               <div className="p-2 bg-emerald-100 rounded-lg">
                 <TrendingUp className="h-5 w-5 text-emerald-600" />
               </div>
-              Advance & Partial Payments
+              Partial Payments
             </CardTitle>
             <CardDescription className="text-sm text-slate-600">
               Click on any card below to view payment details
@@ -233,7 +231,7 @@ export function PartialPaymentsDashboard() {
                 <TooltipTrigger asChild>
                   <div className="text-right">
                     <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-1">
-                      Total Advance Amount
+                      Total Partial Payments
                     </p>
                     <p className="text-2xl font-bold text-emerald-600">
                       {formatINRCompact(data.totals.total_advance_amount)}
@@ -305,7 +303,7 @@ export function PartialPaymentsDashboard() {
           >
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs font-semibold text-amber-600 uppercase tracking-wider">
-                Customer Due
+                Remaining Amount (Due Stock)
               </p>
               {expandedCard === "customer-due" ? (
                 <ChevronUp className="h-5 w-5 text-amber-600" />
@@ -357,7 +355,7 @@ export function PartialPaymentsDashboard() {
               <div className="border-t border-slate-200 pt-4 animate-in fade-in slide-in-from-top-2 duration-300">
                 <h3 className="font-semibold text-slate-900 mb-4 flex items-center gap-2 text-sm uppercase tracking-wider">
                   <Users className="h-4 w-4 text-amber-600" />
-                  Customer Due Stock Payments
+                  Customer Remaining Due Stock
                 </h3>
                 <PaymentTable payments={data.customer_due_payments} type="customer due" />
               </div>
@@ -367,10 +365,10 @@ export function PartialPaymentsDashboard() {
             {expandedCard && ((expandedCard === "unbilled" && data.unbilled_payments.length === 0) ||
               (expandedCard === "dynamic" && data.dynamic_order_payments.length === 0) ||
               (expandedCard === "customer-due" && data.customer_due_payments.length === 0)) && (
-              <div className="border-t border-slate-200 pt-4 text-center py-8">
-                <p className="text-slate-500">No payments found for this category</p>
-              </div>
-            )}
+                <div className="border-t border-slate-200 pt-4 text-center py-8">
+                  <p className="text-slate-500">No payments found for this category</p>
+                </div>
+              )}
           </div>
         )}
       </CardContent>

@@ -6,12 +6,12 @@ import { IndianRupee } from "@/components/ui/rupee-icon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatINR, formatINRCompact } from "@/lib/currency"
-import { 
-  Package, 
-  TrendingUp, 
-  TrendingDown, 
-  AlertCircle, 
-  CheckCircle2, 
+import {
+  Package,
+  TrendingUp,
+  TrendingDown,
+  AlertCircle,
+  CheckCircle2,
   ShoppingCart,
   AlertTriangle,
   ArrowRight,
@@ -19,12 +19,22 @@ import {
   Clock,
   RefreshCw,
   Eye,
-  Wallet
+  Wallet,
+  Truck,
+  BarChart3
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { PartialPaymentsDashboard } from "@/components/partial-payments-dashboard"
 import { AdvanceCashDetailsDialog } from "@/components/advance-cash-details-dialog"
+import { DashboardCharts } from "@/components/dashboard-charts"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface BusinessHealth {
   stock_health: {
@@ -63,7 +73,7 @@ interface DashboardClientProps {
 
 export function DashboardClient({ initialHealth, userName, advanceCashTotal }: DashboardClientProps) {
   const [health, setHealth] = useState<BusinessHealth>(initialHealth)
-  const [dateRange, setDateRange] = useState<'today' | '7d' | '30d'>('30d')
+  const [dateRange, setDateRange] = useState<'today' | '7d' | '30d' | '90d' | 'all'>('30d')
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date(initialHealth.last_updated))
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [showAdvanceDialog, setShowAdvanceDialog] = useState(false)
@@ -154,7 +164,7 @@ export function DashboardClient({ initialHealth, userName, advanceCashTotal }: D
       </div>
 
       {/* Main Stats - Simplified & Focused */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {/* Product Catalog */}
         <Link href="/dashboard/products">
           <Card className="group cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1 border-l-4 border-l-blue-500">
@@ -170,7 +180,7 @@ export function DashboardClient({ initialHealth, userName, advanceCashTotal }: D
         </Link>
 
         {/* Revenue */}
-        <Link href="/dashboard/bills">
+        <Link href="/dashboard/revenue">
           <Card className="group cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1 border-l-4 border-l-emerald-500">
             <CardContent className="pt-6">
               <div className="flex items-start justify-between mb-4">
@@ -178,28 +188,40 @@ export function DashboardClient({ initialHealth, userName, advanceCashTotal }: D
               </div>
               <p className="text-sm font-medium text-slate-600 mb-1">Revenue (30 Days)</p>
               <p className="text-3xl font-bold text-emerald-600 mb-2">{formatINRCompact(health.finance_health.monthly_revenue)}</p>
-              <p className="text-xs text-slate-500">From bills</p>
+              <p className="text-xs text-slate-500">From billed sales</p>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Expenses */}
+        <Link href="/dashboard/store-expenses">
+          <Card className="group cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1 border-l-4 border-l-rose-500">
+            <CardContent className="pt-6">
+              <div className="flex items-start justify-between mb-4">
+                <TrendingDown className="h-8 w-8 text-rose-600 group-hover:scale-110 transition-transform" />
+              </div>
+              <p className="text-sm font-medium text-slate-600 mb-1">Expenses (30 Days)</p>
+              <p className="text-3xl font-bold text-rose-600 mb-2">{formatINRCompact(health.finance_health.monthly_expenses)}</p>
+              <p className="text-xs text-slate-500">Operating costs</p>
             </CardContent>
           </Card>
         </Link>
 
         {/* Net Profit */}
-        <Link href="/dashboard/store-expenses">
-          <Card className="group cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1 border-l-4 border-l-purple-500">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between mb-4">
-                <IndianRupee className="h-8 w-8 text-purple-600 group-hover:scale-110 transition-transform" />
-              </div>
-              <p className="text-sm font-medium text-slate-600 mb-1">Net Profit (30 Days)</p>
-              <p className={cn("text-3xl font-bold mb-2", health.finance_health.monthly_profit >= 0 ? "text-emerald-600" : "text-red-600")}>
-                {formatINRCompact(health.finance_health.monthly_profit)}
-              </p>
-              <p className="text-xs text-slate-600">
-                Margin: <span className="font-semibold">{health.finance_health.profit_margin.toFixed(1)}%</span>
-              </p>
-            </CardContent>
-          </Card>
-        </Link>
+        <Card className="border-l-4 border-l-purple-500">
+          <CardContent className="pt-6">
+            <div className="flex items-start justify-between mb-4">
+              <IndianRupee className="h-8 w-8 text-purple-600" />
+            </div>
+            <p className="text-sm font-medium text-slate-600 mb-1">Net Profit (30 Days)</p>
+            <p className={cn("text-3xl font-bold mb-2", health.finance_health.monthly_profit >= 0 ? "text-emerald-600" : "text-red-600")}>
+              {formatINRCompact(health.finance_health.monthly_profit)}
+            </p>
+            <p className="text-xs text-slate-500">
+              Margin: <span className="font-semibold">{health.finance_health.profit_margin.toFixed(1)}%</span>
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Advance Cash Card */}
@@ -251,10 +273,10 @@ export function DashboardClient({ initialHealth, userName, advanceCashTotal }: D
                 <span className="text-sm font-medium">Manage Products</span>
               </Button>
             </Link>
-            <Link href="/dashboard/bills">
+            <Link href="/dashboard/due-stock">
               <Button variant="outline" className="w-full h-20 flex flex-col items-center justify-center gap-2 hover:bg-emerald-50 hover:border-emerald-300 group">
-                <ShoppingCart className="h-5 w-5 text-emerald-600 group-hover:scale-110 transition-transform" />
-                <span className="text-sm font-medium">Create Bill</span>
+                <Truck className="h-5 w-5 text-emerald-600 group-hover:scale-110 transition-transform" />
+                <span className="text-sm font-medium">Due Stock</span>
               </Button>
             </Link>
             <Link href="/dashboard/manage-stock">
@@ -273,51 +295,38 @@ export function DashboardClient({ initialHealth, userName, advanceCashTotal }: D
         </CardContent>
       </Card>
 
-      {/* Financial Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold flex items-center gap-2">
+      {/* Partial Payments Dashboard */}
+      <PartialPaymentsDashboard />
 
-      {/* Advance Cash Details Dialog */}
-      <AdvanceCashDetailsDialog 
-        isOpen={showAdvanceDialog} 
-        onClose={() => setShowAdvanceDialog(false)} 
-      />
-            <IndianRupee className="h-5 w-5 text-emerald-600" />
-            Financial Summary (Last 30 Days)
-          </CardTitle>
-          <CardDescription>Revenue, expenses, and profitability</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-6 md:grid-cols-3">
-            <div>
-              <p className="text-sm font-medium text-slate-600 mb-2">Revenue</p>
-              <p className="text-3xl font-bold text-emerald-600 mb-1">{formatINR(health.finance_health.monthly_revenue)}</p>
-              <p className="text-xs text-slate-500">Total sales</p>
+      {/* Analytics & Charts Section */}
+      <section className="space-y-6 pt-8 border-t border-slate-200">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-100 rounded-lg">
+              <BarChart3 className="h-5 w-5 text-blue-600" />
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-600 mb-2">Expenses</p>
-              <p className="text-3xl font-bold text-red-600 mb-1">{formatINR(health.finance_health.monthly_expenses)}</p>
-              <p className="text-xs text-slate-500">Operating costs</p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-slate-600 mb-2">Net Profit</p>
-              <p className={cn(
-                "text-3xl font-bold mb-1",
-                health.finance_health.monthly_profit >= 0 ? "text-emerald-600" : "text-red-600"
-              )}>
-                {formatINR(health.finance_health.monthly_profit)}
-              </p>
-              <p className="text-xs text-slate-500">
-                Margin: <span className="font-semibold">{health.finance_health.profit_margin.toFixed(1)}%</span>
-              </p>
+              <h2 className="text-xl font-bold text-slate-900">Module Analytics</h2>
+              <p className="text-sm text-slate-500">Visual status tracking and volume comparison</p>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Advance & Partial Payments Dashboard */}
-      <PartialPaymentsDashboard />
+          <div className="w-[180px]">
+            <Select value={dateRange} onValueChange={(value: any) => setDateRange(value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select period" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="today">Today</SelectItem>
+                <SelectItem value="7d">Last 7 Days</SelectItem>
+                <SelectItem value="30d">Last 30 Days</SelectItem>
+                <SelectItem value="90d">Last 90 Days</SelectItem>
+                <SelectItem value="all">All Time</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DashboardCharts period={dateRange} />
+      </section>
     </div>
   )
 }
