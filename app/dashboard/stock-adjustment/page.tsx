@@ -39,7 +39,7 @@ export default async function StockAdjustmentPage() {
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-slate-900 mb-2">Stock Adjustment</h1>
         <p className="text-slate-600">
-          Manage excess stock and product substitutions
+          Manage excess stock & product substitutions
         </p>
       </div>
 
