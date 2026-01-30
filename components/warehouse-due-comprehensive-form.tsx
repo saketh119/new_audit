@@ -9,8 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Search, Plus, Trash2, Upload, Package, AlertTriangle, Minus, X } from "lucide-react"
+import { Search, Plus, Trash2, Upload, Package, AlertTriangle, Minus, X, CheckCircle } from "lucide-react"
 import { toast } from "sonner"
 import { formatINR } from "@/lib/currency"
 
@@ -276,78 +275,67 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Type of Warehouse Due */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-amber-600" />
-            Type of Warehouse Due
-          </CardTitle>
-          <CardDescription>
-            Select the type of shortage or damage being reported
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
-            {dueTypeOptions.map((option) => (
-              <div
-                key={option.value}
-                onClick={() => setFormData({ ...formData, due_type: option.value })}
-                className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${
-                  formData.due_type === option.value
-                    ? "border-blue-500 bg-blue-50"
-                    : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <div className="font-medium text-sm">{option.label}</div>
-                <div className="text-xs text-slate-500 mt-1">{option.description}</div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="bg-slate-50 rounded-lg p-5 border border-slate-200">
+        <div className="flex items-center gap-2 mb-4">
+          <AlertTriangle className="h-5 w-5 text-slate-600" />
+          <h4 className="font-semibold text-slate-900">Type of Warehouse Due</h4>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {dueTypeOptions.map((option) => (
+            <div
+              key={option.value}
+              onClick={() => setFormData({ ...formData, due_type: option.value })}
+              className={`cursor-pointer rounded-lg border-2 p-4 transition-all duration-200 hover:shadow-md ${
+                formData.due_type === option.value
+                  ? "border-blue-500 bg-blue-50 shadow-md transform scale-[1.02]"
+                  : "border-slate-200 bg-white hover:border-slate-300"
+              }`}
+            >
+              <div className="font-medium text-sm text-slate-900">{option.label}</div>
+              <div className="text-xs text-slate-600 mt-1">{option.description}</div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Warehouse & Logistics Details */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Supplier & Warehouse Details</CardTitle>
-          <CardDescription>
-            Enter supplier and warehouse information for traceability
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2">
-            {/* Supplier - Fixed as Vestige */}
-            <div className="space-y-2">
-              <Label htmlFor="supplier">Supplier</Label>
-              <Input
-                id="supplier"
-                value={formData.supplier}
-                readOnly
-                disabled
-                className="bg-slate-100 font-medium"
-              />
-              <p className="text-xs text-slate-500">Supplier is fixed as Vestige</p>
-            </div>
+      <div className="bg-slate-50 rounded-lg p-5 border border-slate-200">
+        <h4 className="font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+          Supplier & Warehouse Details
+        </h4>
+        <div className="grid gap-4 md:grid-cols-2">
+          {/* Supplier - Fixed as Vestige */}
+          <div>
+            <Label htmlFor="supplier" className="text-sm font-medium text-slate-700">Supplier</Label>
+            <Input
+              id="supplier"
+              value={formData.supplier}
+              readOnly
+              disabled
+              className="bg-slate-100 text-sm mt-1 border-slate-200"
+            />
+          </div>
 
-            {/* Warehouse Selection */}
-            <div className="space-y-2">
-              <Label htmlFor="warehouse_option">Warehouse *</Label>
-              <Select
-                value={formData.warehouse_option}
-                onValueChange={(value) => {
-                  const selectedOption = warehouseOptions.find(w => w.value === value)
-                  setFormData({ 
-                    ...formData, 
-                    warehouse_option: value,
-                    warehouse_name: value !== "other" ? (selectedOption?.label || "") : ""
-                  })
-                }}
-              >
-                <SelectTrigger id="warehouse_option">
-                  <SelectValue placeholder="Select warehouse" />
-                </SelectTrigger>
-                <SelectContent>
-                  {warehouseOptions.map((option) => (
+          {/* Warehouse Selection */}
+          <div>
+            <Label htmlFor="warehouse_option" className="text-sm font-medium text-slate-700">Warehouse *</Label>
+            <Select
+              value={formData.warehouse_option}
+              onValueChange={(value) => {
+                const selectedOption = warehouseOptions.find(w => w.value === value)
+                setFormData({ 
+                  ...formData, 
+                  warehouse_option: value,
+                  warehouse_name: value !== "other" ? (selectedOption?.label || "") : ""
+                })
+              }}
+            >
+              <SelectTrigger id="warehouse_option" className="mt-1 border-slate-200">
+                <SelectValue placeholder="Select warehouse" />
+              </SelectTrigger>
+              <SelectContent>
+                {warehouseOptions.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>
@@ -356,168 +344,161 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
               </Select>
             </div>
 
-            {/* Manual warehouse name - only shown when 'Other' is selected */}
-            {formData.warehouse_option === "other" && (
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="warehouse_name">Enter Warehouse Name *</Label>
-                <Input
-                  id="warehouse_name"
-                  value={formData.warehouse_name}
-                  onChange={(e) => setFormData({ ...formData, warehouse_name: e.target.value })}
-                  placeholder="Enter warehouse name manually"
-                  required
-                />
-              </div>
-            )}
-
-            {/* Dispatch Date */}
-            <div className="space-y-2">
-              <Label htmlFor="dispatch_date">Dispatch Date *</Label>
+          {/* Manual warehouse name - only shown when 'Other' is selected */}
+          {formData.warehouse_option === "other" && (
+            <div className="md:col-span-2">
+              <Label htmlFor="warehouse_name" className="text-sm font-medium text-slate-700">Enter Warehouse Name *</Label>
               <Input
-                id="dispatch_date"
-                type="date"
-                value={formData.dispatch_date}
-                onChange={(e) => setFormData({ ...formData, dispatch_date: e.target.value })}
+                id="warehouse_name"
+                value={formData.warehouse_name}
+                onChange={(e) => setFormData({ ...formData, warehouse_name: e.target.value })}
+                placeholder="Enter warehouse name manually"
                 required
+                className="mt-1 border-slate-200"
               />
             </div>
+          )}
 
-            {/* Stock Received Date */}
-            <div className="space-y-2">
-              <Label htmlFor="stock_received_date">Stock Received Date</Label>
-              <Input
-                id="stock_received_date"
-                type="date"
-                value={formData.stock_received_date}
-                onChange={(e) => setFormData({ ...formData, stock_received_date: e.target.value })}
-              />
-            </div>
-
-            {/* Stock Checked Date */}
-            <div className="space-y-2">
-              <Label htmlFor="stock_checked_date">Stock Checked Date</Label>
-              <Input
-                id="stock_checked_date"
-                type="date"
-                value={formData.stock_checked_date}
-                onChange={(e) => setFormData({ ...formData, stock_checked_date: e.target.value })}
-              />
-            </div>
-
-            {/* TOI Number */}
-            <div className="space-y-2">
-              <Label htmlFor="toi_number">TOI Number</Label>
-              <Input
-                id="toi_number"
-                value={formData.toi_number}
-                onChange={(e) => setFormData({ ...formData, toi_number: e.target.value })}
-                placeholder="Transport/Order Invoice number"
-              />
-            </div>
-
-            {/* Courier Name */}
-            <div className="space-y-2">
-              <Label htmlFor="courier_name">Courier Name</Label>
-              <Input
-                id="courier_name"
-                value={formData.courier_name}
-                onChange={(e) => setFormData({ ...formData, courier_name: e.target.value })}
-                placeholder="e.g., Blue Dart, DTDC"
-              />
-            </div>
-
-            {/* Received With Other Stock */}
-            <div className="space-y-2">
-              <Label htmlFor="received_with_other_stock">Received Separately or With Other Stock</Label>
-              <Select
-                value={formData.received_with_other_stock}
-                onValueChange={(value) => setFormData({ ...formData, received_with_other_stock: value })}
-              >
-                <SelectTrigger id="received_with_other_stock">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="no">Received Separately</SelectItem>
-                  <SelectItem value="yes">Received With Other Stock</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Stock Received Invoice Number */}
-            <div className="space-y-2">
-              <Label htmlFor="stock_received_invoice">Stock Received Invoice Number</Label>
-              <Input
-                id="stock_received_invoice"
-                value={formData.stock_received_invoice}
-                onChange={(e) => setFormData({ ...formData, stock_received_invoice: e.target.value })}
-                placeholder="Invoice number of received stock"
-              />
-            </div>
-
-            {/* Mailed Date */}
-            <div className="space-y-2">
-              <Label htmlFor="mailed_date">Issue Communicated Date</Label>
-              <Input
-                id="mailed_date"
-                type="date"
-                value={formData.mailed_date}
-                onChange={(e) => setFormData({ ...formData, mailed_date: e.target.value })}
-              />
-              <p className="text-xs text-slate-500">Date issue was communicated to warehouse</p>
-            </div>
+          {/* Date Fields - Enhanced Grid */}
+          <div>
+            <Label htmlFor="dispatch_date" className="text-sm font-medium text-slate-700">Dispatch Date *</Label>
+            <Input
+              id="dispatch_date"
+              type="date"
+              value={formData.dispatch_date}
+              onChange={(e) => setFormData({ ...formData, dispatch_date: e.target.value })}
+              required
+              className="mt-1 border-slate-200"
+            />
           </div>
 
-          {/* Proof Upload */}
-          <div className="space-y-2">
-            <Label htmlFor="proof_url">Proof Upload (Optional)</Label>
-            <div className="flex gap-2">
-              <Input
-                id="proof_url"
-                value={formData.proof_url}
-                onChange={(e) => setFormData({ ...formData, proof_url: e.target.value })}
-                placeholder="Enter proof URL or upload"
-                className="flex-1"
-              />
-              <Button type="button" variant="outline" size="icon" disabled>
-                <Upload className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="text-xs text-slate-500">Image, PDF, delivery challan, or courier proof</p>
+          <div>
+            <Label htmlFor="stock_received_date" className="text-sm font-medium text-slate-700">Stock Received Date</Label>
+            <Input
+              id="stock_received_date"
+              type="date"
+              value={formData.stock_received_date}
+              onChange={(e) => setFormData({ ...formData, stock_received_date: e.target.value })}
+              className="mt-1 border-slate-200"
+            />
           </div>
-        </CardContent>
-      </Card>
+
+          <div>
+            <Label htmlFor="stock_checked_date" className="text-sm font-medium text-slate-700">Stock Checked Date</Label>
+            <Input
+              id="stock_checked_date"
+              type="date"
+              value={formData.stock_checked_date}
+              onChange={(e) => setFormData({ ...formData, stock_checked_date: e.target.value })}
+              className="mt-1 border-slate-200"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="toi_number" className="text-sm font-medium text-slate-700">TOI Number</Label>
+            <Input
+              id="toi_number"
+              value={formData.toi_number}
+              onChange={(e) => setFormData({ ...formData, toi_number: e.target.value })}
+              placeholder="Transport/Order Invoice number"
+              className="mt-1 border-slate-200"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="courier_name" className="text-sm font-medium text-slate-700">Courier Name</Label>
+            <Input
+              id="courier_name"
+              value={formData.courier_name}
+              onChange={(e) => setFormData({ ...formData, courier_name: e.target.value })}
+              placeholder="e.g., Blue Dart, DTDC"
+              className="mt-1 border-slate-200"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="received_with_other_stock" className="text-sm font-medium text-slate-700">Received Separately or With Other Stock</Label>
+            <Select
+              value={formData.received_with_other_stock}
+              onValueChange={(value) => setFormData({ ...formData, received_with_other_stock: value })}
+            >
+              <SelectTrigger id="received_with_other_stock" className="mt-1 border-slate-200">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="no">Received Separately</SelectItem>
+                <SelectItem value="yes">Received With Other Stock</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="stock_received_invoice" className="text-sm font-medium text-slate-700">Stock Received Invoice Number</Label>
+            <Input
+              id="stock_received_invoice"
+              value={formData.stock_received_invoice}
+              onChange={(e) => setFormData({ ...formData, stock_received_invoice: e.target.value })}
+              placeholder="Invoice number of received stock"
+              className="mt-1 border-slate-200"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="mailed_date" className="text-sm font-medium text-slate-700">Issue Communicated Date</Label>
+            <Input
+              id="mailed_date"
+              type="date"
+              value={formData.mailed_date}
+              onChange={(e) => setFormData({ ...formData, mailed_date: e.target.value })}
+              className="mt-1 border-slate-200"
+            />
+            <p className="text-xs text-slate-500 mt-1">Date issue was communicated to warehouse</p>
+          </div>
+        </div>
+
+        {/* Proof Upload */}
+        <div className="mt-6">
+          <Label htmlFor="proof_url" className="text-sm font-medium text-slate-700">Proof Upload (Optional)</Label>
+          <div className="flex gap-2 mt-1">
+            <Input
+              id="proof_url"
+              value={formData.proof_url}
+              onChange={(e) => setFormData({ ...formData, proof_url: e.target.value })}
+              placeholder="Enter proof URL or upload"
+              className="flex-1 border-slate-200"
+            />
+            <Button type="button" variant="outline" size="icon" disabled className="border-slate-200">
+              <Upload className="h-4 w-4" />
+            </Button>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">Image, PDF, delivery challan, or courier proof</p>
+        </div>
+      </div>
 
       {/* Product Selection */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Package className="h-5 w-5 text-blue-600" />
-                Products Affected
-              </CardTitle>
-              <CardDescription>
-                Search and add products that are short or damaged
-              </CardDescription>
-            </div>
-            {lineItems.length > 0 && (
-              <div className="flex items-center gap-4">
-                <div className="text-center px-5 py-2 bg-blue-100 rounded-xl border-2 border-blue-300 shadow-sm">
-                  <p className="text-xs text-blue-700 font-semibold mb-0.5">Qty</p>
-                  <p className="text-2xl font-bold text-blue-900">{totalQuantity.toFixed(2)}</p>
-                </div>
-                <div className="text-center px-5 py-2 bg-green-100 rounded-xl border-2 border-green-300 shadow-sm">
-                  <p className="text-xs text-green-700 font-semibold mb-0.5">Total</p>
-                  <p className="text-2xl font-bold text-green-900">{formatINR(totalValue)}</p>
-                </div>
-              </div>
-            )}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-5 border border-blue-200">
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Package className="h-5 w-5 text-blue-600" />
+            <h4 className="font-semibold text-slate-900">Products Affected</h4>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Product Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          {lineItems.length > 0 && (
+            <div className="flex items-center gap-3">
+              <div className="text-center px-4 py-2 bg-blue-100 rounded-lg border-2 border-blue-300 shadow-sm">
+                <p className="text-xs text-blue-700 font-semibold">Qty</p>
+                <p className="text-xl font-bold text-blue-900">{totalQuantity.toFixed(2)}</p>
+              </div>
+              <div className="text-center px-4 py-2 bg-green-100 rounded-lg border-2 border-green-300 shadow-sm">
+                <p className="text-xs text-green-700 font-semibold">Total</p>
+                <p className="text-xl font-bold text-green-900">{formatINR(totalValue)}</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Product Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               placeholder="Search by product name or code..."
               value={productSearch}
@@ -706,38 +687,43 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
               <p className="text-sm">Search and add products above</p>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
 
       {/* Notes */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Additional Notes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Textarea
-            value={formData.notes}
-            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-            placeholder="Any additional details about the shortage/damage..."
-            rows={3}
-          />
-        </CardContent>
-      </Card>
+      <div className="bg-slate-50 rounded-lg p-5 border border-slate-200">
+        <h4 className="font-semibold text-slate-900 mb-3 flex items-center gap-2">
+          <div className="w-2 h-2 bg-slate-500 rounded-full"></div>
+          Additional Notes
+        </h4>
+        <Textarea
+          value={formData.notes}
+          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+          placeholder="Any additional details about the shortage/damage..."
+          rows={3}
+          className="border-slate-200 resize-none"
+        />
+      </div>
 
       {/* Error/Success Messages */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-          {error}
+        <div className="bg-red-50 border-l-4 border-l-red-500 text-red-700 px-4 py-3 rounded-lg shadow-sm">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4" />
+            {error}
+          </div>
         </div>
       )}
       {success && (
-        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">
-          Warehouse due entry created successfully!
+        <div className="bg-green-50 border-l-4 border-l-green-500 text-green-700 px-4 py-3 rounded-lg shadow-sm">
+          <div className="flex items-center gap-2">
+            <CheckCircle className="h-4 w-4" />
+            Warehouse due entry created successfully!
+          </div>
         </div>
       )}
 
       {/* Submit Button */}
-      <div className="flex justify-end gap-4">
+      <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
         <Button
           type="button"
           variant="outline"
@@ -760,15 +746,23 @@ export function WarehouseDueComprehensiveForm({ products, userId }: WarehouseDue
             })
             setLineItems([])
           }}
+          className="border-slate-300 text-slate-700 hover:bg-slate-50"
         >
           Clear Form
         </Button>
         <Button
           type="submit"
           disabled={isLoading || lineItems.length === 0}
-          className="min-w-32"
+          className="min-w-36 bg-blue-600 hover:bg-blue-700 shadow-sm"
         >
-          {isLoading ? "Saving..." : "Create Entry"}
+          {isLoading ? (
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              Saving...
+            </div>
+          ) : (
+            "Create Entry"
+          )}
         </Button>
       </div>
     </form>

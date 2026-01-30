@@ -57,6 +57,7 @@ import { useRouter } from "next/navigation"
 import type { User as SupabaseUser } from "@supabase/supabase-js"
 import { Badge } from "@/components/ui/badge"
 import { IndianRupee } from "@/components/ui/rupee-icon"
+import { Toaster } from "sonner"
 
 // Navigation structure with dropdowns
 interface NavItem {
@@ -871,6 +872,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <div className="container mx-auto p-6 md:p-8 lg:p-10 max-w-400">{children}</div>
         </main>
       </div>
+      <Toaster richColors position="top-right" />
     </div>
   )
 }

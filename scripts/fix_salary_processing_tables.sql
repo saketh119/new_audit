@@ -139,29 +139,42 @@ CREATE INDEX IF NOT EXISTS idx_staff_usage_deductions_status ON public.staff_usa
 
 -- Salary Transactions
 ALTER TABLE public.salary_transactions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can view salary transactions" ON public.salary_transactions;
+DROP POLICY IF EXISTS "Users can insert salary transactions" ON public.salary_transactions;
+DROP POLICY IF EXISTS "Users can update salary transactions" ON public.salary_transactions;
 CREATE POLICY "Users can view salary transactions" ON public.salary_transactions FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Users can insert salary transactions" ON public.salary_transactions FOR INSERT TO authenticated WITH CHECK (true);
 CREATE POLICY "Users can update salary transactions" ON public.salary_transactions FOR UPDATE TO authenticated USING (true);
 
 -- Salary Advances
 ALTER TABLE public.salary_advances ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can view salary advances" ON public.salary_advances;
+DROP POLICY IF EXISTS "Users can insert salary advances" ON public.salary_advances;
+DROP POLICY IF EXISTS "Users can update salary advances" ON public.salary_advances;
 CREATE POLICY "Users can view salary advances" ON public.salary_advances FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Users can insert salary advances" ON public.salary_advances FOR INSERT TO authenticated WITH CHECK (true);
 CREATE POLICY "Users can update salary advances" ON public.salary_advances FOR UPDATE TO authenticated USING (true);
 
 -- Advance Repayments
 ALTER TABLE public.advance_repayments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can view advance repayments" ON public.advance_repayments;
+DROP POLICY IF EXISTS "Users can insert advance repayments" ON public.advance_repayments;
 CREATE POLICY "Users can view advance repayments" ON public.advance_repayments FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Users can insert advance repayments" ON public.advance_repayments FOR INSERT TO authenticated WITH CHECK (true);
 
 -- Staff Usage Deductions
 ALTER TABLE public.staff_usage_deductions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can view staff usage deductions" ON public.staff_usage_deductions;
+DROP POLICY IF EXISTS "Users can insert staff usage deductions" ON public.staff_usage_deductions;
+DROP POLICY IF EXISTS "Users can update staff usage deductions" ON public.staff_usage_deductions;
 CREATE POLICY "Users can view staff usage deductions" ON public.staff_usage_deductions FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Users can insert staff usage deductions" ON public.staff_usage_deductions FOR INSERT TO authenticated WITH CHECK (true);
 CREATE POLICY "Users can update staff usage deductions" ON public.staff_usage_deductions FOR UPDATE TO authenticated USING (true);
 
 -- Staff Usage Deduction Log
 ALTER TABLE public.staff_usage_deduction_log ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can view deduction log" ON public.staff_usage_deduction_log;
+DROP POLICY IF EXISTS "Users can insert deduction log" ON public.staff_usage_deduction_log;
 CREATE POLICY "Users can view deduction log" ON public.staff_usage_deduction_log FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Users can insert deduction log" ON public.staff_usage_deduction_log FOR INSERT TO authenticated WITH CHECK (true);
 

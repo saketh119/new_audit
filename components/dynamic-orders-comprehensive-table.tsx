@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Eye, Package, Truck, Calendar, Search, CheckCircle2, Clock, AlertCircle } from "lucide-react"
+import { Eye, Package, Truck, Calendar, Search, CheckCircle2, Clock, AlertCircle, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { format } from "date-fns"
 
@@ -62,6 +62,9 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
   const [receiptNotes, setReceiptNotes] = useState("")
   const [isSaving, setIsSaving] = useState(false)
   const [orderProducts, setOrderProducts] = useState<DynamicOrderProduct[]>([])
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [orderToDelete, setOrderToDelete] = useState<DynamicOrderRecord | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   // View order details
   const handleViewOrder = async (order: DynamicOrderRecord) => {
@@ -225,6 +228,42 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
     }
   }
 
+  // Handle delete order
+  const handleDeleteOrder = (order: DynamicOrderRecord) => {
+    setOrderToDelete(order)
+    setIsDeleteDialogOpen(true)
+  }
+
+  const confirmDeleteOrder = async () => {
+    if (!orderToDelete) return
+    
+    setIsDeleting(true)
+    try {
+      // Delete order products first (due to foreign key constraint)
+      await supabase
+        .from("dynamic_order_products")
+        .delete()
+        .eq("order_id", orderToDelete.id)
+
+      // Delete the main order
+      const { error } = await supabase
+        .from("dynamic_warehouse_orders")
+        .delete()
+        .eq("id", orderToDelete.id)
+
+      if (error) throw error
+
+      toast.success("Order deleted successfully")
+      setIsDeleteDialogOpen(false)
+      setOrderToDelete(null)
+      router.refresh()
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete order")
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   // Filter orders
   const filteredData = useMemo(() => {
     const term = searchTerm.toLowerCase()
@@ -384,27 +423,36 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                   <TableCell className="text-right font-medium">{formatINR(order.total_amount)}</TableCell>
                   <TableCell>{getStatusBadge(order.status)}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => handleViewOrder(order)}
-                        className="h-8 px-2"
+                        className="h-8 w-8 p-0"
+                        title="View Order"
                       >
-                        <Eye className="h-4 w-4 mr-1" />
-                        View
+                        <Eye className="h-4 w-4" />
                       </Button>
                       {order.status !== "completed" && (
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleOpenReceiptDialog(order)}
-                          className="h-8 px-2 text-blue-600 hover:text-blue-700"
+                          className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                          title="Record Receipt"
                         >
-                          <Truck className="h-4 w-4 mr-1" />
-                          Receive
+                          <Truck className="h-4 w-4" />
                         </Button>
                       )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteOrder(order)}
+                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        title="Delete Order"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -525,12 +573,12 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
       {/* Receipt Dialog */}
       <Dialog open={isReceiptDialogOpen} onOpenChange={setIsReceiptDialogOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
+          <DialogHeader className="pb-4">
             <DialogTitle>Record Stock Receipt</DialogTitle>
           </DialogHeader>
 
           {selectedOrder && (
-            <div className="space-y-4">
+            <div className="space-y-6 px-1">
               <div className="p-4 bg-slate-50 rounded-lg">
                 <p className="text-sm text-slate-600">Order: <span className="font-medium">{selectedOrder.order_number}</span></p>
                 <p className="text-sm text-slate-600">Warehouse: <span className="font-medium">{selectedOrder.warehouse_name}</span></p>
@@ -629,12 +677,56 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
             </div>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="pt-6">
             <Button variant="outline" onClick={() => setIsReceiptDialogOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleSaveReceipt} disabled={isSaving}>
               {isSaving ? "Saving..." : "Save Receipt"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-600">
+              <AlertCircle className="h-5 w-5" />
+              Delete Order
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-slate-600 mb-4">
+              Are you sure you want to delete this order? This action cannot be undone.
+            </p>
+            {orderToDelete && (
+              <div className="bg-slate-50 p-3 rounded-lg">
+                <div className="text-sm font-medium text-slate-900">
+                  {orderToDelete.order_number}
+                </div>
+                <div className="text-sm text-slate-600">
+                  {orderToDelete.warehouse_name} • {formatINR(orderToDelete.total_amount)}
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setIsDeleteDialogOpen(false)}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive"
+              onClick={confirmDeleteOrder}
+              disabled={isDeleting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isDeleting ? "Deleting..." : "Delete Order"}
             </Button>
           </DialogFooter>
         </DialogContent>

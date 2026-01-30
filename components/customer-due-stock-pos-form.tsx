@@ -292,17 +292,24 @@ export function CustomerDueStockPOSForm({ products, customers, userId }: Custome
         }))
 
         console.log("Inserting products:", productInserts)
-        const { error: productsError } = await supabase
+        const { data: insertedProducts, error: productsError } = await supabase
           .from("customer_due_products")
           .insert(productInserts)
+          .select()
 
         if (productsError) {
-          console.error("Error inserting products:", JSON.stringify(productsError, null, 2))
+          console.error("Error inserting products:", productsError)
+          console.error("Error details:", {
+            message: productsError.message,
+            details: productsError.details,
+            hint: productsError.hint,
+            code: productsError.code
+          })
           // Rollback the main entry if products fail
           await supabase.from("customer_due_stock").delete().eq("id", dueStockEntry.id)
           throw new Error(productsError.message || productsError.hint || "Failed to insert products")
         }
-        console.log("Products inserted successfully")
+        console.log("Products inserted successfully:", insertedProducts)
       }
 
       toast.success("Entry created successfully")

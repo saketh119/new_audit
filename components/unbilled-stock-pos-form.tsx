@@ -439,19 +439,31 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
         quantity_billed: 0,
         quantity_remaining: item.quantity,
         unit_price: item.product.distributor_price || 0,
-        total_value: item.quantity * (item.product.distributor_price || 0),
+        unit_mrp: item.product.selling_price || 0,
+        // Note: total_value and potential_mrp_value are generated columns - don't insert them
         pv: item.product.pv || 0,
       }))
       console.log("Inserting products:", productInserts)
 
-      const { error: productsError } = await supabase
+      const { data: insertedProducts, error: productsError } = await supabase
         .from("unbilled_stock_products")
         .insert(productInserts)
+        .select()
 
       if (productsError) {
-        console.error("Error inserting products:", productsError)
-        throw productsError
+        console.error("=== PRODUCT INSERT ERROR ===")
+        console.error("Code:", productsError.code)
+        console.error("Message:", productsError.message)
+        console.error("Details:", productsError.details)
+        console.error("Hint:", productsError.hint)
+        console.error("Sample Product Data:", JSON.stringify(productInserts[0], null, 2))
+        console.error("========================")
+        
+        const errorMsg = productsError.message || productsError.hint || productsError.details || 
+                        "Failed to insert products. Check database table schema."
+        throw new Error(errorMsg)
       }
+      console.log("Products inserted successfully:", insertedProducts)
       console.log("Products inserted successfully")
 
       // Insert payment details if any
@@ -467,18 +479,19 @@ export function UnbilledStockPosForm({ products, userId, staffMembers = [] }: Un
       }
 
       console.log("Submission successful! Redirecting...")
-      toast.success("Entry created successfully")
+      setIsLoading(false) // Reset loading state
+      toast.success("Unbilled stock entry created successfully!")
 
       // Delay navigation to allow the user to see the success toast
       setTimeout(() => {
-        router.push("/dashboard/manage-stock?tab=unbilled")
+        router.push("/dashboard/manage-stock")
         router.refresh()
-      }, 1500)
+      }, 2000) // Increased to 2 seconds to see the toast
     } catch (err: any) {
       console.error("Submission error:", err)
       console.error("Error details:", JSON.stringify(err, null, 2))
-      toast.error(err.message || "Failed to create entry")
       setIsLoading(false)
+      toast.error(err.message || "Failed to create entry")
     }
   }
 

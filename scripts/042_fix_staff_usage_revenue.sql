@@ -3,14 +3,14 @@
 UPDATE public.staff_usage
 SET billing_status = 'BILLED'
 WHERE (billing_status IS NULL OR billing_status = 'PENDING')
-AND total_paid_amount >= final_bill_amount
-AND final_bill_amount > 0;
+AND COALESCE(total_advance_received, 0) >= COALESCE(total_value, 0)
+AND COALESCE(total_value, 0) > 0;
 
 UPDATE public.staff_usage
 SET billing_status = 'PARTIAL_BILLED'
 WHERE (billing_status IS NULL OR billing_status = 'PENDING')
-AND total_paid_amount > 0 
-AND total_paid_amount < final_bill_amount;
+AND COALESCE(total_advance_received, 0) > 0 
+AND COALESCE(total_advance_received, 0) < COALESCE(total_value, 0);
 
 -- 2. Update Revenue Function to be more robust
 -- We will include confirmed payments from staff_usage even if status/billing_status is slightly off
@@ -69,8 +69,8 @@ BEGIN
         -- Or taking total value if fully billed.
         (SELECT COALESCE(SUM(
             CASE 
-                WHEN billing_status = 'BILLED' THEN COALESCE(final_bill_amount, total_value, 0)
-                WHEN billing_status = 'PARTIAL_BILLED' THEN COALESCE(total_paid_amount, 0)
+                WHEN billing_status = 'BILLED' THEN COALESCE(total_value, 0)
+                WHEN billing_status = 'PARTIAL_BILLED' THEN COALESCE(total_advance_received, 0)
                 ELSE 0 
             END
          ), 0)
@@ -230,8 +230,8 @@ BEGIN
                 +
                 (SELECT COALESCE(SUM(
                     CASE 
-                        WHEN billing_status = 'BILLED' THEN COALESCE(final_bill_amount, total_value, 0)
-                        WHEN billing_status = 'PARTIAL_BILLED' THEN COALESCE(total_paid_amount, 0)
+                        WHEN billing_status = 'BILLED' THEN COALESCE(total_value, 0)
+                        WHEN billing_status = 'PARTIAL_BILLED' THEN COALESCE(total_advance_received, 0)
                         ELSE 0 
                     END
                  ), 0)
@@ -252,8 +252,8 @@ BEGIN
                 +
                 (SELECT COALESCE(SUM(
                     CASE 
-                        WHEN billing_status = 'BILLED' THEN COALESCE(final_bill_amount, total_value, 0)
-                        WHEN billing_status = 'PARTIAL_BILLED' THEN COALESCE(total_paid_amount, 0)
+                        WHEN billing_status = 'BILLED' THEN COALESCE(total_value, 0)
+                        WHEN billing_status = 'PARTIAL_BILLED' THEN COALESCE(total_advance_received, 0)
                         ELSE 0 
                     END
                  ), 0)

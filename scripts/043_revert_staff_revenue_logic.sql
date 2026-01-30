@@ -1,8 +1,8 @@
 -- FIX STAFF REVENUE: REVERT TO TOTAL VALUE
--- 1. Ensure 'deducted' items are marked as BILLED
+-- 1. Ensure 'approved' items are marked as BILLED
 UPDATE public.staff_usage
 SET billing_status = 'BILLED'
-WHERE billing_method = 'deducted' 
+WHERE status = 'approved' 
 AND (billing_status IS NULL OR billing_status = 'PENDING');
 
 -- 2. Update Revenue Function to use TOTAL VALUE (Accrual Basis)
@@ -61,7 +61,7 @@ BEGIN
         -- 2. Staff Usage (REVERTED TO TOTAL VALUE)
         (SELECT COALESCE(SUM(total_value), 0)
          FROM staff_usage
-         WHERE (billing_status IN ('BILLED', 'PARTIAL_BILLED') OR billing_method = 'deducted')
+         WHERE (billing_status IN ('BILLED', 'PARTIAL_BILLED') OR status = 'approved')
          AND created_at >= CURRENT_DATE - INTERVAL '30 days')
         +
         -- 3. Customer Due Stock
@@ -216,7 +216,7 @@ BEGIN
                 +
                 (SELECT COALESCE(SUM(total_value), 0)
                  FROM staff_usage
-                 WHERE (billing_status IN ('BILLED', 'PARTIAL_BILLED') OR billing_method = 'deducted')
+                 WHERE (billing_status IN ('BILLED', 'PARTIAL_BILLED') OR status = 'approved')
                  AND created_at >= CURRENT_DATE - INTERVAL '30 days')
                 +
                 (SELECT COALESCE(SUM(total_value), 0)
@@ -232,7 +232,7 @@ BEGIN
                 +
                 (SELECT COALESCE(SUM(total_value), 0)
                  FROM staff_usage
-                 WHERE (billing_status IN ('BILLED', 'PARTIAL_BILLED') OR billing_method = 'deducted')
+                 WHERE (billing_status IN ('BILLED', 'PARTIAL_BILLED') OR status = 'approved')
                  AND created_at >= CURRENT_DATE - INTERVAL '30 days')
                 +
                 (SELECT COALESCE(SUM(total_value), 0)

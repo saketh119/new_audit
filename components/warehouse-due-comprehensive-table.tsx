@@ -172,58 +172,44 @@ export function WarehouseDueComprehensiveTable({ data, isManager = false }: Ware
     .reduce((sum, e) => sum + (e.total_value || 0), 0)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Total Entries</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{data.length}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Pending Recovery</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-amber-600">{pendingCount}</p>
-            <p className="text-sm text-slate-500">{formatINR(totalPendingValue)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Recovered</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-green-600">{recoveredCount}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Written Off</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-red-600">{writtenOffCount}</p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
+          <p className="text-xs font-medium text-slate-600 mb-1">Total Entries</p>
+          <p className="text-2xl font-bold text-slate-900">{data.length}</p>
+        </div>
+        <div className="bg-orange-50 rounded-lg p-3 border border-orange-200">
+          <p className="text-xs font-medium text-orange-700 mb-1">Pending Recovery</p>
+          <p className="text-2xl font-bold text-orange-600">{pendingCount}</p>
+          <p className="text-xs text-orange-600">{formatINR(totalPendingValue)}</p>
+        </div>
+        <div className="bg-green-50 rounded-lg p-3 border border-green-200">
+          <p className="text-xs font-medium text-green-700 mb-1">Recovered</p>
+          <p className="text-2xl font-bold text-green-600">{recoveredCount}</p>
+        </div>
+        <div className="bg-red-50 rounded-lg p-3 border border-red-200">
+          <p className="text-xs font-medium text-red-700 mb-1">Written Off</p>
+          <p className="text-2xl font-bold text-red-600">{writtenOffCount}</p>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Input
+          placeholder="Search by entry #, warehouse, courier, TOI..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-10 text-sm"
+        />
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-4">
-        <div className="relative flex-1 min-w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            placeholder="Search by entry #, warehouse, courier, TOI..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10"
-          />
-        </div>
+      <div className="grid grid-cols-1 gap-2">
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Recovery Status" />
+          <SelectTrigger className="text-sm">
+            <SelectValue placeholder="All Status" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Status</SelectItem>
@@ -234,8 +220,8 @@ export function WarehouseDueComprehensiveTable({ data, isManager = false }: Ware
           </SelectContent>
         </Select>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Due Type" />
+          <SelectTrigger className="text-sm">
+            <SelectValue placeholder="All Types" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>

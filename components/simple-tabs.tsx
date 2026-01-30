@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { ArrowLeft } from "lucide-react"
@@ -8,6 +9,7 @@ import { ArrowLeft } from "lucide-react"
 export type TabItem = {
   key: string
   label: React.ReactNode
+  href?: string // Add href support for navigation
   card?: {
     title: React.ReactNode
     description?: React.ReactNode
@@ -26,6 +28,8 @@ export function SimpleTabs({
   defaultActive?: string
   initialMode?: "cards" | "tabs"
 }) {
+  const router = useRouter()
+  
   const [active, setActive] = useState<string | null>(
     initialMode === "cards" ? null : (defaultActive || tabs[0]?.key)
   )
@@ -41,6 +45,14 @@ export function SimpleTabs({
     ? Math.max(0, tabs.findIndex((t) => t.key === active))
     : 0
 
+  const handleCardClick = (tab: TabItem) => {
+    if (tab.href) {
+      router.push(tab.href)
+    } else {
+      setActive(tab.key)
+    }
+  }
+
   if (active === null) {
     return (
       <div className="grid gap-4 md:grid-cols-3">
@@ -48,7 +60,7 @@ export function SimpleTabs({
           <Card
             key={t.key}
             className="cursor-pointer hover:shadow-lg transition-transform duration-150 hover:-translate-y-1 h-full min-h-56"
-            onClick={() => setActive(t.key)}
+            onClick={() => handleCardClick(t)}
           >
             <CardHeader className="space-y-2 p-6">
               <CardTitle className="flex items-center gap-3 text-2xl">

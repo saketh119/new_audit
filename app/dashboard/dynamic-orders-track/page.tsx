@@ -38,7 +38,7 @@ export default async function DynamicOrdersStandalonePage() {
             <p className="page-description">Track warehouse orders from placement to stock receipt with validation</p>
           </div>
           <Button asChild>
-            <Link href="/dashboard/dynamic-orders/new">
+            <Link href="/dashboard/dynamic-orders-track/new">
               <Plus className="mr-2 h-4 w-4" />
               Create Order
             </Link>

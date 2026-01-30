@@ -621,13 +621,19 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Apply to all tables with updated_at
+-- Apply to all tables with updated_at (exclude views)
 DO $$
 DECLARE
   t TEXT;
 BEGIN
-  FOR t IN SELECT table_name FROM information_schema.columns 
-           WHERE column_name = 'updated_at' AND table_schema = 'public'
+  FOR t IN SELECT c.table_name 
+           FROM information_schema.columns c
+           JOIN information_schema.tables tbl 
+             ON c.table_name = tbl.table_name 
+             AND c.table_schema = tbl.table_schema
+           WHERE c.column_name = 'updated_at' 
+             AND c.table_schema = 'public'
+             AND tbl.table_type = 'BASE TABLE'
   LOOP
     EXECUTE format('
       DROP TRIGGER IF EXISTS update_%s_updated_at ON public.%s;
