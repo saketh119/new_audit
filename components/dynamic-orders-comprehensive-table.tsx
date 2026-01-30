@@ -37,14 +37,17 @@ interface DynamicOrderRecord {
   order_date: string
   upload_date: string
   status: string
-  total_quantity: number
-  total_amount: number
   received_quantity: number
   pending_quantity: number
-  // Added optional fields to match DB response
+  total_quantity: number
+  total_amount: number
+  // Alignment with vw_dynamic_orders_detail
   total_ordered_qty?: number
   total_received_qty?: number
   total_ordered_value?: number
+  total_value?: number
+  pending_qty?: number
+  pending_value?: number
   notes: string | null
   dynamic_order_products?: DynamicOrderProduct[]
 }
@@ -436,10 +439,10 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                   <TableCell>{order.warehouse_name || "N/A"}</TableCell>
                   <TableCell>{format(new Date(order.order_date), "dd MMM yyyy")}</TableCell>
                   <TableCell>{format(new Date(order.upload_date), "dd MMM yyyy")}</TableCell>
-                  <TableCell className="text-right">{order.total_quantity}</TableCell>
-                  <TableCell className="text-right text-green-700 font-medium">{order.received_quantity}</TableCell>
-                  <TableCell className="text-right text-amber-700 font-medium">{order.pending_quantity}</TableCell>
-                  <TableCell className="text-right font-medium">{formatINR(order.total_ordered_value || order.total_amount || 0)}</TableCell>
+                  <TableCell className="text-right">{order.total_ordered_qty ?? order.total_quantity ?? 0}</TableCell>
+                  <TableCell className="text-right text-green-700 font-medium">{order.total_received_qty ?? order.received_quantity ?? 0}</TableCell>
+                  <TableCell className="text-right text-amber-700 font-medium">{order.pending_qty ?? order.pending_quantity ?? 0}</TableCell>
+                  <TableCell className="text-right font-medium">{formatINR(order.total_ordered_value ?? order.total_value ?? order.total_amount ?? 0)}</TableCell>
                   <TableCell>{getStatusBadge(order.status)}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
