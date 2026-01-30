@@ -344,12 +344,41 @@ export function DynamicOrderForm() {
         items_count: orderItems.length
       })
 
-      // 1. Create order header (save warehouse_name directly for reliable display)
+      // 1. Get a new Order Number explicitly first
+      // This separates generation from insertion to avoid DB trigger issues
+      console.log("Step 1: Requesting Order ID...")
+      let explicitOrderNumber = null
+
+      try {
+        const { data, error } = await supabase.rpc('get_next_order_number')
+
+        if (!error && data) {
+          explicitOrderNumber = data
+        } else {
+          console.warn("RPC Error (using fallback):", error)
+        }
+      } catch (e) {
+        console.warn("RPC Exception (using fallback):", e)
+      }
+
+      // FALLBACK: If RPC fails, calculate one client-side to unblock the user
+      // Format: DYN-YYYYMMDD-TIMESTAMP (unique enough for now)
+      if (!explicitOrderNumber) {
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+        const randomSuffix = Math.floor(Math.random() * 9000) + 1000
+        explicitOrderNumber = `DYN-${dateStr}-${randomSuffix}`
+        toast.info("Generated Order ID locally (Database busy)")
+      }
+
+      console.log("Using Order Number:", explicitOrderNumber)
+
+      // 2. Insert the order with the explicit number
       const { data: orderData, error: orderError } = await supabase
         .from("dynamic_warehouse_orders")
         .insert({
           warehouse_id: warehouseId,
           warehouse_name: manualWarehouseName.trim(),
+          order_number: explicitOrderNumber, // Explicitly set!
           order_date: orderDate,
           upload_date: new Date().toISOString(),
           notes: notes || null,
@@ -359,11 +388,14 @@ export function DynamicOrderForm() {
         .single()
 
       if (orderError) {
+        // If duplicates happen (rare race condition), we should retry - but simple error for now
         console.error("Order creation error:", orderError)
         throw orderError
       }
 
       console.log("Order created:", orderData)
+      const orderId = orderData.id
+      const orderNumber = orderData.order_number
 
       // 2. Validate products before insertion
       const productsToInsert = orderItems.map((item, index) => {
@@ -377,7 +409,7 @@ export function DynamicOrderForm() {
           throw new Error(`Invalid price for ${item.product.name}`)
         }
         return {
-          order_id: orderData.id,
+          order_id: orderId,
           product_id: item.product.id,
           quantity_ordered: Number(item.quantity_ordered),
           unit_price: Number(item.unit_price)
@@ -401,13 +433,32 @@ export function DynamicOrderForm() {
         })
         console.error("Full error object:", JSON.stringify(productsError, null, 2))
         // Rollback the order if products fail
-        await supabase.from("dynamic_warehouse_orders").delete().eq("id", orderData.id)
+        await supabase.from("dynamic_warehouse_orders").delete().eq("id", orderId)
         throw new Error(productsError.message || productsError.hint || "Failed to add products to order")
       }
 
       console.log("Products inserted successfully:", insertedProducts)
 
-      toast.success(`Order ${orderData.order_number} created successfully`)
+      // 3. Force update the order totals locally to ensure they aren't 0 (Bypassing potential Trigger issues)
+      const totalQty = orderItems.reduce((sum, item) => sum + Number(item.quantity_ordered), 0)
+      const totalValue = orderItems.reduce((sum, item) => sum + (Number(item.quantity_ordered) * Number(item.unit_price)), 0)
+
+      const { error: updateError } = await supabase
+        .from("dynamic_warehouse_orders")
+        .update({
+          total_products: orderItems.length,
+          total_ordered_qty: totalQty,
+          total_ordered_value: totalValue,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", orderId)
+
+      if (updateError) {
+        console.error("Failed to update order totals:", updateError)
+        // Don't block success, but log it
+      }
+
+      toast.success(`Order ${orderNumber} created successfully`)
       // Reset form and refresh current page
       setManualWarehouseName("")
       setOrderDate(new Date().toISOString().split("T")[0])

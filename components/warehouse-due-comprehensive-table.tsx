@@ -19,8 +19,8 @@ import { toast } from "sonner"
 import { formatINR } from "@/lib/currency"
 
 interface WarehouseDueComprehensiveTableProps {
-  data: (WarehouseDueEntry & { 
-    warehouse_due_products?: WarehouseDueProduct[] 
+  data: (WarehouseDueEntry & {
+    warehouse_due_products?: WarehouseDueProduct[]
   })[]
   isManager?: boolean
 }
@@ -239,206 +239,206 @@ export function WarehouseDueComprehensiveTable({ data, isManager = false }: Ware
           <div style={{ minWidth: '1800px' }}>
             <Table className="overflow-visible">
               <TableHeader>
-              <TableRow className="bg-slate-50">
-                <TableHead>Entry #</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Warehouse / Courier</TableHead>
-                <TableHead>Received Invoice</TableHead>
-                <TableHead>Dispatch Date</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Value</TableHead>
-                <TableHead>Recovery Status</TableHead>
-                <TableHead>Audit</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredData.map((entry) => (
-                <TableRow key={entry.id}>
-                  <TableCell className="font-medium">{entry.entry_number || entry.id.slice(0, 8)}</TableCell>
-                  <TableCell>{getDueTypeBadge(entry.due_type)}</TableCell>
-                  <TableCell>
-                    <div className="text-sm">{entry.warehouse_name || "—"}</div>
-                    {entry.courier_name && (
-                      <div className="text-xs text-slate-500">{entry.courier_name}</div>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-sm">{(entry as any).stock_received_invoice || "—"}</div>
-                    {(entry as any).received_with_other_stock === "yes" && (
-                      <div className="text-xs text-amber-600">With other stock</div>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {entry.dispatch_date ? format(new Date(entry.dispatch_date), "dd MMM yyyy") : "—"}
-                  </TableCell>
-                  <TableCell className="text-right font-medium">{entry.total_quantity}</TableCell>
-                  <TableCell className="text-right font-medium">{formatINR(entry.total_value)}</TableCell>
-                  <TableCell>{getRecoveryStatusBadge(entry.recovery_status)}</TableCell>
-                  <TableCell>{getAuditBadge(entry.audit_classification)}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      {/* View Dialog */}
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                          <DialogHeader>
-                            <DialogTitle>Warehouse Due Entry Details</DialogTitle>
-                            <DialogDescription>
-                              Entry #{entry.entry_number || entry.id.slice(0, 8)}
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                            {/* Entry Info */}
-                            <div className="grid grid-cols-2 gap-4 text-sm">
-                              <div>
-                                <div className="text-slate-500">Type</div>
-                                <div className="font-medium">{getDueTypeLabel(entry.due_type)}</div>
-                              </div>
-                              <div>
-                                <div className="text-slate-500">Warehouse</div>
-                                <div className="font-medium">{entry.warehouse_name || "—"}</div>
-                              </div>
-                              <div>
-                                <div className="text-slate-500">Dispatch Date</div>
-                                <div className="font-medium">
-                                  {entry.dispatch_date ? format(new Date(entry.dispatch_date), "dd MMM yyyy") : "—"}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="text-slate-500">Received Date</div>
-                                <div className="font-medium">
-                                  {entry.stock_received_date ? format(new Date(entry.stock_received_date), "dd MMM yyyy") : "—"}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="text-slate-500">Courier</div>
-                                <div className="font-medium">{entry.courier_name || "—"}</div>
-                              </div>
-                              <div>
-                                <div className="text-slate-500">TOI Number</div>
-                                <div className="font-medium">{entry.toi_number || "—"}</div>
-                              </div>
-                              <div>
-                                <div className="text-slate-500">Received With Other Stock</div>
-                                <div className="font-medium">
-                                  {(entry as any).received_with_other_stock === "yes" ? "Yes, with other stock" : "No, received separately"}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="text-slate-500">Stock Received Invoice</div>
-                                <div className="font-medium">{(entry as any).stock_received_invoice || "—"}</div>
-                              </div>
-                            </div>
-
-                            {/* Products */}
-                            {entry.warehouse_due_products && entry.warehouse_due_products.length > 0 && (
-                              <div>
-                                <div className="text-sm font-medium mb-2">Products Affected</div>
-                                <Table className="overflow-visible">
-                                  <TableHeader>
-                                    <TableRow>
-                                      <TableHead>Product</TableHead>
-                                      <TableHead className="text-right">Qty</TableHead>
-                                      <TableHead className="text-right">DP</TableHead>
-                                      <TableHead className="text-right">Value</TableHead>
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    {entry.warehouse_due_products.map((product) => (
-                                      <TableRow key={product.id}>
-                                        <TableCell>
-                                          <div className="font-medium text-sm">{product.product_name}</div>
-                                          <div className="text-xs text-slate-500">{product.product_code}</div>
-                                        </TableCell>
-                                        <TableCell className="text-right">{product.quantity}</TableCell>
-                                        <TableCell className="text-right">{formatINR(product.unit_price)}</TableCell>
-                                        <TableCell className="text-right">{formatINR(product.stock_value)}</TableCell>
-                                      </TableRow>
-                                    ))}
-                                  </TableBody>
-                                </Table>
-                              </div>
-                            )}
-
-                            {/* Totals */}
-                            <div className="flex justify-end gap-6 pt-4 border-t">
-                              <div className="text-right">
-                                <div className="text-sm text-slate-500">Total Quantity</div>
-                                <div className="text-lg font-bold">{entry.total_quantity}</div>
-                              </div>
-                              <div className="text-right">
-                                <div className="text-sm text-slate-500">Total Value</div>
-                                <div className="text-lg font-bold text-blue-600">{formatINR(entry.total_value)}</div>
-                              </div>
-                            </div>
-
-                            {/* Recovery Info */}
-                            {entry.recovery_status !== "pending" && (
-                              <div className="bg-slate-50 rounded-lg p-4">
-                                <div className="text-sm font-medium mb-2">Recovery Information</div>
-                                <div className="grid grid-cols-2 gap-4 text-sm">
-                                  <div>
-                                    <div className="text-slate-500">Status</div>
-                                    <div>{getRecoveryStatusBadge(entry.recovery_status)}</div>
-                                  </div>
-                                  <div>
-                                    <div className="text-slate-500">Recovery Date</div>
-                                    <div className="font-medium">
-                                      {entry.recovery_date ? format(new Date(entry.recovery_date), "dd MMM yyyy") : "—"}
-                                    </div>
-                                  </div>
-                                  {entry.recovery_reference && (
-                                    <div className="col-span-2">
-                                      <div className="text-slate-500">Reference</div>
-                                      <div className="font-medium">{entry.recovery_reference}</div>
-                                    </div>
-                                  )}
-                                  {entry.recovery_remarks && (
-                                    <div className="col-span-2">
-                                      <div className="text-slate-500">Remarks</div>
-                                      <div className="font-medium">{entry.recovery_remarks}</div>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            )}
-
-                            {entry.notes && (
-                              <div>
-                                <div className="text-sm font-medium mb-1">Notes</div>
-                                <div className="text-sm text-slate-600">{entry.notes}</div>
-                              </div>
-                            )}
-                          </div>
-                        </DialogContent>
-                      </Dialog>
-
-                      {/* Recovery Update Button - Only for pending entries and managers */}
-                      {entry.recovery_status === "pending" && isManager && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedEntry(entry)
-                            setRecoveryDialogOpen(true)
-                          }}
-                          className="h-8"
-                        >
-                          <RefreshCw className="h-3 w-3 mr-1" />
-                          Update Recovery
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
+                <TableRow className="bg-slate-50">
+                  <TableHead>Entry #</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Warehouse / Courier</TableHead>
+                  <TableHead>Received Invoice</TableHead>
+                  <TableHead>Dispatch Date</TableHead>
+                  <TableHead className="text-right">Qty</TableHead>
+                  <TableHead className="text-right">Value</TableHead>
+                  <TableHead>Recovery Status</TableHead>
+                  <TableHead>Audit</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {filteredData.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell className="font-medium">{entry.entry_number || entry.id.slice(0, 8)}</TableCell>
+                    <TableCell>{getDueTypeBadge(entry.due_type)}</TableCell>
+                    <TableCell>
+                      <div className="text-sm">{entry.warehouse_name || "—"}</div>
+                      {entry.courier_name && (
+                        <div className="text-xs text-slate-500">{entry.courier_name}</div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-sm">{(entry as any).stock_received_invoice || "—"}</div>
+                      {(entry as any).received_with_other_stock === "yes" && (
+                        <div className="text-xs text-amber-600">With other stock</div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {entry.dispatch_date ? format(new Date(entry.dispatch_date), "dd MMM yyyy") : "—"}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">{entry.total_quantity}</TableCell>
+                    <TableCell className="text-right font-medium">{formatINR(entry.total_value)}</TableCell>
+                    <TableCell>{getRecoveryStatusBadge(entry.recovery_status)}</TableCell>
+                    <TableCell>{getAuditBadge(entry.audit_classification)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        {/* View Dialog */}
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-2xl">
+                            <DialogHeader>
+                              <DialogTitle>Warehouse Due Entry Details</DialogTitle>
+                              <DialogDescription>
+                                Entry #{entry.entry_number || entry.id.slice(0, 8)}
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4">
+                              {/* Entry Info */}
+                              <div className="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                  <div className="text-slate-500">Type</div>
+                                  <div className="font-medium">{getDueTypeLabel(entry.due_type)}</div>
+                                </div>
+                                <div>
+                                  <div className="text-slate-500">Warehouse</div>
+                                  <div className="font-medium">{entry.warehouse_name || "—"}</div>
+                                </div>
+                                <div>
+                                  <div className="text-slate-500">Dispatch Date</div>
+                                  <div className="font-medium">
+                                    {entry.dispatch_date ? format(new Date(entry.dispatch_date), "dd MMM yyyy") : "—"}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-slate-500">Received Date</div>
+                                  <div className="font-medium">
+                                    {entry.stock_received_date ? format(new Date(entry.stock_received_date), "dd MMM yyyy") : "—"}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-slate-500">Courier</div>
+                                  <div className="font-medium">{entry.courier_name || "—"}</div>
+                                </div>
+                                <div>
+                                  <div className="text-slate-500">TOI Number</div>
+                                  <div className="font-medium">{entry.toi_number || "—"}</div>
+                                </div>
+                                <div>
+                                  <div className="text-slate-500">Received With Other Stock</div>
+                                  <div className="font-medium">
+                                    {(entry as any).received_with_other_stock === "yes" ? "Yes, with other stock" : "No, received separately"}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-slate-500">Stock Received Invoice</div>
+                                  <div className="font-medium">{(entry as any).stock_received_invoice || "—"}</div>
+                                </div>
+                              </div>
+
+                              {/* Products */}
+                              {entry.warehouse_due_products && entry.warehouse_due_products.length > 0 && (
+                                <div>
+                                  <div className="text-sm font-medium mb-2">Products Affected</div>
+                                  <Table className="overflow-visible">
+                                    <TableHeader>
+                                      <TableRow>
+                                        <TableHead>Product</TableHead>
+                                        <TableHead className="text-right">Qty</TableHead>
+                                        <TableHead className="text-right">DP</TableHead>
+                                        <TableHead className="text-right">Value</TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {entry.warehouse_due_products.map((product) => (
+                                        <TableRow key={product.id}>
+                                          <TableCell>
+                                            <div className="font-medium text-sm">{product.product_name}</div>
+                                            <div className="text-xs text-slate-500">{product.product_code}</div>
+                                          </TableCell>
+                                          <TableCell className="text-right">{product.quantity}</TableCell>
+                                          <TableCell className="text-right">{formatINR(product.unit_price)}</TableCell>
+                                          <TableCell className="text-right">{formatINR(product.stock_value)}</TableCell>
+                                        </TableRow>
+                                      ))}
+                                    </TableBody>
+                                  </Table>
+                                </div>
+                              )}
+
+                              {/* Totals */}
+                              <div className="flex justify-end gap-6 pt-4 border-t">
+                                <div className="text-right">
+                                  <div className="text-sm text-slate-500">Total Quantity</div>
+                                  <div className="text-lg font-bold">{entry.total_quantity}</div>
+                                </div>
+                                <div className="text-right">
+                                  <div className="text-sm text-slate-500">Total Value</div>
+                                  <div className="text-lg font-bold text-blue-600">{formatINR(entry.total_value)}</div>
+                                </div>
+                              </div>
+
+                              {/* Recovery Info */}
+                              {entry.recovery_status !== "pending" && (
+                                <div className="bg-slate-50 rounded-lg p-4">
+                                  <div className="text-sm font-medium mb-2">Recovery Information</div>
+                                  <div className="grid grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                      <div className="text-slate-500">Status</div>
+                                      <div>{getRecoveryStatusBadge(entry.recovery_status)}</div>
+                                    </div>
+                                    <div>
+                                      <div className="text-slate-500">Recovery Date</div>
+                                      <div className="font-medium">
+                                        {entry.recovery_date ? format(new Date(entry.recovery_date), "dd MMM yyyy") : "—"}
+                                      </div>
+                                    </div>
+                                    {entry.recovery_reference && (
+                                      <div className="col-span-2">
+                                        <div className="text-slate-500">Reference</div>
+                                        <div className="font-medium">{entry.recovery_reference}</div>
+                                      </div>
+                                    )}
+                                    {entry.recovery_remarks && (
+                                      <div className="col-span-2">
+                                        <div className="text-slate-500">Remarks</div>
+                                        <div className="font-medium">{entry.recovery_remarks}</div>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {entry.notes && (
+                                <div>
+                                  <div className="text-sm font-medium mb-1">Notes</div>
+                                  <div className="text-sm text-slate-600">{entry.notes}</div>
+                                </div>
+                              )}
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+
+                        {/* Recovery Update Button - Only for pending entries and managers */}
+                        {entry.recovery_status === "pending" && isManager && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedEntry(entry)
+                              setRecoveryDialogOpen(true)
+                            }}
+                            className="h-8"
+                          >
+                            <RefreshCw className="h-3 w-3 mr-1" />
+                            Update Recovery
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </div>
       ) : (

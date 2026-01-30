@@ -105,52 +105,52 @@ export default async function DueStockSectionPage({
     <div className="space-y-8">
       <div className="page-header">
         <div>
-           <h1 className="page-title">Dynamic Orders & Due Stock</h1>
-           <p className="page-description">Manage customer orders, track pending deliveries, and record stock owed to customers</p>
+          <h1 className="page-title">Dynamic Orders & Due Stock</h1>
+          <p className="page-description">Manage customer orders, track pending deliveries, and record stock owed to customers</p>
         </div>
       </div>
 
       {/* Tabs: Dynamic Order vs Customer Due */}
       <SimpleTabs
-         tabs={[
-             {
-               key: "customer_due",
-               label: (<><Package className="mr-2 h-4 w-4" /> Create Entry</>),
-               card: {
-                 title: "Create Due Stock Entry",
-                 description: "Record stock owed BY store TO customer with product or invoice level tracking",
-                 icon: <Package className="h-5 w-5" />,
-               },
-             },
-             {
-               key: "customer_records",
-               label: (<><Package className="mr-2 h-4 w-4" /> All Records</>),
-               card: {
-                 title: "Due Stock Records",
-                 description: "View records, confirm deliveries, track history, allocate products",
-                 icon: <Package className="h-5 w-5" />,
-               },
-             },
-             {
-               key: "warehouse",
-               label: (<><Warehouse className="mr-2 h-4 w-4" /> Track Dynamic Orders</>),
-               href: "/dashboard/dynamic-orders-track",
-               card: {
-                 title: "Track Dynamic Orders",
-                 description: "Place warehouse orders, track receipts, and validate quantities",
-                 icon: <Warehouse className="h-5 w-5" />,
-               },
-             },
-             {
-               key: "warehouse_due",
-               label: (<><Warehouse className="mr-2 h-4 w-4" /> Warehouse Due</>),
-               card: {
-                 title: "Warehouse Due",
-                 description: "Shortages/damages with courier and recovery tracking",
-                 icon: <Warehouse className="h-5 w-5" />,
-               },
-             },
-         ]}
+        tabs={[
+          {
+            key: "customer_due",
+            label: (<><Package className="mr-2 h-4 w-4" /> Create Entry</>),
+            card: {
+              title: "Create Due Stock Entry",
+              description: "Record stock owed BY store TO customer with product or invoice level tracking",
+              icon: <Package className="h-5 w-5" />,
+            },
+          },
+          {
+            key: "customer_records",
+            label: (<><Package className="mr-2 h-4 w-4" /> All Records</>),
+            card: {
+              title: "Due Stock Records",
+              description: "View records, confirm deliveries, track history, allocate products",
+              icon: <Package className="h-5 w-5" />,
+            },
+          },
+          {
+            key: "warehouse",
+            label: (<><Warehouse className="mr-2 h-4 w-4" /> Track Dynamic Orders</>),
+            href: "/dashboard/dynamic-orders-track",
+            card: {
+              title: "Track Dynamic Orders",
+              description: "Place warehouse orders, track receipts, and validate quantities",
+              icon: <Warehouse className="h-5 w-5" />,
+            },
+          },
+          {
+            key: "warehouse_due",
+            label: (<><Warehouse className="mr-2 h-4 w-4" /> Warehouse Due</>),
+            card: {
+              title: "Warehouse Due",
+              description: "Shortages/damages with courier and recovery tracking",
+              icon: <Warehouse className="h-5 w-5" />,
+            },
+          },
+        ]}
         defaultActive={defaultActive}
         initialMode={initialMode as any}
       >

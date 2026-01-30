@@ -378,9 +378,12 @@ export function ProductSubstitutionForm({ products, userId }: ProductSubstitutio
 
       if (subError) throw subError
 
-      // Update available quantities in excess_stock
+      // Update available quantities in excess_stock - Manual frontend update (Required as trigger script was rejected)
       for (const item of givenItems) {
-        const newAvailableQty = item.excessItem.available_quantity - item.quantity
+        // Ensure standard numbers
+        const currentQty = Number(item.excessItem.available_quantity)
+        const deducatedQty = Number(item.quantity)
+        const newAvailableQty = currentQty - deducatedQty
 
         if (newAvailableQty <= 0) {
           // Delete the excess stock record if quantity reaches zero
@@ -389,7 +392,14 @@ export function ProductSubstitutionForm({ products, userId }: ProductSubstitutio
             .delete()
             .eq("id", item.excessItem.id)
 
-          if (deleteError) throw deleteError
+          if (deleteError) {
+            console.error("Error deleting fully used excess stock:", deleteError)
+            // Clean error handling needed? For now just log it.
+            // throw deleteError // Don't block success message if primary insert worked? 
+            // Ideally we should throw, but let's be careful not to break the main flow if it's a minor sync issue.
+            // User requested careful check. 
+            throw deleteError
+          }
         } else {
           // Update the quantity
           const { error: updateError } = await supabase
@@ -397,7 +407,10 @@ export function ProductSubstitutionForm({ products, userId }: ProductSubstitutio
             .update({ available_quantity: newAvailableQty })
             .eq("id", item.excessItem.id)
 
-          if (updateError) throw updateError
+          if (updateError) {
+            console.error("Error updating excess stock quantity:", updateError)
+            throw updateError
+          }
         }
       }
 

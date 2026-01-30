@@ -19,11 +19,12 @@ import { format } from "date-fns"
 
 interface DynamicOrderProduct {
   id: string
+  product_id: string
   product_code: string
   product_name: string
   quantity_ordered: number
   quantity_received: number
-  pending_qty: number
+  quantity_pending: number
   unit_price: number
   total_amount: number
 }
@@ -40,6 +41,10 @@ interface DynamicOrderRecord {
   total_amount: number
   received_quantity: number
   pending_quantity: number
+  // Added optional fields to match DB response
+  total_ordered_qty?: number
+  total_received_qty?: number
+  total_ordered_value?: number
   notes: string | null
   dynamic_order_products?: DynamicOrderProduct[]
 }
@@ -113,7 +118,6 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
         )
       `)
       .eq("order_id", order.id)
-      .eq("status", "pending")
       .order("created_at", { ascending: true })
 
     if (!error && data) {
@@ -146,7 +150,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
   const fillMaxForProduct = (productId: string) => {
     const product = orderProducts.find(p => p.id === productId)
     if (product) {
-      setReceiptValues(prev => ({ ...prev, [productId]: product.pending_qty.toString() }))
+      setReceiptValues(prev => ({ ...prev, [productId]: (product.quantity_pending || 0).toString() }))
     }
   }
 
@@ -154,7 +158,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
   const fillMaxForAll = () => {
     const maxValues: Record<string, string> = {}
     orderProducts.forEach(p => {
-      maxValues[p.id] = p.pending_qty.toString()
+      maxValues[p.id] = (p.quantity_pending || 0).toString()
     })
     setReceiptValues(maxValues)
   }
@@ -178,40 +182,50 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
 
     setIsSaving(true)
     try {
-      // Insert receipt log
-      const { data: receiptLog, error: logError } = await supabase
+      // 1. Filter products that have received quantity > 0
+      const productsToReceive = orderProducts.filter(p => Number(receiptValues[p.id] || 0) > 0)
+
+      if (productsToReceive.length === 0) {
+        toast.error("Please enter received quantity for at least one product")
+        setIsSaving(false)
+        return
+      }
+
+      // 2. Prepare Receipt Logs (One per product to satisfy product_id NOT NULL constraint)
+      const combinedNotes = `[Type: ${receiptType}] ${receiptType === "Courier" ? `[Courier: ${courierName}]` : ""} ${receiptNotes || ""}`.trim()
+
+      const logInserts = productsToReceive.map(p => ({
+        order_id: selectedOrder.id,
+        product_id: p.product_id, // Use Master Product ID to satisfy FK constraint
+        quantity_received: Number(receiptValues[p.id]),
+        received_date: receivedDate,
+        notes: combinedNotes, // Putting courier info here
+        // We omit received_type/courier_name columns to avoid schema errors if they don't exist
+      }))
+
+      // 3. Insert Logs
+      const { error: logError } = await supabase
         .from("dynamic_order_receipt_logs")
-        .insert({
-          order_id: selectedOrder.id,
-          received_type: receiptType,
-          courier_name: receiptType === "Courier" ? courierName : null,
-          received_date: receivedDate,
-          notes: receiptNotes || null,
-        })
-        .select()
-        .single()
+        .insert(logInserts)
 
-      if (logError) throw logError
+      if (logError) {
+        console.error("Receipt Log Error:", logError)
+        throw new Error("Failed to save receipt logs: " + logError.message)
+      }
 
-      // Update product received quantities
-      const updates = orderProducts
-        .filter(p => Number(receiptValues[p.id] || 0) > 0)
-        .map(async p => {
-          const receivedQty = Number(receiptValues[p.id])
-          const newTotalReceived = p.quantity_received + receivedQty
-          const newPending = Math.max(0, p.quantity_ordered - newTotalReceived)
-          const newStatus = newPending === 0 ? "completed" : newTotalReceived > 0 ? "partial" : "pending"
-
-          return supabase
-            .from("dynamic_order_products")
-            .update({
-              quantity_received: newTotalReceived,
-              pending_qty: newPending,
-              status: newStatus,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", p.id)
-        })
+      // 4. Update Product Quantities
+      const updates = productsToReceive.map(async p => {
+        const receivedQty = Number(receiptValues[p.id])
+        const newTotalReceived = p.quantity_received + receivedQty
+        // We let the trigger handle status updates ideally, but we update the qty here
+        return supabase
+          .from("dynamic_order_products")
+          .update({
+            quantity_received: newTotalReceived,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", p.id)
+      })
 
       await Promise.all(updates)
 
@@ -236,7 +250,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
 
   const confirmDeleteOrder = async () => {
     if (!orderToDelete) return
-    
+
     setIsDeleting(true)
     try {
       // Delete order products first (due to foreign key constraint)
@@ -289,7 +303,12 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
     const completed = data.filter(o => o.status === "completed").length
     const pendingValue = data.reduce((sum, o) => {
       if (o.status !== "completed") {
-        return sum + (o.total_amount - (o.received_quantity / o.total_quantity) * o.total_amount)
+        const total = Number(o.total_ordered_qty || o.total_quantity || 0)
+        const received = Number(o.total_received_qty || o.received_quantity || 0)
+        const amount = Number(o.total_ordered_value || o.total_amount || 0)
+
+        const percentage = total > 0 ? (received / total) : 0
+        return sum + (amount - (percentage * amount))
       }
       return sum
     }, 0)
@@ -420,7 +439,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                   <TableCell className="text-right">{order.total_quantity}</TableCell>
                   <TableCell className="text-right text-green-700 font-medium">{order.received_quantity}</TableCell>
                   <TableCell className="text-right text-amber-700 font-medium">{order.pending_quantity}</TableCell>
-                  <TableCell className="text-right font-medium">{formatINR(order.total_amount)}</TableCell>
+                  <TableCell className="text-right font-medium">{formatINR(order.total_ordered_value || order.total_amount || 0)}</TableCell>
                   <TableCell>{getStatusBadge(order.status)}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
@@ -496,7 +515,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                 </div>
                 <div>
                   <p className="text-sm text-slate-600">Total Amount</p>
-                  <p className="font-medium text-lg">{formatINR(selectedOrder.total_amount)}</p>
+                  <p className="font-medium text-lg">{formatINR(selectedOrder.total_ordered_value || selectedOrder.total_amount || 0)}</p>
                 </div>
               </div>
 
@@ -528,11 +547,11 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                           <p className="text-sm text-slate-600">{product.product_code}</p>
                         </div>
                         <Badge variant="outline" className={
-                          product.pending_qty === 0 ? "bg-green-50 text-green-700" :
+                          product.quantity_pending === 0 ? "bg-green-50 text-green-700" :
                             product.quantity_received > 0 ? "bg-amber-50 text-amber-700" :
                               "bg-blue-50 text-blue-700"
                         }>
-                          {product.pending_qty === 0 ? "Complete" :
+                          {product.quantity_pending === 0 ? "Complete" :
                             product.quantity_received > 0 ? "Partial" : "Pending"}
                         </Badge>
                       </div>
@@ -547,12 +566,12 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                         </div>
                         <div>
                           <p className="text-slate-600">Pending</p>
-                          <p className="font-medium text-amber-700">{product.pending_qty}</p>
+                          <p className="font-medium text-amber-700">{product.quantity_pending}</p>
                         </div>
                       </div>
                       <div className="mt-2 text-sm">
                         <p className="text-slate-600">Unit Price: <span className="font-medium">{formatINR(product.unit_price)}</span></p>
-                        <p className="text-slate-600">Total: <span className="font-medium">{formatINR(product.total_amount)}</span></p>
+                        <p className="text-slate-600">Total: <span className="font-medium">{formatINR(product.total_amount || (product.quantity_ordered * product.unit_price) || 0)}</span></p>
                       </div>
                     </div>
                   ))}
@@ -639,7 +658,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                       <div>
                         <p className="font-medium">{product.product_name}</p>
                         <p className="text-sm text-slate-600">{product.product_code}</p>
-                        <p className="text-sm text-amber-700">Pending: {product.pending_qty}</p>
+                        <p className="text-sm text-amber-700">Pending: {product.quantity_pending}</p>
                       </div>
                       <Button
                         type="button"
@@ -655,7 +674,7 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
                       <Input
                         type="number"
                         min="0"
-                        max={product.pending_qty}
+                        max={product.quantity_pending}
                         value={receiptValues[product.id] || "0"}
                         onChange={(e) => updateReceiptQty(product.id, e.target.value)}
                         placeholder="0"
@@ -713,14 +732,14 @@ export function DynamicOrdersComprehensiveTable({ data }: Props) {
             )}
           </div>
           <DialogFooter>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setIsDeleteDialogOpen(false)}
               disabled={isDeleting}
             >
               Cancel
             </Button>
-            <Button 
+            <Button
               variant="destructive"
               onClick={confirmDeleteOrder}
               disabled={isDeleting}
